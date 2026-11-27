@@ -5,11 +5,11 @@ Application interne de suivi d'occupation des environnements de disposition
 
 Monorepo pnpm :
 
-| Package           | Rôle                                           |
-| ----------------- | ---------------------------------------------- |
-| `apps/backend`    | API Express + TypeScript, MySQL via `mysql2`   |
-| `apps/frontend`   | React + Vite, calendrier FullCalendar          |
-| `packages/shared` | Types TypeScript partagés (DTOs d'API)         |
+| Package           | Rôle                                         |
+| ----------------- | -------------------------------------------- |
+| `apps/backend`    | API Express + TypeScript, MySQL via `mysql2` |
+| `apps/frontend`   | React + Vite, calendrier FullCalendar        |
+| `packages/shared` | Types TypeScript partagés (DTOs d'API)       |
 
 ## Prérequis
 

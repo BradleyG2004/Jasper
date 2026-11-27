@@ -1,0 +1,64 @@
+# Install: python -m pre_commit install
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+# Third-party / generated content is never checked.
+exclude: '(^|/)(node_modules|dist|vendor|public/vendor|\.cache)/|(^|/)[^/]*-lock\.[a-z]+$|(^|/)pnpm-lock\.yaml$'
+
+repos:
+  # 1. Git hygiene
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ['--maxkb=1024']
+      - id: no-commit-to-branch
+        args: ['--branch', 'main', '--branch', 'master']
+      - id: check-json
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: trailing-whitespace
+        args: ['--markdown-linebreak-ext=md']
+      - id: end-of-file-fixer
+
+  # 2. Deterministic secret scanning (runs before any AI step)
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # 3. Format, lint, typecheck (pnpm workspace binaries)
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier --write
+        entry: pnpm exec prettier --write --ignore-unknown
+        language: system
+        files: \.(ts|tsx|js|mjs|cjs|json|css|md|ya?ml|html)$
+
+      - id: eslint
+        name: eslint --fix
+        entry: pnpm exec eslint --fix --max-warnings=0 --no-warn-ignored
+        language: system
+        files: \.(ts|tsx|js|mjs|cjs)$
+
+      - id: tsc
+        name: tsc --noEmit (all packages)
+        entry: pnpm -r --if-present typecheck
+        language: system
+        pass_filenames: false
+        files: \.(ts|tsx)$
+
+      # 4. AI review — inactive skeleton on MH repos (see scripts/ai-review.js)
+      - id: ai-diff-review
+        name: ai-diff-review (inactive)
+        entry: node scripts/ai-review.js
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # 5. Conventional Commits
+      - id: conventional-commit-msg
+        name: conventional commit message
+        entry: node scripts/check-commit-msg.js
+        language: system
+        stages: [commit-msg]
