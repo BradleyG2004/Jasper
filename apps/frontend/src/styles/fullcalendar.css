@@ -1,0 +1,198 @@
+/*
+ * FullCalendar dressed as macOS Calendar.app, driven by the MH/iOS tokens.
+ * FullCalendar 6 injects its own CSS at runtime: every rule is scoped under
+ * `.eenv-calendar .fc` to win on specificity regardless of injection order.
+ */
+
+.eenv-calendar .fc {
+  --fc-border-color: var(--sep);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: var(--fill);
+  --fc-today-bg-color: transparent;
+  --fc-now-indicator-color: var(--humanis);
+  --fc-event-border-color: transparent;
+  --fc-highlight-color: var(--brand-soft);
+  font-size: 13px;
+  color: var(--label);
+}
+
+.eenv-calendar .fc a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Frame: the surrounding Card already draws the outline. */
+.eenv-calendar .fc .fc-scrollgrid,
+.eenv-calendar .fc-theme-standard .fc-scrollgrid {
+  border: 0;
+}
+
+.eenv-calendar .fc-theme-standard td,
+.eenv-calendar .fc-theme-standard th {
+  border-color: var(--sep);
+}
+
+/* Weekday header: small caps, right-aligned like Calendar.app. */
+.eenv-calendar .fc .fc-col-header-cell {
+  border-left-color: transparent;
+  border-right-color: transparent;
+  padding: 6px 10px;
+  text-align: right;
+}
+
+.eenv-calendar .fc .fc-col-header-cell-cushion {
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+
+/* Weekends slightly tinted. */
+.eenv-calendar .fc .fc-daygrid-day.fc-day-sat,
+.eenv-calendar .fc .fc-daygrid-day.fc-day-sun,
+.eenv-calendar .fc .fc-timegrid-col.fc-day-sat,
+.eenv-calendar .fc .fc-timegrid-col.fc-day-sun {
+  background: var(--weekend);
+}
+
+/* Generous rows, like Calendar.app. */
+.eenv-calendar .fc .fc-daygrid-day-frame {
+  min-height: 6rem;
+}
+
+/* Day numbers: top-right, today in a filled MH-blue circle. */
+.eenv-calendar .fc .fc-daygrid-day-number {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin: 4px 6px 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.eenv-calendar .fc .fc-day-other .fc-daygrid-day-top {
+  opacity: 1;
+}
+
+.eenv-calendar .fc .fc-day-other .fc-daygrid-day-number {
+  color: var(--label-3);
+}
+
+.eenv-calendar .fc .fc-day-today .fc-daygrid-day-number {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+.eenv-calendar .fc .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
+  color: var(--brand-text);
+}
+
+/* Events as rounded pills (colour set per event from occupation_type.color_hex). */
+.eenv-calendar .fc .fc-event {
+  margin: 1px 5px;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    filter 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.eenv-calendar .fc .fc-event:hover {
+  filter: brightness(1.08) saturate(1.05);
+}
+
+.eenv-calendar .fc .fc-event:active {
+  transform: scale(0.98);
+}
+
+.eenv-calendar .fc .fc-event:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* Multi-day pills: only the real start / end are rounded. */
+.eenv-calendar .fc .fc-h-event:not(.fc-event-start) {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.eenv-calendar .fc .fc-h-event:not(.fc-event-end) {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.eenv-calendar .eenv-pill {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 18px;
+}
+
+.eenv-calendar .eenv-pill-env {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}
+
+.eenv-calendar .fc .fc-daygrid-more-link {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--label-2);
+}
+
+/* "+N more" popover. */
+.eenv-calendar .fc .fc-popover {
+  overflow: hidden;
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+.eenv-calendar .fc .fc-popover-header {
+  padding: 8px 10px;
+  background: transparent;
+  font-weight: 600;
+}
+
+/* Week / day grids. */
+.eenv-calendar .fc .fc-timegrid-slot {
+  height: 2.5em;
+}
+
+.eenv-calendar .fc .fc-timegrid-slot-minor {
+  border-top-style: none;
+}
+
+.eenv-calendar .fc .fc-timegrid-slot-label-cushion,
+.eenv-calendar .fc .fc-timegrid-axis-cushion {
+  font-size: 11px;
+  color: var(--label-2);
+}
+
+.eenv-calendar .fc .fc-timegrid-now-indicator-line {
+  border-width: 2px 0 0;
+}
+
+.eenv-calendar .fc .fc-timegrid-divider {
+  padding: 0 0 2px;
+  background: var(--sep);
+}
