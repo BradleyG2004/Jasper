@@ -1,0 +1,113 @@
+import type { DatesSetArg } from '@fullcalendar/core';
+import type FullCalendar from '@fullcalendar/react';
+import type { Occupation } from '@eenv/shared';
+import { AlertTriangle, Loader2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  useEnvironments,
+  useOccupations,
+  useOccupationTypes,
+  type VisibleRange,
+} from '@/hooks/useCalendarData';
+import { capitalize } from '@/lib/format';
+import { CalendarToolbar, type CalendarViewType } from './CalendarToolbar';
+import { CalendarView } from './CalendarView';
+import { EnvFilter } from './EnvFilter';
+import { OccupationDetailsModal } from './OccupationDetailsModal';
+import { TypeLegend } from './TypeLegend';
+
+const INITIAL_VIEW: CalendarViewType = 'dayGridMonth';
+
+export function CalendarPage() {
+  const calendarRef = useRef<FullCalendar>(null);
+  const [view, setView] = useState<CalendarViewType>(INITIAL_VIEW);
+  const [periodTitle, setPeriodTitle] = useState('');
+  const [range, setRange] = useState<VisibleRange | null>(null);
+  const [envCodes, setEnvCodes] = useState<string[]>([]);
+  const [selected, setSelected] = useState<Occupation | null>(null);
+
+  const environments = useEnvironments();
+  const types = useOccupationTypes();
+  const occupations = useOccupations(range, envCodes);
+
+  const calendar = () => calendarRef.current?.getApi();
+
+  const handleDatesSet = (arg: DatesSetArg) => {
+    setPeriodTitle(capitalize(arg.view.title));
+    setRange({ from: arg.start.toISOString(), to: arg.end.toISOString() });
+  };
+
+  const handleViewChange = (next: CalendarViewType) => {
+    setView(next);
+    calendar()?.changeView(next);
+  };
+
+  return (
+    <AppLayout
+      title="Occupation des environnements"
+      actions={
+        <CalendarToolbar
+          view={view}
+          onViewChange={handleViewChange}
+          onPrev={() => calendar()?.prev()}
+          onNext={() => calendar()?.next()}
+          onToday={() => calendar()?.today()}
+        />
+      }
+    >
+      <Card className="flex flex-col gap-4 p-0">
+        <div className="flex flex-col gap-3 px-5 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-2xl font-semibold text-label">
+              {periodTitle}
+              {occupations.isFetching && (
+                <Loader2 className="size-4 animate-spin text-label-3" aria-label="Chargement" />
+              )}
+            </h2>
+            {types.data && <TypeLegend types={types.data} />}
+          </div>
+          {environments.data && (
+            <EnvFilter
+              environments={environments.data}
+              selected={envCodes}
+              onChange={setEnvCodes}
+            />
+          )}
+          {occupations.isError && (
+            <div
+              role="alert"
+              className="flex items-center gap-3 rounded-control bg-humanis/10 px-3 py-2 text-[13px] text-label"
+            >
+              <AlertTriangle className="size-4 text-humanis" aria-hidden />
+              <span className="flex-1">
+                Impossible de charger les occupations : {occupations.error.message}. L’API et MySQL
+                sont-ils lancés ?
+              </span>
+              <Button variant="secondary" size="sm" onClick={() => void occupations.refetch()}>
+                Réessayer
+              </Button>
+            </div>
+          )}
+        </div>
+        <div className="px-2 pb-2">
+          <CalendarView
+            ref={calendarRef}
+            occupations={occupations.data ?? []}
+            initialView={INITIAL_VIEW}
+            onDatesSet={handleDatesSet}
+            onOccupationClick={setSelected}
+          />
+        </div>
+      </Card>
+      <OccupationDetailsModal
+        occupation={selected}
+        onClose={() => {
+          setSelected(null);
+        }}
+      />
+    </AppLayout>
+  );
+}

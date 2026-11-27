@@ -1,0 +1,26 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+coverage/
+
+# Local environment (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Local caches & logs (ai-review verdicts live in .cache/)
+.cache/
+*.log
+
+# Business source files: contain colleagues' names and exceed the 1 MB hook limit
+*.xlsx
+*.xlsm
+*.csv
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/

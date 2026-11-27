@@ -1,0 +1,41 @@
+import knexFactory, { type Knex } from 'knex';
+import type { DbConfig } from '../config.js';
+import * as init from './migrations/20261127_001_init.js';
+
+interface Migration {
+  up(knex: Knex): Promise<void>;
+  down(knex: Knex): Promise<void>;
+}
+
+// Explicit, ordered list: no filesystem scan, works the same under tsx and compiled JS.
+const MIGRATIONS: Record<string, Migration> = {
+  '20261127_001_init': init,
+};
+
+const migrationSource: Knex.MigrationSource<string> = {
+  getMigrations: () => Promise.resolve(Object.keys(MIGRATIONS)),
+  getMigrationName: (name) => name,
+  getMigration: (name) => {
+    const migration = MIGRATIONS[name];
+    if (!migration) throw new Error(`Unknown migration ${name}`);
+    return Promise.resolve(migration);
+  },
+};
+
+/** Knex is only used for migrations and seeds; the API uses the mysql2 pool directly. */
+export function createKnex(db: DbConfig): Knex {
+  return knexFactory({
+    client: 'mysql2',
+    connection: {
+      host: db.host,
+      port: db.port,
+      user: db.user,
+      password: db.password,
+      database: db.database,
+      charset: 'utf8mb4',
+      timezone: 'Z',
+    },
+    pool: { min: 0, max: 2 },
+    migrations: { migrationSource, tableName: 'eenv_knex_migrations' },
+  });
+}

@@ -1,0 +1,48 @@
+import { z } from 'zod';
+import type { OccupationFilter } from './occupations.repository.js';
+
+const DAY_MS = 86_400_000;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const ENV_CODE = /^[A-Z0-9_-]{1,32}$/;
+
+const boundSchema = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);
+
+/**
+ * Parses `from` / `to` bounds. A date-only `to` is inclusive of that whole day
+ * (`to=2026-11-30` covers the 30th), so it is turned into the next midnight UTC.
+ */
+function toInstant(value: string, bound: 'from' | 'to'): Date {
+  if (!DATE_ONLY.test(value)) return new Date(value);
+  const midnight = new Date(`${value}T00:00:00Z`);
+  return bound === 'to' ? new Date(midnight.getTime() + DAY_MS) : midnight;
+}
+
+const querySchema = z
+  .object({
+    from: boundSchema.optional(),
+    to: boundSchema.optional(),
+    env: z
+      .string()
+      .optional()
+      .transform((raw) =>
+        raw
+          ?.split(',')
+          .map((code) => code.trim().toUpperCase())
+          .filter((code) => code !== ''),
+      )
+      .pipe(z.array(z.string().regex(ENV_CODE, 'invalid environment code')).optional()),
+  })
+  .transform((q): OccupationFilter => ({
+    ...(q.from !== undefined && { from: toInstant(q.from, 'from') }),
+    ...(q.to !== undefined && { to: toInstant(q.to, 'to') }),
+    ...(q.env !== undefined && { envCodes: q.env }),
+  }))
+  .refine((f) => !f.from || !f.to || f.from < f.to, {
+    error: '`from` must be before `to`',
+    path: ['from'],
+  });
+
+/** Throws a ZodError (→ 400) on invalid input. */
+export function parseOccupationQuery(query: unknown): OccupationFilter {
+  return querySchema.parse(query);
+}

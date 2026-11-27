@@ -1,0 +1,243 @@
+import type { Knex } from 'knex';
+import type { OccupationCategory, Role } from '@eenv/shared';
+
+const SEED_AUTHOR = 'eenv-seed@malakoffhumanis.com';
+const ADMIN_UPN = 'bradleypaterson.gangnoukana@malakoffhumanis.com';
+const DAY_MS = 86_400_000;
+
+// Display order follows the legacy Excel. FTPM is the canonical code of the Excel's "TST".
+const ENVIRONMENTS: { code: string; label: string; description?: string }[] = [
+  { code: 'FTPM', label: 'FTPM', description: 'Alias Excel : TST' },
+  { code: 'CTPM', label: 'CTPM' },
+  { code: 'PERF', label: 'Performance' },
+  { code: 'FORM', label: 'Formation' },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ code: `PROJ${n}`, label: `Projet ${n}` })),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ code: `MIG${n}`, label: `Migration ${n}` })),
+  { code: 'PROD', label: 'Production' },
+];
+
+const APPLICATIONS = [
+  { code: 'PLEIADE-ESRC', trigram: null, label: 'Pléiade ESRC' },
+  { code: 'PLEIADE-GD', trigram: 'PGD', label: 'Pléiade GD' },
+  { code: 'PLEIADE-GI', trigram: 'PGI', label: 'Pléiade GI' },
+];
+
+// Environments where CHECKENV currently probes the Pléiade applications.
+const PLEIADE_ENVIRONMENTS = [
+  'FTPM',
+  'CTPM',
+  'PERF',
+  'FORM',
+  'PROJ1',
+  'PROJ2',
+  'PROJ3',
+  'PROJ4',
+  'PROJ5',
+  'PROJ6',
+];
+
+const OCCUPATION_TYPES: {
+  code: string;
+  label: string;
+  category: OccupationCategory;
+  colorHex: string;
+}[] = [
+  { code: 'utilisation', label: 'Utilisation', category: 'utilisation', colorHex: '#0A60C2' },
+  { code: 'preparation', label: 'Préparation', category: 'intervention', colorHex: '#34C759' },
+  { code: 'vacation', label: 'Vacations', category: 'intervention', colorHex: '#FF9500' },
+  { code: 'derogation', label: 'Dérogations', category: 'intervention', colorHex: '#AF52DE' },
+  { code: 'refresh', label: 'Refresh', category: 'intervention', colorHex: '#30B0C7' },
+  {
+    code: 'version_upgrade',
+    label: 'Montée de version',
+    category: 'intervention',
+    colorHex: '#E6007E',
+  },
+  { code: 'update', label: 'MAJ', category: 'intervention', colorHex: '#A2845E' },
+  { code: 'intervention', label: 'Intervention', category: 'intervention', colorHex: '#8E8E93' },
+];
+
+interface FakeOccupation {
+  env: string;
+  type: string;
+  app?: string;
+  /** Inclusive day range within the current month (clamped to its length). */
+  days: [number, number];
+  title: string;
+  description?: string;
+  requesterLabel?: string;
+}
+
+const FAKE_OCCUPATIONS: FakeOccupation[] = [
+  {
+    env: 'CTPM',
+    type: 'utilisation',
+    days: [2, 20],
+    title: 'Recette TPM v-janv27 (4.46)',
+    requesterLabel: 'Équipe TPM',
+    description: 'Campagne de recette de la version 4.46.',
+  },
+  {
+    env: 'PERF',
+    type: 'utilisation',
+    app: 'PLEIADE-GD',
+    days: [9, 13],
+    title: 'Tir de charge v-janv (4.46)',
+    requesterLabel: 'Équipe Performance',
+  },
+  {
+    env: 'FTPM',
+    type: 'preparation',
+    days: [3, 4],
+    title: 'Préparation v-janv27 (4.46)',
+    requesterLabel: 'Équipe env.',
+  },
+  {
+    env: 'FTPM',
+    type: 'vacation',
+    days: [16, 27],
+    title: 'Vacations batch v-janv27 (4.46)',
+    requesterLabel: 'DPI',
+  },
+  {
+    env: 'CTPM',
+    type: 'derogation',
+    days: [23, 26],
+    title: 'Dérogations v-janv27 (4.46)',
+    requesterLabel: 'Équipe env.',
+  },
+  {
+    env: 'PROJ1',
+    type: 'utilisation',
+    days: [1, 31],
+    title: 'Évolution délégation – intermédiation',
+    requesterLabel: 'Équipe projet MDD',
+  },
+  {
+    env: 'PROJ4',
+    type: 'refresh',
+    days: [6, 6],
+    title: 'Refresh 4.46',
+    requesterLabel: 'Équipe env.',
+  },
+  { env: 'PROJ6', type: 'update', days: [7, 7], title: 'MAJ 4.46', requesterLabel: 'Équipe env.' },
+  {
+    env: 'PROJ5',
+    type: 'version_upgrade',
+    app: 'PLEIADE-GI',
+    days: [12, 12],
+    title: 'Montée de version 4.46',
+    requesterLabel: 'Équipe env.',
+  },
+  {
+    env: 'MIG2',
+    type: 'intervention',
+    days: [25, 25],
+    title: 'Intervention technique',
+    description: 'Opération d’infrastructure planifiée.',
+    requesterLabel: 'Équipe env.',
+  },
+];
+
+const USER_ROLES: { upn: string; role: Role }[] = [{ upn: ADMIN_UPN, role: 'admin' }];
+
+/** All-day [start, endExclusive) in UTC for an inclusive day range of the current month. */
+function monthDayRange([first, last]: [number, number], now: Date): [Date, Date] {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const start = new Date(Date.UTC(year, month, Math.min(first, daysInMonth)));
+  const lastDay = new Date(Date.UTC(year, month, Math.min(last, daysInMonth)));
+  return [start, new Date(lastDay.getTime() + DAY_MS)];
+}
+
+async function idsByCode(trx: Knex.Transaction, table: string): Promise<Map<string, string>> {
+  const rows = await trx<{ id: string; code: string }>(table).select('id', 'code');
+  return new Map(rows.map((r) => [r.code, r.id]));
+}
+
+function required(map: Map<string, string>, code: string): string {
+  const id = map.get(code);
+  if (!id) throw new Error(`Seed references unknown code "${code}"`);
+  return id;
+}
+
+/** Idempotent dev seed: wipes eenv_* reference/occupation data, then re-inserts it. */
+export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
+  await knex.transaction(async (trx) => {
+    for (const table of [
+      'eenv_occupations',
+      'eenv_env_applications',
+      'eenv_occupation_types',
+      'eenv_applications',
+      'eenv_environments',
+    ]) {
+      await trx(table).del();
+    }
+
+    await trx('eenv_environments').insert(
+      ENVIRONMENTS.map((e, index) => ({
+        code: e.code,
+        label: e.label,
+        description: e.description ?? null,
+        sort_order: (index + 1) * 10,
+      })),
+    );
+    await trx('eenv_applications').insert(APPLICATIONS);
+    await trx('eenv_occupation_types').insert(
+      OCCUPATION_TYPES.map((t) => ({
+        code: t.code,
+        label: t.label,
+        category: t.category,
+        color_hex: t.colorHex,
+        requires_requester: t.category === 'utilisation',
+        allows_conflict: t.category === 'intervention',
+        created_by: SEED_AUTHOR,
+      })),
+    );
+
+    const envIds = await idsByCode(trx, 'eenv_environments');
+    const appIds = await idsByCode(trx, 'eenv_applications');
+    const typeIds = await idsByCode(trx, 'eenv_occupation_types');
+
+    await trx('eenv_env_applications').insert(
+      PLEIADE_ENVIRONMENTS.flatMap((env) =>
+        APPLICATIONS.map((app) => ({
+          environment_id: required(envIds, env),
+          application_id: required(appIds, app.code),
+        })),
+      ),
+    );
+
+    await trx('eenv_occupations').insert(
+      FAKE_OCCUPATIONS.map((o) => {
+        const [startAt, endAt] = monthDayRange(o.days, now);
+        return {
+          environment_id: required(envIds, o.env),
+          application_id: o.app ? required(appIds, o.app) : null,
+          type_id: required(typeIds, o.type),
+          start_at: startAt,
+          end_at: endAt,
+          all_day: true,
+          title: o.title,
+          description: o.description ?? null,
+          author_upn: SEED_AUTHOR,
+          requester_label: o.requesterLabel ?? null,
+        };
+      }),
+    );
+
+    await trx('eenv_user_roles')
+      .insert(USER_ROLES.map((r) => ({ upn: r.upn, role: r.role, granted_by: SEED_AUTHOR })))
+      .onConflict('upn')
+      .merge(['role', 'granted_by']);
+  });
+}
+
+export const SEED_SUMMARY = {
+  environments: ENVIRONMENTS.length,
+  applications: APPLICATIONS.length,
+  occupationTypes: OCCUPATION_TYPES.length,
+  occupations: FAKE_OCCUPATIONS.length,
+  userRoles: USER_ROLES.length,
+};

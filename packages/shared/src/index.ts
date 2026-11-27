@@ -1,0 +1,83 @@
+// API DTOs shared by backend and frontend. Types only: no runtime code.
+// Dates travel as ISO 8601 UTC strings.
+
+export type Role = 'viewer' | 'editor' | 'admin';
+
+export type OccupationCategory = 'utilisation' | 'intervention';
+export type OccupationStatus = 'active' | 'cancelled';
+
+export interface Environment {
+  id: string;
+  code: string;
+  label: string;
+  description: string | null;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface Application {
+  id: string;
+  code: string;
+  /** 3-letter code shared with CHECKENV / CHECKAPP, when known. */
+  trigram: string | null;
+  label: string;
+  description: string | null;
+}
+
+export interface OccupationType {
+  id: string;
+  code: string;
+  label: string;
+  category: OccupationCategory;
+  colorHex: string;
+  requiresRequester: boolean;
+  allowsConflict: boolean;
+}
+
+export type EnvironmentRef = Pick<Environment, 'id' | 'code' | 'label'>;
+export type ApplicationRef = Pick<Application, 'id' | 'code' | 'label'>;
+export type OccupationTypeRef = Pick<
+  OccupationType,
+  'id' | 'code' | 'label' | 'category' | 'colorHex'
+>;
+
+export interface Occupation {
+  id: string;
+  environment: EnvironmentRef;
+  application: ApplicationRef | null;
+  type: OccupationTypeRef;
+  startAt: string;
+  /** Exclusive upper bound (an all-day occupation ending on the 30th has endAt = the 1st, 00:00). */
+  endAt: string;
+  allDay: boolean;
+  title: string;
+  description: string | null;
+  authorUpn: string;
+  requesterUpn: string | null;
+  /** Free-text requester (people or team names), as found in the legacy Excel. */
+  requesterLabel: string | null;
+  status: OccupationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Query string of GET /api/occupations. `env` is a comma-separated list of environment codes. */
+export interface OccupationQuery {
+  from?: string;
+  to?: string;
+  env?: string;
+}
+
+export interface HealthResponse {
+  status: 'ok' | 'degraded';
+  db: 'up' | 'down';
+  uptimeSeconds: number;
+}
+
+export interface ApiErrorBody {
+  error: {
+    code: string;
+    message: string;
+    details?: unknown;
+  };
+}
