@@ -216,6 +216,8 @@ importers:
         specifier: ^8.74.0
         version: 8.74.0(eslint@10.15.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
 
+  packages/shared: {}
+
 packages:
 
   '@babel/code-frame@7.29.7':
