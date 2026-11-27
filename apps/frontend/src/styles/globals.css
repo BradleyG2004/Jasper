@@ -8,6 +8,9 @@
     system-ui, 'Segoe UI', sans-serif;
 
   --color-app: var(--app-bg);
+  --color-sidebar: var(--sidebar-bg);
+  --color-selected: var(--selected);
+  --color-selected-fg: var(--selected-fg);
   --color-surface: var(--surface);
   --color-separator: var(--sep);
   --color-label: var(--label);
