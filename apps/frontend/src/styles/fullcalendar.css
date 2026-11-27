@@ -94,23 +94,16 @@
   color: var(--brand-text);
 }
 
-/* Events as rounded pills (colour set per event from occupation_type.color_hex). */
+/* Event shell: FullCalendar's fill is disabled, the pill below carries the colour. */
 .eenv-calendar .fc .fc-event {
   margin: 1px 5px;
-  padding: 1px 6px;
+  padding: 0;
   border: 0;
   border-radius: 6px;
+  background: transparent;
   box-shadow: none;
-  font-size: 12px;
-  font-weight: 500;
   cursor: pointer;
-  transition:
-    filter 150ms ease-out,
-    transform 150ms ease-out;
-}
-
-.eenv-calendar .fc .fc-event:hover {
-  filter: brightness(1.08) saturate(1.05);
+  transition: transform 150ms ease-out;
 }
 
 .eenv-calendar .fc .fc-event:active {
@@ -122,25 +115,31 @@
   outline-offset: 1px;
 }
 
-/* Multi-day pills: only the real start / end are rounded. */
-.eenv-calendar .fc .fc-h-event:not(.fc-event-start) {
-  margin-left: 0;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.eenv-calendar .fc .fc-h-event:not(.fc-event-end) {
-  margin-right: 0;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
+/*
+ * Tinted pill, as in Calendar.app: type colour (--pill, from occupation_type.color_hex)
+ * mixed into the surface for the fill and into the label for the text, plus a solid
+ * leading bar. Ratios come from tokens.css (--pill-tint / --pill-text, tuned per theme).
+ */
 .eenv-calendar .eenv-pill {
   display: flex;
   min-width: 0;
   align-items: baseline;
   gap: 6px;
+  padding: 1px 6px 1px 8px;
+  border-radius: 6px;
+  /* Straight leading bar painted as a background layer (a border would curve with the radius). */
+  background:
+    linear-gradient(var(--pill), var(--pill)) left / 3px 100% no-repeat,
+    color-mix(in srgb, var(--pill) var(--pill-tint), var(--surface));
+  color: color-mix(in srgb, var(--pill) var(--pill-text), var(--label));
+  font-size: 12px;
+  font-weight: 500;
   line-height: 18px;
+  transition: background-color 150ms ease-out;
+}
+
+.eenv-calendar .fc .fc-event:hover .eenv-pill {
+  background-color: color-mix(in srgb, var(--pill) calc(var(--pill-tint) + 8%), var(--surface));
 }
 
 .eenv-calendar .eenv-pill-env {
@@ -148,7 +147,30 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  opacity: 0.8;
+}
+
+/* Multi-day pills: only the real start keeps the bar, only the real ends are rounded. */
+.eenv-calendar .fc .fc-h-event:not(.fc-event-start) {
+  margin-left: 0;
+}
+
+.eenv-calendar .fc .fc-h-event:not(.fc-event-end) {
+  margin-right: 0;
+}
+
+.eenv-calendar .fc .fc-h-event:not(.fc-event-start) .eenv-pill {
+  background: color-mix(in srgb, var(--pill) var(--pill-tint), var(--surface));
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.eenv-calendar .fc .fc-h-event:not(.fc-event-end) .eenv-pill {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.eenv-calendar .fc .fc-v-event .eenv-pill {
+  height: 100%;
 }
 
 .eenv-calendar .fc .fc-daygrid-more-link {

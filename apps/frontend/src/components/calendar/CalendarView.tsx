@@ -5,7 +5,7 @@ import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import type { Occupation } from '@eenv/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { readableTextColor } from '@/lib/color';
+import type * as React from 'react';
 import '@/styles/fullcalendar.css';
 import type { CalendarViewType } from './CalendarToolbar';
 
@@ -27,16 +27,19 @@ function toEvent(o: Occupation): EventInput {
     start: o.allDay ? o.startAt.slice(0, 10) : o.startAt,
     end: o.allDay ? o.endAt.slice(0, 10) : o.endAt,
     allDay: o.allDay,
-    backgroundColor: o.type.colorHex,
-    textColor: readableTextColor(o.type.colorHex),
-    extendedProps: { envCode: o.environment.code },
+    // The tinted pill is drawn by renderPill from --pill; FullCalendar's own fill stays off.
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
+    extendedProps: { envCode: o.environment.code, color: o.type.colorHex },
   };
 }
 
 function renderPill(arg: EventContentArg) {
   const envCode = String(arg.event.extendedProps.envCode);
+  // CSS custom properties are not part of React's CSSProperties type.
+  const style = { '--pill': String(arg.event.extendedProps.color) } as React.CSSProperties;
   return (
-    <div className="eenv-pill" title={`${envCode} · ${arg.event.title}`}>
+    <div className="eenv-pill" style={style} title={`${envCode} · ${arg.event.title}`}>
       <span className="eenv-pill-env">{envCode}</span>
       <span className="truncate">{arg.event.title}</span>
     </div>
