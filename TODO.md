@@ -20,3 +20,7 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Passer à TypeScript 7 dès que `typescript-eslint` le supporte (peer actuel `<6.1`).
 - [ ] Fichier `Inter` variable chargé en local : vérifier le rendu Windows vs Segoe UI.
 - [ ] Lecture de `eenv_user_roles` dans l'`AuthProvider` (défaut `viewer`) — arrive avec OIDC.
+- [ ] Bundle front > 500 kB (FullCalendar) : découper en chunks (`build.rolldownOptions.output.codeSplitting`).
+- [ ] Tests automatisés (Vitest côté API : parsing de requête, mapping des lignes ; e2e Playwright du calendrier).
+- [ ] Afficher l'utilisateur courant et son rôle dans la sidebar (endpoint `/api/me`).
+- [ ] Plusieurs demandeurs dans une même cellule Excel : passer à une table de liaison si besoin.

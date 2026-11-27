@@ -1,0 +1,48 @@
+# Changelog
+
+## [0.1.0] — 2026-11-27 — Itération 1 : scaffold, modèle de données, calendrier en lecture seule
+
+### Ajouté
+
+- Monorepo pnpm (`apps/backend`, `apps/frontend`, `packages/shared`), `pnpm dev` lance l'API et le front.
+- Outillage : pre-commit (hygiène Git, gitleaks, prettier, eslint `--max-warnings=0`, `tsc`,
+  Conventional Commits) ; `scripts/ai-review.js` laissé en squelette inactif (pas d'envoi vers une IA externe pour un dépôt MH).
+- Modèle MySQL : 7 tables `eenv_*` (migration knex), seed de démo rejouable.
+- API en lecture seule : `/health`, environnements, applications, types et occupations (filtres `from` / `to` / `env`).
+- Abstraction `AuthProvider` avec `MockAuthProvider` (en-têtes `X-Mock-User` / `X-Mock-Role`).
+- Front : design system MH × iOS (tokens, clair / sombre), AppLayout, TopBar translucide,
+  calendrier mois / semaine / jour, filtre par environnement en chips, modale de détail.
+
+### Ajustements par rapport au brief initial
+
+Ces écarts découlent de l'analyse de l'Excel « Interventions techniques et occupation des env V2 »
+et des API CHECKENV / CHECKAPP :
+
+- **Types d'occupation sur deux niveaux** : `category` (`utilisation` | `intervention`), et 8 types
+  au lieu de 5 (`utilisation`, `preparation`, `vacation`, `derogation`, `refresh`,
+  `version_upgrade`, `update`, `intervention`).
+- **Champs ajoutés** :
+  - `occupations.requester_label` : demandeurs en texte libre dans l'Excel ;
+  - `occupations.all_day` : dates au jour près, avec `end_at` exclusif ;
+  - `applications.trigram` : clé commune avec CHECKENV et CHECKAPP ;
+  - `environments.sort_order`.
+- **Environnements** : FTPM est le code canonique de l'environnement appelé « TST » dans l'Excel.
+  Le seed inclut aussi MIG1-9 et PROD.
+- **Versions** : TypeScript 6.0 (typescript-eslint n'accepte pas encore la 7) et FullCalendar 6.1
+  (la v7 change d'API et impose un polyfill Temporal).
+
+## Reste pour atteindre la Phase 1 complète
+
+- **Authentification Entra ID (OIDC)** : nouvelle implémentation d'`AuthProvider`, lecture des rôles
+  dans `eenv_user_roles` (`viewer` par défaut), garde de rôle sur les routes d'écriture.
+- **Ingestion des sources** :
+  - Excel « Occupation des env » (146 lignes) ;
+  - CHECKENV (`/api/last`) pour les applications présentes par environnement ;
+  - CHECKAPP (`/api/data`, `/api/libelles`) pour les versions déployées ;
+  - table d'alias d'environnements par source.
+- **CRUD** : occupations (formulaire, contrôle des conflits selon `allows_conflict`, champ
+  `requires_requester`), types d'occupation, journal d'audit (`eenv_audit_log`) alimenté à chaque écriture.
+- **Notifications** Teams / Outlook.
+- **Page admin** de gestion des rôles.
+
+Le détail des idées notées en cours de route est dans [TODO.md](TODO.md).
