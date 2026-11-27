@@ -1,3 +1,13 @@
+import { AppLayout } from '@/components/layout/AppLayout';
+import { Card } from '@/components/ui/card';
+import { TooltipProvider } from '@/components/ui/tooltip';
+
 export function App() {
-  return <main className="p-8 text-label">État env</main>;
+  return (
+    <TooltipProvider>
+      <AppLayout title="Occupation des environnements">
+        <Card className="text-label-2">Calendrier à venir.</Card>
+      </AppLayout>
+    </TooltipProvider>
+  );
 }
