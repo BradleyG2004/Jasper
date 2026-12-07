@@ -59,6 +59,8 @@ export interface LLMStream {
 
 export interface LLMProvider {
   readonly name: string;
+  /** False when credentials are missing: callers can answer "unavailable" without a call. */
+  isConfigured(): boolean;
   /** Resolves once a model accepted the request; mid-stream failures surface while iterating. */
   stream(request: GenerateRequest): Promise<LLMStream>;
 }
@@ -168,7 +170,13 @@ export interface GeminiOptions {
   models: readonly string[];
   fetch?: typeof fetch;
   baseUrl?: string;
-  timeoutMs?: number;
+  /** Max wait for the response headers before moving to the next model (default 15 s). */
+  headersTimeoutMs?: number;
+  /** Max duration of a whole streamed answer (default 90 s). */
+  streamTimeoutMs?: number;
+  /** How long a model that answered 429 / 503 / network error is set aside (default 60 s). */
+  cooldownMs?: number;
+  now?: () => number;
   onFallback?: (model: string, status: number) => void;
 }
 
@@ -279,10 +287,15 @@ export class GeminiProvider implements LLMProvider {
   private readonly models: readonly string[];
   private readonly fetchImpl: typeof fetch;
   private readonly baseUrl: string;
-  private readonly timeoutMs: number;
+  private readonly headersTimeoutMs: number;
+  private readonly streamTimeoutMs: number;
+  private readonly cooldownMs: number;
+  private readonly now: () => number;
   private readonly onFallback: ((model: string, status: number) => void) | undefined;
   /** Models answering 404 (retired / not opened to this key): skipped until restart. */
   private readonly retired = new Set<string>();
+  /** Models recently saturated or unreachable → time when they may be tried again. */
+  private readonly coolingUntil = new Map<string, number>();
 
   constructor(options: GeminiOptions) {
     if (options.models.length === 0) throw new Error('GeminiProvider needs at least one model');
@@ -292,8 +305,26 @@ export class GeminiProvider implements LLMProvider {
     this.models = options.models;
     this.fetchImpl = options.fetch ?? fetch;
     this.baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
-    this.timeoutMs = options.timeoutMs ?? 60_000;
+    this.headersTimeoutMs = options.headersTimeoutMs ?? 15_000;
+    this.streamTimeoutMs = options.streamTimeoutMs ?? 90_000;
+    this.cooldownMs = options.cooldownMs ?? 60_000;
+    this.now = options.now ?? Date.now;
     this.onFallback = options.onFallback;
+  }
+
+  isConfigured(): boolean {
+    return this.apiKey !== null && this.apiKey !== '';
+  }
+
+  /**
+   * Ladder order, minus retired models; models cooling down go last instead of first, so
+   * a saturated head does not cost a round trip on every request.
+   */
+  private candidates(): string[] {
+    const now = this.now();
+    const alive = this.models.filter((model) => !this.retired.has(model));
+    const ready = alive.filter((model) => (this.coolingUntil.get(model) ?? 0) <= now);
+    return [...ready, ...alive.filter((model) => !ready.includes(model))];
   }
 
   async stream(request: GenerateRequest): Promise<LLMStream> {
@@ -303,15 +334,19 @@ export class GeminiProvider implements LLMProvider {
     }
     const body = JSON.stringify(toGeminiBody(request));
     let lastStatus = NETWORK_ERROR;
-    for (const model of this.models.filter((m) => !this.retired.has(m))) {
+    for (const model of this.candidates()) {
       const response = await this.post(model, apiKey, body, request.signal);
-      if (response?.ok && response.body) return { model, events: geminiEvents(response.body) };
+      if (response?.ok && response.body) {
+        this.coolingUntil.delete(model);
+        return { model, events: geminiEvents(response.body) };
+      }
       if (response && !FALLBACK_STATUSES.has(response.status)) {
         throw await httpError(response, model);
       }
       await response?.body?.cancel();
       lastStatus = response?.status ?? NETWORK_ERROR;
       if (lastStatus === 404) this.retired.add(model);
+      else this.coolingUntil.set(model, this.now() + this.cooldownMs);
       this.onFallback?.(model, lastStatus);
     }
     throw new LLMError(
@@ -324,24 +359,31 @@ export class GeminiProvider implements LLMProvider {
     );
   }
 
-  /** `null` on a network failure (connection reset, DNS, timeout): the ladder moves on. */
+  /** `null` on a network failure or a headers timeout: the ladder moves on. */
   private async post(
     model: string,
     apiKey: string,
     body: string,
     signal: AbortSignal | undefined,
   ): Promise<Response | null> {
-    const timeout = AbortSignal.timeout(this.timeoutMs);
+    const headers = new AbortController();
+    const timer = setTimeout(() => {
+      headers.abort();
+    }, this.headersTimeoutMs);
+    const signals = [headers.signal, AbortSignal.timeout(this.streamTimeoutMs)];
+    if (signal) signals.push(signal);
     try {
       return await this.fetchImpl(`${this.baseUrl}/models/${model}:streamGenerateContent?alt=sse`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
         body,
-        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        signal: AbortSignal.any(signals),
       });
     } catch (err) {
       if (signal?.aborted) throw err;
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   }
 }

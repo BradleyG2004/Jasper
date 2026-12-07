@@ -138,9 +138,47 @@ void describe('GeminiProvider model ladder', () => {
     );
   });
 
+  void it('tries a saturated model last while it cools down, then first again', async () => {
+    let clock = 0;
+    const fake = fakeFetch({ 'model-a': 503 });
+    const gemini = new GeminiProvider({
+      apiKey: 'k',
+      models: LADDER,
+      fetch: fake.fetch,
+      cooldownMs: 60_000,
+      now: () => clock,
+    });
+    await gemini.stream(REQUEST); // a: 503 → b
+    clock = 30_000;
+    await gemini.stream(REQUEST); // a cooling → b directly
+    clock = 61_000;
+    await gemini.stream(REQUEST); // a ready again → 503 → b
+    assert.deepEqual(
+      fake.calls.map((c) => c.model),
+      ['model-a', 'model-b', 'model-b', 'model-a', 'model-b'],
+    );
+  });
+
+  void it('gives up on a model whose headers never come', async () => {
+    const hanging = ((_input: unknown, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('aborted', 'AbortError'));
+        });
+      })) as typeof fetch;
+    const gemini = new GeminiProvider({
+      apiKey: 'k',
+      models: ['model-a'],
+      fetch: hanging,
+      headersTimeoutMs: 20,
+    });
+    await assert.rejects(gemini.stream(REQUEST), { code: 'unavailable', retryable: true });
+  });
+
   void it('never calls the API without a key', async () => {
     const fake = fakeFetch({});
     const gemini = new GeminiProvider({ apiKey: null, models: LADDER, fetch: fake.fetch });
+    assert.equal(gemini.isConfigured(), false);
     await assert.rejects(gemini.stream(REQUEST), { code: 'not_configured', retryable: false });
     assert.equal(fake.calls.length, 0);
   });
