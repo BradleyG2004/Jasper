@@ -61,11 +61,15 @@ export interface Occupation {
   updatedAt: string;
 }
 
-/** Query string of GET /api/occupations. `env` is a comma-separated list of environment codes. */
+/**
+ * Query string of GET /api/occupations. `env` and `type` are comma-separated lists of
+ * environment codes and occupation type codes.
+ */
 export interface OccupationQuery {
   from?: string;
   to?: string;
   env?: string;
+  type?: string;
 }
 
 export interface HealthResponse {
