@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.2.0] — 2026-12-07 — Itération 2 : filtres en bannière et Jasper v1
+
+### Ajouté
+
+- **Jasper v1** (expérimental), assistant en langage naturel en lecture seule qui prépare des
+  brouillons :
+  - Backend `src/jasper/` :
+    - abstraction `LLMProvider` et `GeminiProvider` (fetch natif, ladder `JASPER_MODELS`) ;
+    - 5 tools : 2 en lecture réelle, 3 qui ne produisent que des brouillons ;
+    - prompt système en français ;
+    - scrubber des données personnelles et réseau ;
+    - route SSE `POST /api/jasper/chat` avec rate limit de 10 messages / min / session et
+      logs JSONL.
+  - Front `features/jasper/` :
+    - pill flottante et panel latéral ;
+    - transcript en streaming, 3 suggestions, badge du modèle ;
+    - cartes de brouillon avant / après (« Appliquer » affiche un toast iter 3) ;
+    - pulse des occupations citées dans le calendrier.
+  - Primitives `toast` et `popover` (Radix, sans nouvelle dépendance).
+  - Documentation : [docs/jasper.md](docs/jasper.md).
+- **Tests** : `pnpm test` (node:test via tsx, sans nouvelle dépendance) couvre le scrubber, la
+  ladder Gemini (429/503/404/réseau, mise de côté temporaire, délai d'en-têtes) et le rate limit.
+- **API** : `GET /api/occupations` accepte `type=` (liste de codes de types).
+- **Seed** : trois occupations placées dans la semaine en cours (FORM, PERF) pour les démos Jasper.
+
+### Modifié
+
+- **Filtres** : une bannière horizontale de 56 px sous la top bar remplace les 2-3 lignes de
+  chips de la carte calendrier.
+  - Contenu : période (Aujourd'hui / Semaine / Mois / Personnalisé), environnements et types
+    (sélection en popover, « +N » au-delà de 6), recherche avec debounce de 250 ms, bouton
+    Réinitialiser.
+  - Responsive : défilement horizontal avec fondu entre 900 et 1199 px ; bottom sheet
+    « Filtres (n) » sous 900 px.
+  - L'état est reflété dans l'URL et un lien partagé restaure la vue.
+- La top bar ne garde que la navigation (précédent / aujourd'hui / suivant), puisque la période
+  se choisit dans la bannière. La légende des types disparaît : le popover Types montre les
+  couleurs.
+- Les toasts s'affichent en haut au centre.
+
+### Écarts par rapport au brief
+
+- La ladder bascule aussi sur **404** et sur une erreur réseau, et pas seulement sur 429 / 503 :
+  `gemini-4-argon`, en tête de la ladder, répond 404 avec la clé actuelle.
+- Le sélecteur de période personnalisée utilise des champs date natifs dans un popover, plutôt
+  que le Calendar shadcn qui aurait demandé la dépendance `react-day-picker`.
+- `done` porte le champ `model`, pour alimenter le badge.
+
 ## [0.1.1] — 2026-11-27 — Alignement sur la charte Malakoff Humanis
 
 ### Modifié

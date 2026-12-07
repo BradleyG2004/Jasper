@@ -30,3 +30,25 @@ Idées repérées pendant l'itération, volontairement non implémentées.
       police propriétaire « mmh » (fallback actuel : SF / Inter).
 - [ ] Tests e2e Playwright : reprendre le scénario d'audit (filtre, modal, vues, thème).
 - [ ] Sortir le projet de OneDrive : un lint a échoué une fois, sans raison, pendant une synchro.
+
+## Itération 2 — idées notées
+
+- [ ] Ladder Gemini : `gemini-4-argon` répond 404 avec la clé actuelle (« no longer available to
+      new users », l'API suggère `gemini-4-carbon`). Mettre à jour `JASPER_MODELS`, la ladder
+      du hook pre-commit et `~/.agents/AGENTS.md` après vérification sur ai.google.dev.
+- [ ] ESLint : autoriser `describe` / `it` de `node:test` via `allowForKnownSafeCalls` pour
+      retirer les `void` des tests. Modifier `eslint.config.mjs` demande ta confirmation.
+- [ ] Jasper :
+  - [ ] bouton « Nouvelle conversation » ;
+  - [ ] rate limit indexé sur l'utilisateur authentifié (Entra ID), et plus sur le `session_id`
+        fourni par le client ;
+  - [ ] rotation / rétention des logs `data/jasper/*.jsonl`.
+- [ ] Jasper : quand les occupations citées sont hors de la période affichée, proposer d'y
+      naviguer (le pulse ne vise que le visible).
+- [ ] Panel Jasper sur grand écran : pousser le calendrier au lieu de le recouvrir
+      (colonnes ven.-dim. masquées à 1440 px).
+- [ ] Filtres : ancrer la date affichée dans l'URL (`date=`). Aujourd'hui, un lien « Semaine »
+      rouvre la semaine en cours.
+- [ ] Tests front : `filterState` (parse / serialize), réducteur du store Jasper.
+- [ ] Brancher « Appliquer » sur le CRUD de l'itération 3 avec les brouillons de
+      `session.drafts`, plus un contrôle des conflits.
