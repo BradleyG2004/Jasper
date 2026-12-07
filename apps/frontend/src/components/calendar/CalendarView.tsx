@@ -7,7 +7,7 @@ import type { Occupation } from '@eenv/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import type * as React from 'react';
 import '@/styles/fullcalendar.css';
-import type { CalendarViewType } from './CalendarToolbar';
+import type { CalendarViewType } from '@/features/filters/period';
 
 interface CalendarViewProps {
   ref: RefObject<FullCalendar | null>;
