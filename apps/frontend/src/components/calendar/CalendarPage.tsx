@@ -12,6 +12,8 @@ import {
   useOccupationTypes,
   type VisibleRange,
 } from '@/hooks/useCalendarData';
+import { JasperLauncher } from '@/features/jasper/JasperLauncher';
+import { JasperPanel } from '@/features/jasper/JasperPanel';
 import { capitalize } from '@/lib/format';
 import { CalendarToolbar, type CalendarViewType } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
@@ -105,6 +107,8 @@ export function CalendarPage() {
           setSelected(null);
         }}
       />
+      <JasperLauncher />
+      <JasperPanel />
     </AppLayout>
   );
 }
