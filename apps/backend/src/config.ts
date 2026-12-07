@@ -23,6 +23,21 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive(),
   NODE_ENV: z.enum(['development', 'test', 'production']),
   MOCK_AUTH_DEFAULT_ROLE: roleSchema,
+  // Exception to "everything required": without a key the API boots and Jasper answers
+  // "unavailable" on the first message instead of blocking the calendar.
+  GEMINI_API_KEY: z
+    .string()
+    .optional()
+    .transform((raw) => (raw === undefined || raw.trim() === '' ? null : raw.trim())),
+  JASPER_MODELS: z
+    .string()
+    .transform((raw) =>
+      raw
+        .split(',')
+        .map((model) => model.trim())
+        .filter((model) => model !== ''),
+    )
+    .pipe(z.array(z.string().regex(/^[a-z0-9][a-z0-9.-]*$/, 'invalid model name')).min(1)),
 });
 
 export interface DbConfig {
@@ -34,11 +49,18 @@ export interface DbConfig {
   connectionLimit: number;
 }
 
+export interface JasperConfig {
+  geminiApiKey: string | null;
+  /** Fallback ladder, in order. */
+  models: string[];
+}
+
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   port: number;
   db: DbConfig;
   mockAuthDefaultRole: Role;
+  jasper: JasperConfig;
 }
 
 export class ConfigError extends Error {
@@ -71,6 +93,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       password: e.DB_PASSWORD,
       database: e.DB_NAME,
       connectionLimit: e.DB_CONNECTION_LIMIT,
+    },
+    jasper: {
+      geminiApiKey: e.GEMINI_API_KEY,
+      models: e.JASPER_MODELS,
     },
   };
 }
