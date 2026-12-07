@@ -3,7 +3,7 @@ import type FullCalendar from '@fullcalendar/react';
 import type { Occupation } from '@eenv/shared';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -13,6 +13,8 @@ import {
   useOccupationTypes,
   type VisibleRange,
 } from '@/hooks/useCalendarData';
+import { matchesQuery } from '@/features/filters/filterState';
+import { useFilterState } from '@/features/filters/useFilterState';
 import { JasperDraftCard } from '@/features/jasper/JasperDraftCard';
 import { JasperHighlight } from '@/features/jasper/JasperHighlight';
 import { JasperLauncher } from '@/features/jasper/JasperLauncher';
@@ -32,13 +34,17 @@ export function CalendarPage() {
   const [view, setView] = useState<CalendarViewType>(INITIAL_VIEW);
   const [periodTitle, setPeriodTitle] = useState('');
   const [range, setRange] = useState<VisibleRange | null>(null);
-  const [envCodes, setEnvCodes] = useState<string[]>([]);
+  const { filters, update } = useFilterState();
   const [selected, setSelected] = useState<Occupation | null>(null);
 
   const { dismissDraft } = useJasper();
   const environments = useEnvironments();
   const types = useOccupationTypes();
-  const occupations = useOccupations(range, envCodes);
+  const occupations = useOccupations(range, filters.envs, filters.types);
+  const visible = useMemo(
+    () => (occupations.data ?? []).filter((o) => matchesQuery(o, filters.q)),
+    [occupations.data, filters.q],
+  );
 
   const calendar = () => calendarRef.current?.getApi();
 
@@ -70,8 +76,10 @@ export function CalendarPage() {
           {environments.data && (
             <EnvFilter
               environments={environments.data}
-              selected={envCodes}
-              onChange={setEnvCodes}
+              selected={filters.envs}
+              onChange={(envs) => {
+                update({ envs });
+              }}
             />
           )}
           <div className="flex min-h-5 items-center gap-3">
@@ -99,7 +107,7 @@ export function CalendarPage() {
         <div className="px-2 pb-2">
           <CalendarView
             ref={calendarRef}
-            occupations={occupations.data ?? []}
+            occupations={visible}
             initialView={INITIAL_VIEW}
             onDatesSet={handleDatesSet}
             onOccupationClick={setSelected}

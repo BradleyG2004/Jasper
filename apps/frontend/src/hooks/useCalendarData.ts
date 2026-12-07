@@ -14,12 +14,19 @@ export function useOccupationTypes() {
   return useQuery({ queryKey: ['occupation-types'], queryFn: api.occupationTypes });
 }
 
-/** Occupations overlapping the visible range; an empty env selection means "all environments". */
-export function useOccupations(range: VisibleRange | null, envCodes: readonly string[]) {
-  const env = [...envCodes].sort().join(',');
+const csv = (codes: readonly string[]) => [...codes].sort().join(',');
+
+/** Occupations overlapping the visible range; an empty selection means "all". */
+export function useOccupations(
+  range: VisibleRange | null,
+  envCodes: readonly string[],
+  typeCodes: readonly string[] = [],
+) {
+  const env = csv(envCodes);
+  const type = csv(typeCodes);
   return useQuery({
-    queryKey: ['occupations', range?.from, range?.to, env],
-    queryFn: () => api.occupations({ from: range?.from, to: range?.to, env }),
+    queryKey: ['occupations', range?.from, range?.to, env, type],
+    queryFn: () => api.occupations({ from: range?.from, to: range?.to, env, type }),
     enabled: range !== null,
     placeholderData: keepPreviousData,
   });
