@@ -169,6 +169,25 @@
   border-bottom-right-radius: 0;
 }
 
+/* Jasper highlight: occupations it talked about pulse for 2 s (JasperHighlight). */
+@keyframes eenv-pulse {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--pill) 45%, transparent);
+    transform: scale(1.04);
+  }
+}
+
+.eenv-calendar .fc .fc-event.eenv-pulse .eenv-pill {
+  animation: eenv-pulse 666ms ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eenv-calendar .fc .fc-event.eenv-pulse .eenv-pill {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--pill);
+  }
+}
+
 .eenv-calendar .fc .fc-v-event .eenv-pill {
   height: 100%;
 }

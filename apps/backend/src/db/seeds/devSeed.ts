@@ -59,16 +59,27 @@ const OCCUPATION_TYPES: {
   { code: 'intervention', label: 'Intervention', category: 'intervention', colorHex: '#636363' }, // gris_dark
 ];
 
-interface FakeOccupation {
+interface FakeOccupationBase {
   env: string;
   type: string;
   app?: string;
-  /** Inclusive day range within the current month (clamped to its length). */
-  days: [number, number];
   title: string;
   description?: string;
+  requesterUpn?: string;
   requesterLabel?: string;
 }
+
+type FakeOccupation = FakeOccupationBase &
+  (
+    | {
+        /** Inclusive day range within the current month (clamped to its length). */
+        days: [number, number];
+      }
+    | {
+        /** Inclusive day offsets from Monday of the current week (0 = Monday, 7 = next Monday). */
+        weekDays: [number, number];
+      }
+  );
 
 const FAKE_OCCUPATIONS: FakeOccupation[] = [
   {
@@ -139,6 +150,31 @@ const FAKE_OCCUPATIONS: FakeOccupation[] = [
     description: 'Opération d’infrastructure planifiée.',
     requesterLabel: 'Équipe env.',
   },
+  // Week-relative entries: Jasper demos ask about "this week" / "upcoming" on FORM and PERF.
+  {
+    env: 'FORM',
+    type: 'utilisation',
+    app: 'PLEIADE-GD',
+    weekDays: [0, 2],
+    title: 'Formation Pléiade – nouveaux arrivants',
+    description: 'Session animée sur la base de formation srv-form01.mh.local.',
+    requesterUpn: 'formateur.demo@malakoffhumanis.com',
+    requesterLabel: 'Service formation',
+  },
+  {
+    env: 'FORM',
+    type: 'preparation',
+    weekDays: [3, 3],
+    title: 'Préparation session formation',
+    requesterLabel: 'Équipe env.',
+  },
+  {
+    env: 'PERF',
+    type: 'preparation',
+    weekDays: [7, 8],
+    title: 'Préparation tir de charge v-fév27',
+    requesterLabel: 'Équipe Performance',
+  },
 ];
 
 const USER_ROLES: { upn: string; role: Role }[] = [{ upn: ADMIN_UPN, role: 'admin' }];
@@ -151,6 +187,13 @@ function monthDayRange([first, last]: [number, number], now: Date): [Date, Date]
   const start = new Date(Date.UTC(year, month, Math.min(first, daysInMonth)));
   const lastDay = new Date(Date.UTC(year, month, Math.min(last, daysInMonth)));
   return [start, new Date(lastDay.getTime() + DAY_MS)];
+}
+
+/** All-day [start, endExclusive) in UTC for inclusive day offsets from this week's Monday. */
+function weekDayRange([first, last]: [number, number], now: Date): [Date, Date] {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const monday = today - ((now.getUTCDay() + 6) % 7) * DAY_MS;
+  return [new Date(monday + first * DAY_MS), new Date(monday + (last + 1) * DAY_MS)];
 }
 
 async function idsByCode(trx: Knex.Transaction, table: string): Promise<Map<string, string>> {
@@ -213,7 +256,8 @@ export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
 
     await trx('eenv_occupations').insert(
       FAKE_OCCUPATIONS.map((o) => {
-        const [startAt, endAt] = monthDayRange(o.days, now);
+        const [startAt, endAt] =
+          'days' in o ? monthDayRange(o.days, now) : weekDayRange(o.weekDays, now);
         return {
           environment_id: required(envIds, o.env),
           application_id: o.app ? required(appIds, o.app) : null,
@@ -224,6 +268,7 @@ export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
           title: o.title,
           description: o.description ?? null,
           author_upn: SEED_AUTHOR,
+          requester_upn: o.requesterUpn ?? null,
           requester_label: o.requesterLabel ?? null,
         };
       }),

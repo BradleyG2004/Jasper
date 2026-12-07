@@ -14,6 +14,9 @@ coverage/
 .cache/
 *.log
 
+# Jasper conversation logs (prompts, tool calls): debug only, never shipped
+data/
+
 # Business source files: contain colleagues' names and exceed the 1 MB hook limit
 *.xlsx
 *.xlsm

@@ -45,6 +45,8 @@
   /* Event pills: share of the type colour in the tint / in the text. */
   --pill-tint: 15%;
   --pill-text: 78%;
+  /* Changed field in a Jasper draft card. */
+  --diff-changed: #fff1b8;
 }
 
 /* Dark palette, applied by system preference... */
@@ -75,6 +77,7 @@
     --weekend: rgba(255, 255, 255, 0.025);
     --pill-tint: 24%;
     --pill-text: 55%;
+    --diff-changed: rgba(250, 204, 21, 0.18);
   }
 }
 
@@ -105,4 +108,5 @@
   --weekend: rgba(255, 255, 255, 0.025);
   --pill-tint: 24%;
   --pill-text: 55%;
+  --diff-changed: rgba(250, 204, 21, 0.18);
 }

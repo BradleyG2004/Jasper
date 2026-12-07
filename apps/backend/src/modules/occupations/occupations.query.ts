@@ -4,6 +4,20 @@ import type { OccupationFilter } from './occupations.repository.js';
 const DAY_MS = 86_400_000;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const ENV_CODE = /^[A-Z0-9_-]{1,32}$/;
+const TYPE_CODE = /^[a-z0-9_]{1,64}$/;
+
+/** Comma-separated list → trimmed, non-empty items, normalised by `normalise`. */
+function csv(normalise: (item: string) => string) {
+  return z
+    .string()
+    .optional()
+    .transform((raw) =>
+      raw
+        ?.split(',')
+        .map((item) => normalise(item.trim()))
+        .filter((item) => item !== ''),
+    );
+}
 
 const boundSchema = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);
 
@@ -21,21 +35,18 @@ const querySchema = z
   .object({
     from: boundSchema.optional(),
     to: boundSchema.optional(),
-    env: z
-      .string()
-      .optional()
-      .transform((raw) =>
-        raw
-          ?.split(',')
-          .map((code) => code.trim().toUpperCase())
-          .filter((code) => code !== ''),
-      )
-      .pipe(z.array(z.string().regex(ENV_CODE, 'invalid environment code')).optional()),
+    env: csv((code) => code.toUpperCase()).pipe(
+      z.array(z.string().regex(ENV_CODE, 'invalid environment code')).optional(),
+    ),
+    type: csv((code) => code.toLowerCase()).pipe(
+      z.array(z.string().regex(TYPE_CODE, 'invalid occupation type code')).optional(),
+    ),
   })
   .transform((q): OccupationFilter => ({
     ...(q.from !== undefined && { from: toInstant(q.from, 'from') }),
     ...(q.to !== undefined && { to: toInstant(q.to, 'to') }),
     ...(q.env !== undefined && { envCodes: q.env }),
+    ...(q.type !== undefined && { typeCodes: q.type }),
   }))
   .refine((f) => !f.from || !f.to || f.from < f.to, {
     error: '`from` must be before `to`',

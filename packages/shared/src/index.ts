@@ -61,11 +61,15 @@ export interface Occupation {
   updatedAt: string;
 }
 
-/** Query string of GET /api/occupations. `env` is a comma-separated list of environment codes. */
+/**
+ * Query string of GET /api/occupations. `env` and `type` are comma-separated lists of
+ * environment codes and occupation type codes.
+ */
 export interface OccupationQuery {
   from?: string;
   to?: string;
   env?: string;
+  type?: string;
 }
 
 export interface HealthResponse {
@@ -81,3 +85,51 @@ export interface ApiErrorBody {
     details?: unknown;
   };
 }
+
+// ---------------------------------------------------------------------------
+// Jasper: POST /api/jasper/chat, answered as server-sent events
+// ---------------------------------------------------------------------------
+
+export interface JasperChatRequest {
+  /** Browser-tab id: scopes rate limiting, aliases and drafts. */
+  session_id: string;
+  /** 1 to 500 characters. */
+  message: string;
+  conversation_id?: string;
+}
+
+export type JasperDraftKind = 'update' | 'create' | 'cancel';
+
+/** Occupation fields shown in a draft card. Dates are inclusive `YYYY-MM-DD` days. */
+export interface JasperDraftFields {
+  envCode: string;
+  typeCode: string;
+  typeLabel: string;
+  startDate: string;
+  endDate: string;
+  title: string;
+  description: string | null;
+  status: OccupationStatus;
+}
+
+export interface JasperDraftPreview {
+  /** `null` for a creation. */
+  before: JasperDraftFields | null;
+  after: JasperDraftFields;
+  summary: string;
+  /** Cancellation reason, when relevant. */
+  reason?: string;
+}
+
+export type JasperErrorCode = 'llm_unavailable' | 'rate_limit' | 'invalid_query';
+
+export type JasperEvent =
+  | { type: 'started'; conversation_id: string }
+  | { type: 'thinking' }
+  | { type: 'tool_call'; tool: string; args: Record<string, unknown> }
+  | { type: 'tool_result'; tool: string; count: number }
+  | { type: 'text_chunk'; delta: string }
+  | { type: 'draft_action'; action_id: string; kind: JasperDraftKind; preview: JasperDraftPreview }
+  | { type: 'highlight_cells'; occupation_ids: string[] }
+  | { type: 'done'; model?: string }
+  | { type: 'error'; code: JasperErrorCode; message: string; retryable: boolean };

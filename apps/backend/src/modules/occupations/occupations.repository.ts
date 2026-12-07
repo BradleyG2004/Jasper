@@ -7,6 +7,9 @@ export interface OccupationFilter {
   /** Upper bound (exclusive): occupations starting before this instant. */
   to?: Date;
   envCodes?: string[];
+  typeCodes?: string[];
+  /** Maximum number of rows (no limit when omitted). */
+  limit?: number;
 }
 
 interface OccupationRow extends RowDataPacket {
@@ -76,7 +79,7 @@ const BASE_SELECT = `
     LEFT JOIN eenv_applications a ON a.id = o.application_id
     JOIN eenv_occupation_types t ON t.id = o.type_id`;
 
-/** Active occupations overlapping [from, to), optionally restricted to some environments. */
+/** Active occupations overlapping [from, to), optionally restricted to some environments / types. */
 export async function listOccupations(pool: Pool, filter: OccupationFilter): Promise<Occupation[]> {
   const conditions = ["o.status = 'active'"];
   const params: unknown[] = [];
@@ -93,8 +96,23 @@ export async function listOccupations(pool: Pool, filter: OccupationFilter): Pro
     conditions.push('e.code IN (?)');
     params.push(filter.envCodes);
   }
+  if (filter.typeCodes && filter.typeCodes.length > 0) {
+    conditions.push('t.code IN (?)');
+    params.push(filter.typeCodes);
+  }
 
-  const sql = `${BASE_SELECT} WHERE ${conditions.join(' AND ')} ORDER BY o.start_at, e.sort_order`;
+  let sql = `${BASE_SELECT} WHERE ${conditions.join(' AND ')} ORDER BY o.start_at, e.sort_order`;
+  if (filter.limit !== undefined) {
+    sql += ' LIMIT ?';
+    params.push(filter.limit);
+  }
   const [rows] = await pool.query<OccupationRow[]>(sql, params);
   return rows.map(toOccupation);
+}
+
+/** One occupation by id, whatever its status. */
+export async function getOccupationById(pool: Pool, id: string): Promise<Occupation | null> {
+  const [rows] = await pool.query<OccupationRow[]>(`${BASE_SELECT} WHERE o.id = ?`, [id]);
+  const row = rows[0];
+  return row ? toOccupation(row) : null;
 }

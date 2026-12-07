@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { MockAuthProvider } from './auth/MockAuthProvider.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createPool, isDbReachable } from './db/pool.js';
+import { GeminiProvider } from './jasper/llm.js';
 import { createLogger } from './logger.js';
 
 async function main(): Promise<void> {
@@ -17,7 +18,17 @@ async function main(): Promise<void> {
   }
 
   const authProvider = new MockAuthProvider(config.mockAuthDefaultRole);
-  const app = createApp({ pool, logger, authProvider });
+  const llmProvider = new GeminiProvider({
+    apiKey: config.jasper.geminiApiKey,
+    models: config.jasper.models,
+    onFallback: (model, status) => {
+      logger.warn({ model, status }, 'Jasper: Gemini model unavailable, trying the next one');
+    },
+  });
+  if (!llmProvider.isConfigured()) {
+    logger.warn('Jasper disabled: GEMINI_API_KEY is not set (the calendar works without it)');
+  }
+  const app = createApp({ pool, logger, authProvider, llmProvider });
   const server = app.listen(config.port, () => {
     logger.info(`API listening on http://localhost:${config.port} (auth: ${authProvider.name})`);
   });

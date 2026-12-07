@@ -17,7 +17,8 @@ export class ApiError extends Error {
   }
 }
 
-async function errorMessage(res: Response): Promise<string> {
+/** Message of an `ApiErrorBody` response, or the HTTP status text. */
+export async function readErrorMessage(res: Response): Promise<string> {
   try {
     const body = (await res.json()) as Partial<ApiErrorBody>;
     return body.error?.message ?? res.statusText;
@@ -35,7 +36,7 @@ async function getJson<T>(
     if (value !== undefined && value !== '') url.searchParams.set(key, value);
   }
   const res = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new ApiError(res.status, await errorMessage(res));
+  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res));
   // The API contract is the shared DTO types; responses are trusted as such.
   return (await res.json()) as T;
 }
