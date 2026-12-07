@@ -1,97 +1,108 @@
 /*
- * Design tokens — Malakoff Humanis brand × iOS/macOS neutrals.
- * Raw palette first, then semantic tokens consumed by Tailwind (see globals.css).
+ * Design tokens — Malakoff Humanis brand × iOS/macOS structure.
+ * Brand values mirror the custom properties published by malakoffhumanis.com
+ * (--corail_mh_*, --bleu_dark, --gris_sable_*). TODO: confirm with the Brand Portal MH.
+ *
+ * Roles: brand = corail (primary actions, today) · selection = bleu nuit (active chips)
+ *        data = MH secondary palette (occupation types, set in the seed).
  * Dark mode: system preference (unless `.light` is forced) or the `.dark` class.
  */
 
 :root {
-  /* Brand Malakoff Humanis (TODO: replace with the exact Brand Portal MH codes) */
-  --mh-blue: #003478; /* primary */
-  --mh-blue-dark: #002856;
-  --mh-blue-light: #e8f1fb;
-  --mh-magenta: #e6007e; /* Humanis accent */
-  --mh-magenta-dark: #b30062;
-
-  /* iOS / macOS neutrals */
-  --ios-bg: #f5f5f7;
-  --ios-surface: #ffffff;
-  --ios-sep: rgba(60, 60, 67, 0.12);
-  --ios-label: #1d1d1f;
-  --ios-label-2: rgba(60, 60, 67, 0.6);
-  --ios-label-3: rgba(60, 60, 67, 0.3);
-  --ios-bg-dark: #000000;
-  --ios-surface-dark: #1c1c1e;
+  /* Brand Malakoff Humanis */
+  --mh-corail: #e2250c; /* --corail_mh_brand */
+  --mh-corail-light: #ff4b33; /* --corail_mh_light */
+  --mh-corail-dark: #ad1400; /* --corail_mh_dark */
+  --mh-navy: #1a283e; /* --bleu_dark: text and dark surfaces */
+  --mh-sable: #ede8e6; /* --gris_sable_light */
+  --mh-grey-bg: #f6f6f6; /* --gris_background */
+  --mh-rose: #d81e88; /* --rose_dark: secondary accent, destructive */
 
   /* Semantic tokens — light */
   color-scheme: light;
-  --app-bg: var(--ios-bg);
-  --surface: var(--ios-surface);
-  --sep: var(--ios-sep);
-  --label: var(--ios-label);
-  --label-2: var(--ios-label-2);
-  --label-3: var(--ios-label-3);
-  --fill: rgba(118, 118, 128, 0.12);
-  --fill-strong: rgba(118, 118, 128, 0.2);
+  --app-bg: var(--mh-grey-bg);
+  --sidebar-bg: rgba(237, 232, 230, 0.55);
+  --surface: #ffffff;
+  --sep: rgba(26, 40, 62, 0.1);
+  --label: var(--mh-navy);
+  --label-2: rgba(26, 40, 62, 0.62);
+  --label-3: rgba(26, 40, 62, 0.32);
+  --fill: rgba(26, 40, 62, 0.06);
+  --fill-strong: rgba(26, 40, 62, 0.11);
   --segment-thumb: #ffffff;
-  --brand: var(--mh-blue);
-  --brand-hover: var(--mh-blue-dark);
-  --brand-soft: var(--mh-blue-light);
-  --brand-text: var(--mh-blue);
-  --humanis: var(--mh-magenta);
-  --humanis-hover: var(--mh-magenta-dark);
-  --vibrancy: rgba(245, 245, 247, 0.72);
-  --overlay: rgba(0, 0, 0, 0.2);
-  --focus-ring: rgba(0, 52, 120, 0.3);
-  --weekend: rgba(118, 118, 128, 0.04);
+  --brand: var(--mh-corail);
+  --brand-hover: var(--mh-corail-dark);
+  --brand-soft: #fdebe8;
+  --brand-text: var(--mh-corail-dark);
+  --selected: var(--mh-navy);
+  --selected-fg: #ffffff;
+  --humanis: var(--mh-rose);
+  --humanis-hover: #a61768;
+  --vibrancy: rgba(246, 246, 246, 0.72);
+  --overlay: rgba(26, 40, 62, 0.22);
+  --focus-ring: rgba(226, 37, 12, 0.28);
+  --weekend: rgba(237, 232, 230, 0.4);
+  /* Event pills: share of the type colour in the tint / in the text. */
+  --pill-tint: 15%;
+  --pill-text: 78%;
 }
 
 /* Dark palette, applied by system preference... */
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
     color-scheme: dark;
-    --app-bg: var(--ios-bg-dark);
-    --surface: var(--ios-surface-dark);
-    --sep: rgba(84, 84, 88, 0.6);
-    --label: #f5f5f7;
-    --label-2: rgba(235, 235, 245, 0.6);
-    --label-3: rgba(235, 235, 245, 0.3);
-    --fill: rgba(118, 118, 128, 0.24);
-    --fill-strong: rgba(118, 118, 128, 0.36);
-    --segment-thumb: #636366;
-    /* MH blue lifted for legibility on black (TODO: validate with the Brand Portal) */
-    --brand: #1f5fb8;
-    --brand-hover: #2c6fcc;
-    --brand-soft: rgba(31, 95, 184, 0.24);
-    --brand-text: #8ab8f5;
-    --humanis: var(--mh-magenta);
-    --humanis-hover: #ff1a93;
-    --vibrancy: rgba(28, 28, 30, 0.72);
-    --overlay: rgba(0, 0, 0, 0.45);
-    --focus-ring: rgba(138, 184, 245, 0.4);
-    --weekend: rgba(118, 118, 128, 0.08);
+    --app-bg: #0b111b;
+    --sidebar-bg: #0b111b;
+    --surface: #141e2e;
+    --sep: rgba(255, 255, 255, 0.09);
+    --label: #f6f6f6;
+    --label-2: rgba(246, 246, 246, 0.62);
+    --label-3: rgba(246, 246, 246, 0.3);
+    --fill: rgba(255, 255, 255, 0.07);
+    --fill-strong: rgba(255, 255, 255, 0.12);
+    --segment-thumb: #2a3a52;
+    --brand: var(--mh-corail-light);
+    --brand-hover: #ff6a55;
+    --brand-soft: rgba(255, 75, 51, 0.16);
+    --brand-text: #ff8a75;
+    --selected: #f6f6f6;
+    --selected-fg: var(--mh-navy);
+    --humanis: #f0459f;
+    --humanis-hover: #ff62b1;
+    --vibrancy: rgba(11, 17, 27, 0.72);
+    --overlay: rgba(0, 0, 0, 0.5);
+    --focus-ring: rgba(255, 75, 51, 0.4);
+    --weekend: rgba(255, 255, 255, 0.025);
+    --pill-tint: 24%;
+    --pill-text: 55%;
   }
 }
 
 /* ...or forced by the in-app toggle. Keep in sync with the block above. */
 :root.dark {
   color-scheme: dark;
-  --app-bg: var(--ios-bg-dark);
-  --surface: var(--ios-surface-dark);
-  --sep: rgba(84, 84, 88, 0.6);
-  --label: #f5f5f7;
-  --label-2: rgba(235, 235, 245, 0.6);
-  --label-3: rgba(235, 235, 245, 0.3);
-  --fill: rgba(118, 118, 128, 0.24);
-  --fill-strong: rgba(118, 118, 128, 0.36);
-  --segment-thumb: #636366;
-  --brand: #1f5fb8;
-  --brand-hover: #2c6fcc;
-  --brand-soft: rgba(31, 95, 184, 0.24);
-  --brand-text: #8ab8f5;
-  --humanis: var(--mh-magenta);
-  --humanis-hover: #ff1a93;
-  --vibrancy: rgba(28, 28, 30, 0.72);
-  --overlay: rgba(0, 0, 0, 0.45);
-  --focus-ring: rgba(138, 184, 245, 0.4);
-  --weekend: rgba(118, 118, 128, 0.08);
+  --app-bg: #0b111b;
+  --sidebar-bg: #0b111b;
+  --surface: #141e2e;
+  --sep: rgba(255, 255, 255, 0.09);
+  --label: #f6f6f6;
+  --label-2: rgba(246, 246, 246, 0.62);
+  --label-3: rgba(246, 246, 246, 0.3);
+  --fill: rgba(255, 255, 255, 0.07);
+  --fill-strong: rgba(255, 255, 255, 0.12);
+  --segment-thumb: #2a3a52;
+  --brand: var(--mh-corail-light);
+  --brand-hover: #ff6a55;
+  --brand-soft: rgba(255, 75, 51, 0.16);
+  --brand-text: #ff8a75;
+  --selected: #f6f6f6;
+  --selected-fg: var(--mh-navy);
+  --humanis: #f0459f;
+  --humanis-hover: #ff62b1;
+  --vibrancy: rgba(11, 17, 27, 0.72);
+  --overlay: rgba(0, 0, 0, 0.5);
+  --focus-ring: rgba(255, 75, 51, 0.4);
+  --weekend: rgba(255, 255, 255, 0.025);
+  --pill-tint: 24%;
+  --pill-text: 55%;
 }

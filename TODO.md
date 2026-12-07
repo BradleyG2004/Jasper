@@ -24,3 +24,9 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Tests automatisés (Vitest côté API : parsing de requête, mapping des lignes ; e2e Playwright du calendrier).
 - [ ] Afficher l'utilisateur courant et son rôle dans la sidebar (endpoint `/api/me`).
 - [ ] Plusieurs demandeurs dans une même cellule Excel : passer à une table de liaison si besoin.
+- [ ] Famille d'environnement (Recette / Projets / Migrations / Production) : colonne en base au lieu
+      d'une déduction par code côté front (`EnvFilter.tsx`).
+- [ ] Charte : valider les codes corail / bleu nuit / sable avec le Brand Portal MH, logo officiel,
+      police propriétaire « mmh » (fallback actuel : SF / Inter).
+- [ ] Tests e2e Playwright : reprendre le scénario d'audit (filtre, modal, vues, thème).
+- [ ] Sortir le projet de OneDrive : un lint a échoué une fois, sans raison, pendant une synchro.

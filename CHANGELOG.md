@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.1] — 2026-11-27 — Alignement sur la charte Malakoff Humanis
+
+### Modifié
+
+- **Tokens** : les couleurs reprennent les variables publiées par malakoffhumanis.com, au lieu des
+  placeholders bleu / magenta du brief (ancienne identité). À confirmer avec le Brand Portal.
+  - corail `#E2250C` : actions principales et jour courant ;
+  - bleu nuit `#1A283E` : textes et sélection ;
+  - gris sable / gris de fond : sidebar et fond d'app ;
+  - rose `#D81E88` : actions destructives.
+- **Types d'occupation** : couleurs issues de la palette secondaire MH (relancer `db:seed`).
+- **Calendrier** :
+  - occupations en pastilles teintées façon Calendar.app, avec une barre de la couleur du type ;
+  - chips d'environnement groupées par famille (Recette / Projets / Migrations / Production) ;
+  - un seul titre, la période étant affichée dans la top bar.
+- **Modal de détail** : suppression des informations en double.
+- **README** : installation des hooks après un clone, seed lié au mois courant.
+
 ## [0.1.0] — 2026-11-27 — Itération 1 : scaffold, modèle de données, calendrier en lecture seule
 
 ### Ajouté

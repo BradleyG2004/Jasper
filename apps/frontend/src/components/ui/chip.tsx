@@ -14,7 +14,7 @@ function Chip({ className, children, ...props }: ChipProps) {
         'group inline-flex h-7 select-none items-center gap-1 rounded-chip px-2.5 text-[13px] font-medium',
         'bg-fill text-label-2 outline-none transition-[background-color,color,transform] duration-150 ease-out',
         'hover:bg-fill-strong active:scale-[0.96] focus-visible:ring-4 focus-visible:ring-ring',
-        'data-[state=on]:bg-brand data-[state=on]:text-white',
+        'data-[state=on]:bg-selected data-[state=on]:text-selected-fg',
         className,
       )}
       {...props}

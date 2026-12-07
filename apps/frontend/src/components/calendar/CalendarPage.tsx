@@ -47,7 +47,7 @@ export function CalendarPage() {
 
   return (
     <AppLayout
-      title="Occupation des environnements"
+      title={periodTitle || 'Calendrier'}
       actions={
         <CalendarToolbar
           view={view}
@@ -59,16 +59,7 @@ export function CalendarPage() {
       }
     >
       <Card className="flex flex-col gap-4 p-0">
-        <div className="flex flex-col gap-3 px-5 pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-2xl font-semibold text-label">
-              {periodTitle}
-              {occupations.isFetching && (
-                <Loader2 className="size-4 animate-spin text-label-3" aria-label="Chargement" />
-              )}
-            </h2>
-            {types.data && <TypeLegend types={types.data} />}
-          </div>
+        <div className="flex flex-col gap-3 px-5 pt-4">
           {environments.data && (
             <EnvFilter
               environments={environments.data}
@@ -76,6 +67,12 @@ export function CalendarPage() {
               onChange={setEnvCodes}
             />
           )}
+          <div className="flex min-h-5 items-center gap-3">
+            {types.data && <TypeLegend types={types.data} />}
+            {occupations.isFetching && (
+              <Loader2 className="size-3.5 animate-spin text-label-3" aria-label="Chargement" />
+            )}
+          </div>
           {occupations.isError && (
             <div
               role="alert"

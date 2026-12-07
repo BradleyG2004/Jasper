@@ -1,4 +1,4 @@
-import type { Occupation } from '@eenv/shared';
+import type { Occupation, OccupationCategory } from '@eenv/shared';
 import type * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
@@ -8,6 +8,11 @@ interface OccupationDetailsModalProps {
   occupation: Occupation | null;
   onClose: () => void;
 }
+
+const CATEGORY_LABELS: Record<OccupationCategory, string> = {
+  utilisation: 'Utilisation',
+  intervention: 'Intervention',
+};
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -38,8 +43,10 @@ export function OccupationDetailsModal({ occupation, onClose }: OccupationDetail
           )}
           <dl className="divide-y divide-separator">
             <Row label="Environnement">
-              <Badge variant="brand">{occupation.environment.code}</Badge>{' '}
-              <span className="text-label-2">{occupation.environment.label}</span>
+              <Badge variant="brand">{occupation.environment.code}</Badge>
+              {occupation.environment.label !== occupation.environment.code && (
+                <span className="ml-1.5 text-label-2">{occupation.environment.label}</span>
+              )}
             </Row>
             <Row label="Application">
               {occupation.application ? (
@@ -55,10 +62,11 @@ export function OccupationDetailsModal({ occupation, onClose }: OccupationDetail
                   style={{ backgroundColor: occupation.type.colorHex }}
                 />
                 {occupation.type.label}
-                <span className="text-label-2">· {occupation.type.category}</span>
+                {occupation.type.label.toLowerCase() !== occupation.type.category && (
+                  <Badge className="ml-1">{CATEGORY_LABELS[occupation.type.category]}</Badge>
+                )}
               </span>
             </Row>
-            <Row label="Période">{formatPeriod(occupation)}</Row>
             <Row label="Demandeur">
               {occupation.requesterLabel ?? occupation.requesterUpn ?? (
                 <span className="text-label-3">—</span>

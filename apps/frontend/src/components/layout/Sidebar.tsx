@@ -14,7 +14,7 @@ const NAV_ITEMS: NavItem[] = [{ label: 'Calendrier', icon: CalendarDays, active:
 
 export function Sidebar() {
   return (
-    <aside className="hidden w-60 shrink-0 flex-col border-r border-separator bg-app px-3 py-4 md:flex">
+    <aside className="hidden w-60 shrink-0 flex-col border-r border-separator bg-sidebar px-3 py-4 md:flex">
       <div className="flex items-center gap-2.5 px-2 pb-6">
         <img src={logoUrl} alt="" className="size-8" />
         <div className="leading-tight">
