@@ -30,7 +30,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Shows a transient notification (bottom-right). */
+/** Shows a transient notification (top centre: never covers the Jasper input). */
 function toast(title: string, variant: ToastVariant = 'info') {
   setItems([...items, { id: nextId++, title, variant }]);
 }
@@ -43,7 +43,7 @@ function dismiss(id: number) {
 function Toaster() {
   const current = useSyncExternalStore(subscribe, () => items);
   return (
-    <ToastPrimitive.Provider duration={5000} swipeDirection="right" label="Notification">
+    <ToastPrimitive.Provider duration={5000} swipeDirection="up" label="Notification">
       {current.map((item) => (
         <ToastPrimitive.Root
           key={item.id}
@@ -65,7 +65,7 @@ function Toaster() {
           </ToastPrimitive.Close>
         </ToastPrimitive.Root>
       ))}
-      <ToastPrimitive.Viewport className="fixed right-4 bottom-4 z-[60] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2 outline-none" />
+      <ToastPrimitive.Viewport className="fixed top-4 left-1/2 z-[60] flex w-[min(420px,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2 outline-none" />
     </ToastPrimitive.Provider>
   );
 }

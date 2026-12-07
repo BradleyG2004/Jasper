@@ -28,6 +28,7 @@
   --color-vibrancy: var(--vibrancy);
   --color-overlay: var(--overlay);
   --color-ring: var(--focus-ring);
+  --color-diff: var(--diff-changed);
 
   --radius-card: 16px;
   --radius-control: 10px;
@@ -44,13 +45,13 @@
   @keyframes toast-in {
     from {
       opacity: 0;
-      transform: translateY(12px) scale(0.96);
+      transform: translateY(-12px) scale(0.96);
     }
   }
   @keyframes toast-out {
     to {
       opacity: 0;
-      transform: translateX(100%);
+      transform: translateY(-100%);
     }
   }
   @keyframes pop-in {

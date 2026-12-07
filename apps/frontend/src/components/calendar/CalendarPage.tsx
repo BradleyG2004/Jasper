@@ -2,6 +2,7 @@ import type { DatesSetArg } from '@fullcalendar/core';
 import type FullCalendar from '@fullcalendar/react';
 import type { Occupation } from '@eenv/shared';
 import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -12,8 +13,11 @@ import {
   useOccupationTypes,
   type VisibleRange,
 } from '@/hooks/useCalendarData';
+import { JasperDraftCard } from '@/features/jasper/JasperDraftCard';
+import { JasperHighlight } from '@/features/jasper/JasperHighlight';
 import { JasperLauncher } from '@/features/jasper/JasperLauncher';
 import { JasperPanel } from '@/features/jasper/JasperPanel';
+import { useJasper } from '@/features/jasper/jasperStore';
 import { capitalize } from '@/lib/format';
 import { CalendarToolbar, type CalendarViewType } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
@@ -31,6 +35,7 @@ export function CalendarPage() {
   const [envCodes, setEnvCodes] = useState<string[]>([]);
   const [selected, setSelected] = useState<Occupation | null>(null);
 
+  const { dismissDraft } = useJasper();
   const environments = useEnvironments();
   const types = useOccupationTypes();
   const occupations = useOccupations(range, envCodes);
@@ -107,8 +112,23 @@ export function CalendarPage() {
           setSelected(null);
         }}
       />
+      <JasperHighlight calendarRef={calendarRef} />
       <JasperLauncher />
-      <JasperPanel />
+      <JasperPanel
+        renderDraft={(block) => (
+          <AnimatePresence>
+            {!block.dismissed && (
+              <JasperDraftCard
+                kind={block.draftKind}
+                preview={block.preview}
+                onReject={() => {
+                  dismissDraft(block.actionId);
+                }}
+              />
+            )}
+          </AnimatePresence>
+        )}
+      />
     </AppLayout>
   );
 }
