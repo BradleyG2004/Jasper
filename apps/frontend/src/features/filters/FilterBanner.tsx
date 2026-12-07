@@ -1,11 +1,12 @@
 import type { Environment, OccupationType } from '@eenv/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Loader2, RotateCcw } from 'lucide-react';
+import { Loader2, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CodeMultiSelect } from './CodeMultiSelect';
 import { activeFilterCount, type CalendarFilters } from './filterState';
 import { envOptions, typeOptions } from './options';
+import { FilterSheet } from './FilterSheet';
 import { PeriodFilter } from './PeriodFilter';
 import { SearchFilter } from './SearchFilter';
 
@@ -47,7 +48,37 @@ function Divider() {
   return <span className="h-5 w-px shrink-0 bg-separator" aria-hidden />;
 }
 
-/** Filters as one 56 px row under the top bar, scrolling horizontally when it overflows. */
+function ResetButton({ visible, onReset }: { visible: boolean; onReset: () => void }) {
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          initial={{ opacity: 0, x: -10 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -10 }}
+          transition={{ duration: 0.18 }}
+          className="shrink-0"
+        >
+          <Button variant="ghost" size="sm" onClick={onReset} className="text-brand-text">
+            <RotateCcw />
+            Réinitialiser
+          </Button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function Spinner({ visible }: { visible: boolean }) {
+  return visible ? (
+    <Loader2 className="size-4 shrink-0 animate-spin text-label-3" aria-label="Chargement" />
+  ) : null;
+}
+
+/**
+ * Filters as one 56 px row under the top bar, scrolling horizontally when it overflows;
+ * below 900 px, a single "Filtres (n)" button opening a bottom sheet.
+ */
 export function FilterBanner({
   filters,
   onChange,
@@ -57,6 +88,8 @@ export function FilterBanner({
   isFetching,
 }: FilterBannerProps) {
   const { setElement: setScroller, style: fadeStyle } = useEdgeFade();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const count = activeFilterCount(filters);
   const setQuery = useCallback(
     (q: string) => {
       onChange({ q });
@@ -73,7 +106,7 @@ export function FilterBanner({
       <div
         ref={setScroller}
         style={fadeStyle}
-        className="flex h-full items-center gap-3 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="hidden h-full items-center gap-3 overflow-x-auto px-5 [scrollbar-width:none] min-[900px]:flex [&::-webkit-scrollbar]:hidden"
       >
         <PeriodFilter
           period={filters.period}
@@ -104,26 +137,35 @@ export function FilterBanner({
         <Divider />
         <SearchFilter value={filters.q} onChange={setQuery} />
         <span className="min-w-2 flex-1" />
-        {isFetching && (
-          <Loader2 className="size-4 shrink-0 animate-spin text-label-3" aria-label="Chargement" />
-        )}
-        <AnimatePresence>
-          {activeFilterCount(filters) > 0 && (
-            <motion.div
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              transition={{ duration: 0.18 }}
-              className="shrink-0"
-            >
-              <Button variant="ghost" size="sm" onClick={onReset} className="text-brand-text">
-                <RotateCcw />
-                Réinitialiser
-              </Button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <Spinner visible={isFetching} />
+        <ResetButton visible={count > 0} onReset={onReset} />
       </div>
+
+      <div className="flex h-full items-center gap-3 px-4 min-[900px]:hidden">
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setSheetOpen(true);
+          }}
+          aria-haspopup="dialog"
+        >
+          <SlidersHorizontal />
+          {count > 0 ? `Filtres (${count})` : 'Filtres'}
+        </Button>
+        <span className="flex-1" />
+        <Spinner visible={isFetching} />
+        <ResetButton visible={count > 0} onReset={onReset} />
+      </div>
+      <FilterSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        filters={filters}
+        onChange={onChange}
+        onSearch={setQuery}
+        onReset={onReset}
+        environments={environments}
+        types={types}
+      />
     </div>
   );
 }

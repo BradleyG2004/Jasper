@@ -99,43 +99,75 @@ export function CodeMultiSelect({
         </div>
       </PopoverAnchor>
 
-      <PopoverContent className="flex w-[min(440px,calc(100vw-2rem))] flex-col gap-3">
-        {groupsOf(options).map(([group, items]) => (
-          <div key={group ?? 'all'} role="group" aria-label={group ?? label}>
-            {group !== undefined && (
-              <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-label-3 uppercase">
-                {group}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-1.5">
-              {items.map((option) => (
-                <FilterChip
-                  key={option.code}
-                  pressed={selected.includes(option.code)}
-                  onPressedChange={(pressed) => {
-                    toggle(option.code, pressed);
-                  }}
-                  title={option.label}
-                  {...(option.color !== undefined && { color: option.color })}
-                >
-                  {text(option)}
-                </FilterChip>
-              ))}
-            </div>
-          </div>
-        ))}
-        {selected.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              onChange([]);
-            }}
-            className="self-end text-[13px] font-medium text-brand-text hover:underline"
-          >
-            Tout afficher
-          </button>
-        )}
+      <PopoverContent className="w-[min(440px,calc(100vw-2rem))]">
+        <CodeChipList
+          label={label}
+          options={options}
+          selected={selected}
+          onChange={onChange}
+          display={display}
+        />
       </PopoverContent>
     </Popover>
+  );
+}
+
+interface CodeChipListProps {
+  label: string;
+  options: readonly CodeOption[];
+  selected: readonly string[];
+  onChange: (codes: string[]) => void;
+  display?: 'code' | 'label';
+}
+
+/** Every option as a toggle chip, grouped (env families), with "Tout afficher". */
+export function CodeChipList({
+  label,
+  options,
+  selected,
+  onChange,
+  display = 'code',
+}: CodeChipListProps) {
+  const toggle = (code: string, pressed: boolean) => {
+    onChange(pressed ? [...selected, code] : selected.filter((c) => c !== code));
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      {groupsOf(options).map(([group, items]) => (
+        <div key={group ?? 'all'} role="group" aria-label={group ?? label}>
+          {group !== undefined && (
+            <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-label-3 uppercase">
+              {group}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-1.5">
+            {items.map((option) => (
+              <FilterChip
+                key={option.code}
+                pressed={selected.includes(option.code)}
+                onPressedChange={(pressed) => {
+                  toggle(option.code, pressed);
+                }}
+                title={option.label}
+                {...(option.color !== undefined && { color: option.color })}
+              >
+                {display === 'code' ? option.code : option.label}
+              </FilterChip>
+            ))}
+          </div>
+        </div>
+      ))}
+      {selected.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange([]);
+          }}
+          className="self-end text-[13px] font-medium text-brand-text hover:underline"
+        >
+          Tout afficher
+        </button>
+      )}
+    </div>
   );
 }
