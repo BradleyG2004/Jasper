@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.3.0] — 2026-12-08 — Itération 3 : vue Grille environnements × semaines
+
+### Ajouté
+
+- **Vue Grille** (par défaut), codée à la main en CSS Grid, sans licence FullCalendar Premium
+  ni dépendance ajoutée :
+  - environnements en lignes, 12 semaines en colonnes, chaque semaine graduée en 7 jours ;
+  - en-têtes et colonne des environnements figés au défilement ;
+  - blocs placés au jour près, avec icône du type et « … » sur un côté coupé ;
+  - 3 couches au plus, puis un chip « +N » avec popover ;
+  - clic sur un bloc : modale détail ; clic sur une cellule vide : toast d'attente du CRUD.
+- **Sélecteur Grille | Mois | Semaine**, mémorisé dans localStorage et dans l'URL (`view`).
+- **Navigation par semaine** : semaine précédente / Aujourd'hui / semaine suivante et
+  « Aller à » une date, avec `weekStart=2026-W50` dans l'URL. 6 semaines sous 900 px.
+- **Jasper** : `highlight_cells` fait aussi pulser les blocs de la grille (contour rose MH).
+- **Tests front** : `node --test` sur `weeks.ts` et `computeLayers`, sans dépendance ajoutée.
+- **Seed** : 4 occupations CTPM qui se chevauchent (cas « +N ») et deux occupations FORM qui
+  se chevauchent (cas à 2 couches).
+- Documentation : [docs/grid-view.md](docs/grid-view.md), captures claire et sombre.
+
+### Modifié
+
+- Le filtre de période de la bannière disparaît, puisqu'il faisait doublon avec le sélecteur
+  de vue. Les liens de l'itération 2 (`?period=`) ouvrent la vue correspondante.
+- Réinitialiser vide les filtres mais garde la vue et la fenêtre de la grille.
+
+### Écarts par rapport au brief
+
+- **Placement au jour près** (« règle graduée », demandé en cours d'itération) au lieu de la
+  formule par semaine ; les chevauchements se calculent sur les dates réelles.
+- **Colonnes de 140 px + 80 px** au lieu de 160 + 96, pour faire tenir 12 semaines dès
+  ~1400 px à côté de la sidebar.
+- **Fond des blocs** : 85 % de la couleur mélangée au bleu nuit en clair (pas au blanc), pour
+  le contraste AA ; 92 % au survol au lieu de 100 %. Textes secondaires de la grille foncés et
+  jour courant en corail standard : contraste minimum mesuré de 4,66:1 dans les deux thèmes.
+- Le chip « +N » utilise `fill-strong` pour rester visible sur la règle.
+
 ## [0.2.0] — 2026-12-07 — Itération 2 : filtres en bannière et Jasper v1
 
 ### Ajouté

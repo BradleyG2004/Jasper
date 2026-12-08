@@ -52,3 +52,17 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Tests front : `filterState` (parse / serialize), réducteur du store Jasper.
 - [ ] Brancher « Appliquer » sur le CRUD de l'itération 3 avec les brouillons de
       `session.drafts`, plus un contrôle des conflits.
+
+## Itération 3 — idées notées
+
+- [ ] Grille : ligne verticale « aujourd'hui » dans le corps (seule la graduation le marque).
+- [ ] Grille : quand le panel Jasper est ouvert, il recouvre les dernières semaines ; décaler
+      la grille ou réduire la fenêtre.
+- [ ] Grille : zoom 4 / 8 / 24 semaines, et vue liste de repli sur mobile (hors scope iter 3).
+- [ ] Grille : virtualisation des lignes au-delà d'environ 50 environnements.
+- [ ] Vues Mois / Semaine : réutiliser `weekStart` comme date d'ancrage dans l'URL.
+- [ ] Brancher `onEmptyCellClick(envCode, weekStart)` sur le formulaire de création (CRUD).
+- [ ] Tests front de `filterState` : il importe `../grid/lib/weeks` sans extension, ce que
+      `node --test` ne résout pas ; passer par une extension `.ts` ou un loader.
+- [ ] Typecheck du hook pre-commit : échec intermittent de résolution des types `@tanstack`
+      sous OneDrive (relancer passe) — un argument de plus pour sortir le projet de OneDrive.

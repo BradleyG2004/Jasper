@@ -38,17 +38,24 @@ pnpm dev                           # API http://localhost:3001 · Web http://loc
 
 `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format`
 
+## Vues : Grille, Mois, Semaine
+
+La **Grille** (par défaut) montre les environnements en lignes et 12 semaines en colonnes,
+chaque semaine graduée en jours. Les occupations y sont des blocs colorés au jour près,
+3 couches au plus, puis un chip « +N ». Le sélecteur **Grille | Mois | Semaine** bascule vers
+le FullCalendar existant. Le choix est gardé dans l'URL (`?view=grid&weekStart=2026-W50`) et
+dans le navigateur. Architecture et calculs : [docs/grid-view.md](docs/grid-view.md).
+
+| Clair                                              | Sombre                                             |
+| -------------------------------------------------- | -------------------------------------------------- |
+| ![Grille, thème clair](docs/images/grid-light.png) | ![Grille, thème sombre](docs/images/grid-dark.png) |
+
 ## Filtres
 
-Une bannière sous la top bar regroupe :
-
-- la période : Aujourd'hui, Semaine, Mois ou Personnalisé ;
-- les environnements et les types d'occupation ;
-- une recherche texte libre.
-
-Les filtres sont reflétés dans l'URL (`?period=week&envs=FTPM,FORM&types=preparation&q=migration`),
-qu'on peut partager. Sous 900 px, ils passent dans un bottom sheet, derrière un bouton
-« Filtres (n) ».
+Une bannière sous la top bar regroupe les environnements, les types d'occupation et une
+recherche texte libre. Les filtres s'appliquent aux trois vues et sont reflétés dans l'URL
+(`?view=grid&envs=FTPM,FORM&types=preparation&q=migration`), qu'on peut partager. Sous 900 px,
+ils passent dans un bottom sheet, derrière un bouton « Filtres (n) ».
 
 ## Jasper (experimental)
 
