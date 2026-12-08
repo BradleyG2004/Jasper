@@ -3,8 +3,9 @@ import type { OccupationFilter } from './occupations.repository.js';
 
 const DAY_MS = 86_400_000;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-const ENV_CODE = /^[A-Z0-9_-]{1,32}$/;
-const TYPE_CODE = /^[a-z0-9_]{1,64}$/;
+/** Code formats shared by the API query parser and the Jasper tools. */
+export const ENV_CODE = /^[A-Z0-9_-]{1,32}$/;
+export const TYPE_CODE = /^[a-z0-9_]{1,64}$/;
 
 /** Comma-separated list → trimmed, non-empty items, normalised by `normalise`. */
 function csv(normalise: (item: string) => string) {
