@@ -134,6 +134,20 @@ export function todayDay(now: Date = new Date()): string {
   return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** "07/12/2026 → 09/12/2026" (inclusive last day), or a single date for one day. */
+export function occupationDatesLabel(
+  occupation: Pick<Occupation, 'startAt' | 'endAt' | 'allDay'>,
+): string {
+  const span = occupationSpan(occupation);
+  const format = (dayNumber: number) => {
+    const [year, month, date] = fromDayNumber(dayNumber).split('-');
+    return `${date ?? ''}/${month ?? ''}/${year ?? ''}`;
+  };
+  const first = format(span.start);
+  const last = format(span.end - 1);
+  return first === last ? first : `${first} → ${last}`;
+}
+
 /** Days covered by an occupation (all-day: stored exclusive end; timed: whole days touched). */
 export function occupationSpan(
   occupation: Pick<Occupation, 'startAt' | 'endAt' | 'allDay'>,
@@ -206,4 +220,91 @@ export function emptyWeeks(spans: readonly DaySpan[], window: GridWindow): boole
     };
     return !spans.some((span) => span.start < week.end && span.end > week.start);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Stacking: at most 3 layers per row, the rest folded into "+N" groups
+// ---------------------------------------------------------------------------
+
+export const MAX_LAYERS = 3;
+
+export interface LayerInput<T> {
+  item: T;
+  span: DaySpan;
+}
+
+export interface LayeredItem<T> {
+  item: T;
+  /** Span clipped to the window. */
+  span: DaySpan;
+  layer: number;
+}
+
+export interface OverflowGroup<T> {
+  items: T[];
+  /** Smallest span covering every hidden item of the group (clipped to the window). */
+  span: DaySpan;
+}
+
+export interface Layers<T> {
+  layers: LayeredItem<T>[];
+  overflow: OverflowGroup<T>[];
+  /** Highest band used: layers 0..2, plus band 3 for "+N" chips. -1 when the row is empty. */
+  maxBand: number;
+}
+
+function clip(span: DaySpan, window: GridWindow): DaySpan {
+  return {
+    start: Math.max(span.start, window.start),
+    end: Math.min(span.end, window.start + window.days),
+  };
+}
+
+/** Folds hidden items into groups of mutually overlapping spans. */
+function groupOverflow<T>(hidden: readonly LayeredItem<T>[]): OverflowGroup<T>[] {
+  const groups: OverflowGroup<T>[] = [];
+  for (const { item, span } of hidden) {
+    const last = groups.at(-1);
+    if (last && span.start < last.span.end) {
+      last.items.push(item);
+      last.span = { start: last.span.start, end: Math.max(last.span.end, span.end) };
+    } else {
+      groups.push({ items: [item], span: { ...span } });
+    }
+  }
+  return groups;
+}
+
+/**
+ * Greedy interval partitioning inside the visible window: items sorted by start (longest
+ * first on ties) take the first layer that is free; beyond `maxLayers` they are hidden and
+ * grouped by overlapping range for the "+N" chips.
+ */
+export function computeLayers<T>(
+  inputs: readonly LayerInput<T>[],
+  window: GridWindow,
+  maxLayers = MAX_LAYERS,
+): Layers<T> {
+  const visible = inputs
+    .filter((input) => overlapsWindow(input.span, window))
+    .map((input) => ({ item: input.item, span: clip(input.span, window) }))
+    .sort((a, b) => a.span.start - b.span.start || b.span.end - a.span.end);
+
+  const layerEnds: number[] = [];
+  const layers: LayeredItem<T>[] = [];
+  const hidden: LayeredItem<T>[] = [];
+  for (const { item, span } of visible) {
+    let layer = layerEnds.findIndex((end) => end <= span.start);
+    if (layer === -1 && layerEnds.length < maxLayers) layer = layerEnds.length;
+    if (layer === -1) {
+      hidden.push({ item, span, layer: maxLayers });
+      continue;
+    }
+    layerEnds[layer] = span.end;
+    layers.push({ item, span, layer });
+  }
+
+  const overflow = groupOverflow(hidden);
+  const maxBand = overflow.length > 0 ? maxLayers : layerEnds.length - 1;
+  return { layers, overflow, maxBand };
 }

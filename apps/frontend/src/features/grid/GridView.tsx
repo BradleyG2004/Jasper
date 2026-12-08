@@ -5,8 +5,10 @@ import { GridEnvRow } from './GridEnvRow';
 import { GridHeader } from './GridHeader';
 import {
   addDays,
+  computeLayers,
   DAYS_PER_WEEK,
   emptyWeeks,
+  MAX_LAYERS,
   occupationSpan,
   placeSpan,
   rowHeight,
@@ -16,6 +18,7 @@ import {
   type Placement,
 } from './lib/weeks';
 import { OccupationBlock } from './OccupationBlock';
+import { OverflowChip } from './OverflowChip';
 import './grid.css';
 
 export interface GridViewProps {
@@ -34,10 +37,50 @@ interface PlacedBlock {
   band: number;
 }
 
+interface PlacedChip {
+  key: string;
+  occupations: Occupation[];
+  placement: Placement;
+  band: number;
+}
+
 interface RowLayout {
   blocks: PlacedBlock[];
+  chips: PlacedChip[];
   emptyWeeks: boolean[];
   height: number;
+}
+
+function groupByEnv(occupations: readonly Occupation[]): Map<string, Occupation[]> {
+  const byEnv = new Map<string, Occupation[]>();
+  for (const occupation of occupations) {
+    const code = occupation.environment.code;
+    byEnv.set(code, [...(byEnv.get(code) ?? []), occupation]);
+  }
+  return byEnv;
+}
+
+function layoutRow(items: readonly Occupation[], window: GridWindow): RowLayout {
+  const inputs = items.map((item) => ({ item, span: occupationSpan(item) }));
+  const { layers, overflow, maxBand } = computeLayers(inputs, window);
+  const blocks = layers.flatMap(({ item, layer }) => {
+    const placement = placeSpan(occupationSpan(item), window);
+    return placement ? [{ occupation: item, placement, band: layer }] : [];
+  });
+  const chips = overflow.flatMap((group) => {
+    const placement = placeSpan(group.span, window);
+    const key = group.items.map((o) => o.id).join('|');
+    return placement ? [{ key, occupations: group.items, placement, band: MAX_LAYERS }] : [];
+  });
+  return {
+    blocks,
+    chips,
+    emptyWeeks: emptyWeeks(
+      inputs.map((input) => input.span),
+      window,
+    ),
+    height: rowHeight(maxBand),
+  };
 }
 
 /** Layout of every row, computed once per [occupations, window] (never in the render loop). */
@@ -45,21 +88,8 @@ function layoutRows(
   occupations: readonly Occupation[],
   window: GridWindow,
 ): Map<string, RowLayout> {
-  const byEnv = new Map<string, Occupation[]>();
-  for (const occupation of occupations) {
-    const code = occupation.environment.code;
-    byEnv.set(code, [...(byEnv.get(code) ?? []), occupation]);
-  }
   const rows = new Map<string, RowLayout>();
-  for (const [code, items] of byEnv) {
-    const spans = items.map(occupationSpan);
-    const blocks = items.flatMap((occupation, i) => {
-      const span = spans[i];
-      const placement = span ? placeSpan(span, window) : null;
-      return placement ? [{ occupation, placement, band: 0 }] : [];
-    });
-    rows.set(code, { blocks, emptyWeeks: emptyWeeks(spans, window), height: rowHeight(0) });
-  }
+  for (const [code, items] of groupByEnv(occupations)) rows.set(code, layoutRow(items, window));
   return rows;
 }
 
@@ -115,6 +145,15 @@ export function GridView({
                 placement={placement}
                 band={band}
                 onClick={onOccupationClick}
+              />
+            ))}
+            {row?.chips.map((chip) => (
+              <OverflowChip
+                key={chip.key}
+                occupations={chip.occupations}
+                placement={chip.placement}
+                band={chip.band}
+                onOccupationClick={onOccupationClick}
               />
             ))}
           </GridEnvRow>
