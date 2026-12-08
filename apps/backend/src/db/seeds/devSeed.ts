@@ -175,6 +175,37 @@ const FAKE_OCCUPATIONS: FakeOccupation[] = [
     title: 'Préparation tir de charge v-fév27',
     requesterLabel: 'Équipe Performance',
   },
+  // Grid view demo: four CTPM occupations all active on Wednesday of the current week,
+  // so the matrix always shows 3 stacked layers plus a "+N" overflow chip.
+  {
+    env: 'CTPM',
+    type: 'refresh',
+    weekDays: [1, 3],
+    title: 'Refresh base CTPM',
+    requesterLabel: 'Équipe env.',
+  },
+  {
+    env: 'CTPM',
+    type: 'derogation',
+    weekDays: [2, 4],
+    title: 'Dérogation batch de nuit',
+    requesterLabel: 'Équipe TPM',
+  },
+  {
+    env: 'CTPM',
+    type: 'update',
+    weekDays: [2, 2],
+    title: 'MAJ correctif 4.46.1',
+    requesterLabel: 'Équipe env.',
+  },
+  {
+    env: 'CTPM',
+    type: 'intervention',
+    weekDays: [0, 2],
+    title: 'Patch OS serveurs',
+    description: 'Redémarrages planifiés.',
+    requesterLabel: 'Équipe env.',
+  },
 ];
 
 const USER_ROLES: { upn: string; role: Role }[] = [{ upn: ADMIN_UPN, role: 'admin' }];
