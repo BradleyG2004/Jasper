@@ -49,7 +49,7 @@ export function CalendarPage() {
   const [range, setRange] = useState<VisibleRange | null>(null);
   const [selected, setSelected] = useState<Occupation | null>(null);
 
-  const { dismissDraft } = useJasper();
+  const { state: jasper, dismissDraft } = useJasper();
   const environments = useEnvironments();
   const types = useOccupationTypes();
   const isGrid = filters.view === 'grid';
@@ -160,6 +160,7 @@ export function CalendarPage() {
               weeksCount={weeksCount}
               onOccupationClick={setSelected}
               onEmptyCellClick={stubCreateOccupation}
+              highlight={jasper.highlight}
             />
           ) : (
             <CalendarView

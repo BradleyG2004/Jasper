@@ -2,16 +2,26 @@ import type { Occupation } from '@eenv/shared';
 import type * as React from 'react';
 import { bandTop, occupationDatesLabel, type Placement } from './lib/weeks';
 import { TypeIcon } from './TypeIcon';
+import { usePulse } from './usePulse';
 
 interface OccupationBlockProps {
   occupation: Occupation;
   placement: Placement;
   band: number;
+  /** Changes each time Jasper highlights this occupation (undefined = not highlighted). */
+  pulseNonce?: number | undefined;
   onClick: (occupation: Occupation) => void;
 }
 
 /** Coloured block spanning the occupation's days on the ruler. */
-export function OccupationBlock({ occupation, placement, band, onClick }: OccupationBlockProps) {
+export function OccupationBlock({
+  occupation,
+  placement,
+  band,
+  pulseNonce,
+  onClick,
+}: OccupationBlockProps) {
+  const pulseRef = usePulse<HTMLButtonElement>(pulseNonce);
   // CSS custom properties are not part of React's CSSProperties type.
   const style = {
     '--block': occupation.type.colorHex,
@@ -23,6 +33,7 @@ export function OccupationBlock({ occupation, placement, band, onClick }: Occupa
 
   return (
     <button
+      ref={pulseRef}
       type="button"
       className="eenv-block"
       style={style}

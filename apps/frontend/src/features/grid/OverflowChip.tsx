@@ -4,11 +4,14 @@ import type * as React from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { bandTop, occupationDatesLabel, type Placement } from './lib/weeks';
 import { TypeIcon } from './TypeIcon';
+import { usePulse } from './usePulse';
 
 interface OverflowChipProps {
   occupations: readonly Occupation[];
   placement: Placement;
   band: number;
+  /** Set when Jasper highlights one of the hidden occupations. */
+  pulseNonce?: number | undefined;
   onOccupationClick: (occupation: Occupation) => void;
 }
 
@@ -55,9 +58,11 @@ export function OverflowChip({
   occupations,
   placement,
   band,
+  pulseNonce,
   onOccupationClick,
 }: OverflowChipProps) {
   const [open, setOpen] = useState(false);
+  const pulseRef = usePulse<HTMLButtonElement>(pulseNonce);
   const style: React.CSSProperties = {
     left: `${String(placement.leftPct)}%`,
     width: `${String(placement.widthPct)}%`,
@@ -67,6 +72,7 @@ export function OverflowChip({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
+          ref={pulseRef}
           type="button"
           data-overflow-chip
           className="eenv-overflow-chip"

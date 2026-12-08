@@ -29,6 +29,8 @@ export interface GridViewProps {
   weeksCount: number;
   onOccupationClick: (occupation: Occupation) => void;
   onEmptyCellClick: (envCode: string, weekStart: string) => void;
+  /** Jasper `highlight_cells`: these occupations pulse; `nonce` replays the pulse. */
+  highlight?: { ids: readonly string[]; nonce: number } | null;
 }
 
 interface PlacedBlock {
@@ -101,7 +103,11 @@ export function GridView({
   weeksCount,
   onOccupationClick,
   onEmptyCellClick,
+  highlight = null,
 }: GridViewProps) {
+  const highlighted = useMemo(() => new Set(highlight?.ids), [highlight]);
+  const pulseOf = (ids: readonly string[]) =>
+    highlight && ids.some((id) => highlighted.has(id)) ? highlight.nonce : undefined;
   const weeks = useMemo(
     () => Array.from({ length: weeksCount }, (_, i) => addDays(weekStart, i * DAYS_PER_WEEK)),
     [weekStart, weeksCount],
@@ -144,6 +150,7 @@ export function GridView({
                 occupation={occupation}
                 placement={placement}
                 band={band}
+                pulseNonce={pulseOf([occupation.id])}
                 onClick={onOccupationClick}
               />
             ))}
@@ -153,6 +160,7 @@ export function GridView({
                 occupations={chip.occupations}
                 placement={chip.placement}
                 band={chip.band}
+                pulseNonce={pulseOf(chip.occupations.map((o) => o.id))}
                 onOccupationClick={onOccupationClick}
               />
             ))}

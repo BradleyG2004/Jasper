@@ -113,6 +113,9 @@
   line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
+  /* Animated by the Jasper pulse (usePulse). */
+  outline: 2px solid transparent;
+  outline-offset: 1px;
   transition:
     transform 120ms ease,
     box-shadow 120ms ease,
@@ -166,6 +169,8 @@
   line-height: 20px;
   text-align: left;
   cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
   transition: background-color 120ms ease-out;
 }
 
