@@ -1,6 +1,7 @@
 import knexFactory, { type Knex } from 'knex';
 import type { DbConfig } from '../config.js';
 import * as init from './migrations/20261127_001_init.js';
+import * as auth from './migrations/20261208_002_auth.js';
 
 interface Migration {
   up(knex: Knex): Promise<void>;
@@ -10,6 +11,7 @@ interface Migration {
 // Explicit, ordered list: no filesystem scan, works the same under tsx and compiled JS.
 const MIGRATIONS: Record<string, Migration> = {
   '20261127_001_init': init,
+  '20261208_002_auth': auth,
 };
 
 const migrationSource: Knex.MigrationSource<string> = {

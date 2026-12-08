@@ -1,7 +1,35 @@
-// API DTOs shared by backend and frontend. Types only: no runtime code.
-// Dates travel as ISO 8601 UTC strings.
+// API DTOs shared by backend and frontend. Types only: runtime validation rules live in
+// `@eenv/shared/auth`. Dates travel as ISO 8601 UTC strings.
 
-export type Role = 'viewer' | 'editor' | 'admin';
+/** `demandeur` is the default at sign-up; `valideur` is the admin role. */
+export type Role = 'demandeur' | 'valideur';
+
+/** The signed-in user, as returned by GET /api/auth/me. */
+export interface User {
+  id: string;
+  email: string;
+  displayName: string;
+  role: Role;
+  lastLoginAt: string | null;
+}
+
+export type RolePromotionStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+/** A demandeur's request to become valideur. */
+export interface RolePromotionRequest {
+  id: string;
+  user: Pick<User, 'id' | 'email' | 'displayName'>;
+  reason: string;
+  status: RolePromotionStatus;
+  decisionReason: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+/** `details` of a 429 LOGIN_LOCKED error. */
+export interface LoginLockDetails {
+  retryAfterSeconds: number;
+}
 
 export type OccupationCategory = 'utilisation' | 'intervention';
 export type OccupationStatus = 'active' | 'cancelled';

@@ -3,7 +3,7 @@ import type { Role } from '@eenv/shared';
 import { HttpError } from '../http/errors.js';
 import type { AuthProvider, AuthUser } from './AuthProvider.js';
 
-const ROLES: readonly Role[] = ['viewer', 'editor', 'admin'];
+const ROLES: readonly Role[] = ['demandeur', 'valideur'];
 const DEFAULT_UPN = 'dev.local@malakoffhumanis.com';
 
 function isRole(value: string): value is Role {

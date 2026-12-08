@@ -7,7 +7,7 @@ import type { Role } from '@eenv/shared';
 const ROOT_ENV_FILE = fileURLToPath(new URL('../../../.env', import.meta.url));
 const PLACEHOLDER_PASSWORD = 'change-me';
 
-const roleSchema = z.enum(['viewer', 'editor', 'admin']) satisfies z.ZodType<Role>;
+const roleSchema = z.enum(['demandeur', 'valideur']) satisfies z.ZodType<Role>;
 
 // Every variable is required: a missing one crashes the boot instead of silently defaulting.
 const envSchema = z.object({

@@ -1,8 +1,7 @@
 import type { Knex } from 'knex';
-import type { OccupationCategory, Role } from '@eenv/shared';
+import type { OccupationCategory } from '@eenv/shared';
 
 const SEED_AUTHOR = 'eenv-seed@malakoffhumanis.com';
-const ADMIN_UPN = 'bradleypaterson.gangnoukana@malakoffhumanis.com';
 const DAY_MS = 86_400_000;
 
 // Display order follows the legacy Excel. FTPM is the canonical code of the Excel's "TST".
@@ -209,8 +208,6 @@ const FAKE_OCCUPATIONS: FakeOccupation[] = [
   },
 ];
 
-const USER_ROLES: { upn: string; role: Role }[] = [{ upn: ADMIN_UPN, role: 'admin' }];
-
 /** All-day [start, endExclusive) in UTC for an inclusive day range of the current month. */
 function monthDayRange([first, last]: [number, number], now: Date): [Date, Date] {
   const year = now.getUTCFullYear();
@@ -305,11 +302,6 @@ export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
         };
       }),
     );
-
-    await trx('eenv_user_roles')
-      .insert(USER_ROLES.map((r) => ({ upn: r.upn, role: r.role, granted_by: SEED_AUTHOR })))
-      .onConflict('upn')
-      .merge(['role', 'granted_by']);
   });
 }
 
@@ -318,5 +310,4 @@ export const SEED_SUMMARY = {
   applications: APPLICATIONS.length,
   occupationTypes: OCCUPATION_TYPES.length,
   occupations: FAKE_OCCUPATIONS.length,
-  userRoles: USER_ROLES.length,
 };
