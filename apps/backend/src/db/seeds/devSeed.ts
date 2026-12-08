@@ -164,7 +164,8 @@ const FAKE_OCCUPATIONS: FakeOccupation[] = [
   {
     env: 'FORM',
     type: 'preparation',
-    weekDays: [3, 3],
+    // Overlaps the training on its last day: the plain two-layer stacking case of the grid.
+    weekDays: [2, 3],
     title: 'Préparation session formation',
     requesterLabel: 'Équipe env.',
   },
