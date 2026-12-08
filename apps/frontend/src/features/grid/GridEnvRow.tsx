@@ -30,7 +30,7 @@ export function GridEnvRow({
       >
         <span className="text-[13px] font-semibold text-label">{environment.code}</span>
         {environment.label !== environment.code && (
-          <span className="truncate text-[11px] text-label-2">{environment.label}</span>
+          <span className="truncate text-[11px] text-grid-text-2">{environment.label}</span>
         )}
       </div>
       <div className="eenv-grid-track" style={{ height }}>

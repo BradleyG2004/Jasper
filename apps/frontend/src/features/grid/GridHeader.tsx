@@ -30,7 +30,7 @@ function WeekHeader({ monday, today }: { monday: string; today: string }) {
       <p
         className={cn(
           'truncate px-1 text-[11px] leading-4',
-          current ? 'text-grid-current' : 'text-label-2',
+          current ? 'text-grid-current' : 'text-grid-text-2',
         )}
       >
         {weekRangeLabel(monday)}
@@ -41,8 +41,11 @@ function WeekHeader({ monday, today }: { monday: string; today: string }) {
             key={day}
             className={cn(
               'border-l border-separator pt-0.5 text-center text-[8px] leading-3 tracking-[-0.03em] tabular-nums first:border-l-transparent',
-              i >= 5 ? 'text-label-3' : 'text-label-2',
-              day === today && 'rounded-t-[3px] bg-brand font-bold text-white',
+              // Weekend shown by a tint, not by fainter text (keeps AA contrast).
+              i >= 5 && 'bg-fill',
+              'text-grid-text-2',
+              // Standard corail in both themes: white on the dark-mode light corail is 3.3:1.
+              day === today && 'rounded-t-[3px] bg-(--mh-corail) font-bold text-white',
             )}
           >
             {Number(day.slice(8, 10))}
@@ -59,7 +62,7 @@ export function GridHeader({ weeks, today }: GridHeaderProps) {
     <div role="row" className="contents">
       <div
         role="columnheader"
-        className="eenv-grid-corner flex items-end px-3 pb-2 text-[11px] font-semibold tracking-wide text-label-3 uppercase"
+        className="eenv-grid-corner flex items-end px-3 pb-2 text-[11px] font-semibold tracking-wide text-grid-text-2 uppercase"
       >
         Environnement
       </div>
