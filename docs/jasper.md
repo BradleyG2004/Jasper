@@ -116,8 +116,13 @@ Les cas qui échouent avant l'ouverture du flux répondent en JSON (`ApiErrorBod
 
 ## Garde-fous d'exploitation
 
-- **Rate limit** : 10 messages par `session_id` et par minute (fenêtre glissante en mémoire).
-  Au-delà, l'événement `rate_limit` déclenche le toast « Trop de messages, patiente Ns ».
+- **Rate limit** : 10 messages par **utilisateur** (UPN authentifié) et par minute, en fenêtre
+  glissante en mémoire. Le `session_id` est choisi par le navigateur : compter par session se
+  contournait en changeant d'id, et la table des compteurs grossissait sans fin. Au-delà,
+  l'événement `rate_limit` déclenche le toast « Trop de messages, patiente Ns ».
+- **API en local seulement** : elle écoute sur `127.0.0.1`. L'auth simulée fait confiance aux
+  en-têtes du client, et Jasper consomme le quota Gemini : rien ne doit être joignable depuis
+  le réseau.
 - **Ladder `JASPER_MODELS`**, essayée dans l'ordre :
   - bascule sur HTTP **429** et **503**, comme le prévoit le brief ;
   - bascule aussi sur **404** et sur une erreur réseau. Constat au 07/12/2026 :
@@ -126,19 +131,27 @@ Les cas qui échouent avant l'ouverture du flux répondent en JSON (`ApiErrorBod
     d'échelle pendant 60 s.
   - Délais maximum : 15 s pour recevoir les en-têtes, 90 s pour une réponse complète. Mesuré :
     une question passe de 126 s à 17 s avec ces règles.
-- **20 occupations au plus** par appel de tool, et 4 tours de tools par message.
+- **20 occupations au plus** par appel de tool, et 4 tours de tools par message. Le 5e tour est
+  envoyé sans tools ; si le modèle en demande quand même, l'appel est ignoré (ni exécuté ni
+  gardé dans l'historique).
+- **Dates de recherche** : une fin antérieure au début (aujourd'hui quand `start_date` manque)
+  est refusée au modèle, qui corrige sa demande au lieu de conclure à tort « libre ».
+- **Pannes MySQL** : le modèle reçoit « Lecture en base impossible » ; l'erreur réelle est
+  aussi écrite dans la console du serveur (pino), pas seulement dans le log JSONL.
 - **Logs** : `data/jasper/<session_id>.jsonl`, ignoré par Git. Une ligne par étape : texte
   envoyé (déjà nettoyé), tours LLM avec modèle et durée, appels de tools et résultats, erreurs.
   Le `session_id` est limité à `[A-Za-z0-9_-]{8,64}`, ce qui empêche toute traversée de chemin.
 
 ## Limites actuelles (v1)
 
-- Lecture seule et brouillons : « Appliquer » n'est pas branché (CRUD en itération 3). Les
-  brouillons sont gardés en RAM côté serveur (`session.drafts`) pour ce futur branchement.
+- Lecture seule et brouillons : « Appliquer » n'est pas branché. Les brouillons ne sont pas
+  conservés côté serveur ; il faudra les garder (par session) quand le bouton sera relié au
+  CRUD.
 - Pas de mémoire durable : les conversations vivent en RAM, sont perdues au redémarrage de
   l'API et sont purgées après 2 h d'inactivité.
-- Le rate limit et les sessions reposent sur un `session_id` fourni par le navigateur. C'est
-  suffisant en dev ; il faudra une clé liée à l'utilisateur authentifié avec Entra ID.
+- Le rate limit compte par utilisateur, mais l'utilisateur vient de l'auth simulée (en-tête
+  `X-Mock-User`). La limite ne sera vraiment solide qu'avec Entra ID. Les conversations et les
+  logs restent rangés par `session_id`.
 - La mise en évidence ne concerne que les occupations visibles dans la période affichée.
 - Français uniquement, texte brut (liens cliquables), pas de saisie vocale ni d'export.
 

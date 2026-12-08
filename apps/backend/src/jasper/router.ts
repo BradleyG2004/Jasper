@@ -4,13 +4,14 @@
  * piece of text goes through the session scrubber first.
  */
 import type { Pool } from 'mysql2/promise';
+import type { Logger } from 'pino';
 import type { JasperEvent } from '@eenv/shared';
 import { listEnvironments } from '../modules/environments/environments.repository.js';
 import { listOccupationTypes } from '../modules/occupationTypes/occupationTypes.repository.js';
 import type { ChatPart, ChatTurn, GenerateRequest, LLMProvider, ToolCall } from './llm.js';
 import { buildSystemPrompt, parisDate } from './prompts.js';
 import { Scrubber } from './scrubber.js';
-import { executeTool, TOOL_DECLARATIONS, type Catalog, type DraftAction } from './tools.js';
+import { executeTool, TOOL_DECLARATIONS, type Catalog } from './tools.js';
 
 /** Rounds allowed to call tools; one more round without tools forces a text answer. */
 export const MAX_TOOL_ROUNDS = 4;
@@ -21,8 +22,6 @@ const NO_ANSWER = 'Je n’ai pas réussi à formuler de réponse. Peux-tu reform
 export interface JasperSession {
   scrubber: Scrubber;
   conversations: Map<string, ChatTurn[]>;
-  /** Drafts awaiting "Appliquer" (wired to the CRUD API in iteration 3). */
-  drafts: Map<string, DraftAction>;
   lastSeen: number;
 }
 
@@ -39,7 +38,6 @@ export class JasperSessionStore {
       session = {
         scrubber: new Scrubber(),
         conversations: new Map(),
-        drafts: new Map(),
         lastSeen: now,
       };
       this.sessions.set(id, session);
@@ -55,6 +53,8 @@ export interface TurnDeps {
   provider: LLMProvider;
   pool: Pool;
   log: (entry: JasperLogEntry) => void;
+  /** Server console: failures the model only sees as "Lecture en base impossible". */
+  logger: Pick<Logger, 'warn'>;
   now?: () => Date;
 }
 
@@ -143,9 +143,11 @@ async function runTools(
     const count = outcome.kind === 'read' ? outcome.count : outcome.kind === 'draft' ? 1 : 0;
     input.emit({ type: 'tool_result', tool: call.name, count });
     if (outcome.kind === 'read') outcome.occupationIds.forEach((id) => context.highlights.add(id));
+    if (outcome.kind === 'error' && outcome.internal !== undefined) {
+      deps.logger.warn({ tool: call.name, err: outcome.internal }, 'Jasper tool failed');
+    }
     if (outcome.kind === 'draft') {
       const { draft } = outcome;
-      input.session.drafts.set(draft.id, draft);
       input.emit({
         type: 'draft_action',
         action_id: draft.id,
@@ -203,14 +205,18 @@ export async function runJasperTurn(deps: TurnDeps, input: TurnInput): Promise<v
         input,
       );
       model = result.model;
-      if (result.parts.length === 0) {
+      // The last round offers no tools: a call anyway is dropped, never run nor stored.
+      const lastRound = round === MAX_TOOL_ROUNDS;
+      const parts = lastRound ? result.parts.filter((p) => p.kind === 'text') : result.parts;
+      const calls = lastRound ? [] : result.calls;
+      if (parts.length === 0) {
         input.emit({ type: 'text_chunk', delta: NO_ANSWER });
         turns.push({ role: 'model', parts: [{ kind: 'text', text: NO_ANSWER }] });
         break;
       }
-      turns.push({ role: 'model', parts: result.parts });
-      if (result.calls.length === 0) break;
-      turns.push({ role: 'user', parts: await runTools(deps, input, result.calls, context) });
+      turns.push({ role: 'model', parts });
+      if (calls.length === 0) break;
+      turns.push({ role: 'user', parts: await runTools(deps, input, calls, context) });
     }
 
     if (context.highlights.size > 0) {

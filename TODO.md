@@ -40,8 +40,8 @@ Idées repérées pendant l'itération, volontairement non implémentées.
       retirer les `void` des tests. Modifier `eslint.config.mjs` demande ta confirmation.
 - [ ] Jasper :
   - [ ] bouton « Nouvelle conversation » ;
-  - [ ] rate limit indexé sur l'utilisateur authentifié (Entra ID), et plus sur le `session_id`
-        fourni par le client ;
+  - [x] rate limit indexé sur l'utilisateur authentifié plutôt que sur le `session_id` (fait ;
+        solide une fois Entra ID branché) ;
   - [ ] rotation / rétention des logs `data/jasper/*.jsonl`.
 - [ ] Jasper : quand les occupations citées sont hors de la période affichée, proposer d'y
       naviguer (le pulse ne vise que le visible).
@@ -50,8 +50,8 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Filtres : ancrer la date affichée dans l'URL (`date=`). Aujourd'hui, un lien « Semaine »
       rouvre la semaine en cours.
 - [ ] Tests front : `filterState` (parse / serialize), réducteur du store Jasper.
-- [ ] Brancher « Appliquer » sur le CRUD de l'itération 3 avec les brouillons de
-      `session.drafts`, plus un contrôle des conflits.
+- [ ] Brancher « Appliquer » sur le CRUD, en gardant alors les brouillons par session côté
+      serveur (la Map `session.drafts`, jamais lue, a été retirée), plus un contrôle des conflits.
 
 ## Itération 3 — idées notées
 
