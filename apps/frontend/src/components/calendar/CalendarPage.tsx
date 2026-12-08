@@ -7,10 +7,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { toast } from '@/components/ui/toast';
 import { FilterBanner } from '@/features/filters/FilterBanner';
 import { matchesQuery } from '@/features/filters/filterState';
-import { applyPeriod, initialViewOf } from '@/features/filters/period';
+import { applyCalendarView, fullCalendarView } from '@/features/filters/calendarView';
 import { useFilterState } from '@/features/filters/useFilterState';
+import { GridView } from '@/features/grid/GridView';
+import { ViewSwitcher } from '@/features/grid/ViewSwitcher';
+import { addDays, DAYS_PER_WEEK, windowTitle } from '@/features/grid/lib/weeks';
+import { useWeeksCount } from '@/features/grid/useWeeksCount';
+import { WeekNavigator } from '@/features/grid/WeekNavigator';
 import { JasperDraftCard } from '@/features/jasper/JasperDraftCard';
 import { JasperHighlight } from '@/features/jasper/JasperHighlight';
 import { JasperLauncher } from '@/features/jasper/JasperLauncher';
@@ -27,35 +33,59 @@ import { CalendarToolbar } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
 import { OccupationDetailsModal } from './OccupationDetailsModal';
 
+function dayStartIso(day: string): string {
+  return `${day}T00:00:00.000Z`;
+}
+
+function stubCreateOccupation(_envCode: string, _weekStart: string) {
+  // Wired to the occupation form once the CRUD exists.
+  toast('Création d’occupation : disponible dans une prochaine itération');
+}
+
 export function CalendarPage() {
   const calendarRef = useRef<FullCalendar>(null);
   const { filters, update, reset } = useFilterState();
-  const [initialView] = useState(() => initialViewOf(filters.period));
   const [periodTitle, setPeriodTitle] = useState('');
   const [range, setRange] = useState<VisibleRange | null>(null);
   const [selected, setSelected] = useState<Occupation | null>(null);
 
-  const { dismissDraft } = useJasper();
+  const { state: jasper, dismissDraft } = useJasper();
   const environments = useEnvironments();
   const types = useOccupationTypes();
-  const occupations = useOccupations(range, filters.envs, filters.types);
+  const isGrid = filters.view === 'grid';
+  const gridStart = filters.weekStart;
+  const weeksCount = useWeeksCount();
+  const gridRange = useMemo<VisibleRange>(
+    () => ({
+      from: dayStartIso(gridStart),
+      to: dayStartIso(addDays(gridStart, weeksCount * DAYS_PER_WEEK)),
+    }),
+    [gridStart, weeksCount],
+  );
+  const gridEnvironments = useMemo(() => {
+    const all = environments.data ?? [];
+    return filters.envs.length === 0 ? all : all.filter((e) => filters.envs.includes(e.code));
+  }, [environments.data, filters.envs]);
+  const occupations = useOccupations(isGrid ? gridRange : range, filters.envs, filters.types);
   const visible = useMemo(
     () => (occupations.data ?? []).filter((o) => matchesQuery(o, filters.q)),
     [occupations.data, filters.q],
   );
 
-  // The period filter drives FullCalendar (an external widget, hence an effect). Deferred
-  // to a microtask: changeView flushes React synchronously, not allowed during a commit.
+  // Month <-> week while FullCalendar stays mounted (an external widget, hence an effect).
+  // Deferred to a microtask: changeView flushes React synchronously, not allowed in a commit.
+  const { view } = filters;
   useEffect(() => {
+    if (view === 'grid') return;
     let cancelled = false;
     queueMicrotask(() => {
       const api = calendarRef.current?.getApi();
-      if (!cancelled && api) applyPeriod(api, filters.period, filters.range);
+      if (!cancelled && api) applyCalendarView(api, view);
     });
     return () => {
       cancelled = true;
     };
-  }, [filters.period, filters.range]);
+  }, [view]);
 
   const calendar = () => calendarRef.current?.getApi();
 
@@ -66,9 +96,9 @@ export function CalendarPage() {
 
   return (
     <AppLayout
-      title={periodTitle || 'Calendrier'}
+      title={isGrid ? windowTitle(gridStart, weeksCount) : periodTitle || 'Calendrier'}
       actions={
-        filters.period === 'custom' ? undefined : (
+        isGrid ? undefined : (
           <CalendarToolbar
             onPrev={() => calendar()?.prev()}
             onNext={() => calendar()?.next()}
@@ -103,14 +133,44 @@ export function CalendarPage() {
             </Button>
           </div>
         )}
-        <div className="px-2 pt-2 pb-2">
-          <CalendarView
-            ref={calendarRef}
-            occupations={visible}
-            initialView={initialView}
-            onDatesSet={handleDatesSet}
-            onOccupationClick={setSelected}
+        <div className="flex flex-wrap items-center gap-3 px-3 pt-3">
+          <ViewSwitcher
+            view={view}
+            onChange={(next) => {
+              update({ view: next });
+            }}
           />
+          {view === 'grid' && (
+            <div className="ml-auto">
+              <WeekNavigator
+                weekStart={gridStart}
+                onChange={(weekStart) => {
+                  update({ weekStart });
+                }}
+              />
+            </div>
+          )}
+        </div>
+        <div className="px-2 pb-2">
+          {view === 'grid' ? (
+            <GridView
+              environments={gridEnvironments}
+              occupations={visible}
+              weekStart={gridStart}
+              weeksCount={weeksCount}
+              onOccupationClick={setSelected}
+              onEmptyCellClick={stubCreateOccupation}
+              highlight={jasper.highlight}
+            />
+          ) : (
+            <CalendarView
+              ref={calendarRef}
+              occupations={visible}
+              initialView={fullCalendarView(view)}
+              onDatesSet={handleDatesSet}
+              onOccupationClick={setSelected}
+            />
+          )}
         </div>
       </Card>
       <OccupationDetailsModal

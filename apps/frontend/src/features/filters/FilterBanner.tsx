@@ -7,7 +7,6 @@ import { CodeMultiSelect } from './CodeMultiSelect';
 import { activeFilterCount, type CalendarFilters } from './filterState';
 import { envOptions, typeOptions } from './options';
 import { FilterSheet } from './FilterSheet';
-import { PeriodFilter } from './PeriodFilter';
 import { SearchFilter } from './SearchFilter';
 
 export interface FilterBannerProps {
@@ -108,14 +107,6 @@ export function FilterBanner({
         style={fadeStyle}
         className="hidden h-full items-center gap-3 overflow-x-auto px-5 [scrollbar-width:none] min-[900px]:flex [&::-webkit-scrollbar]:hidden"
       >
-        <PeriodFilter
-          period={filters.period}
-          range={filters.range}
-          onChange={(period, range) => {
-            onChange({ period, range });
-          }}
-        />
-        <Divider />
         <CodeMultiSelect
           label="Environnements"
           options={envOptions(environments)}

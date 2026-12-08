@@ -1,0 +1,185 @@
+/*
+ * Matrix view (environments × weeks), hand-made CSS Grid (no FullCalendar Premium).
+ * Column 1 = environments (sticky left), row 1 = weeks (sticky top), their intersection
+ * sits above both. Each environment track spans every week column; inside it, day and
+ * week graduations are background gradients, like a ruler.
+ */
+
+.eenv-grid {
+  /* Brief: 160 px + 96 px columns. 140 + 80 lets 12 weeks fit without scrolling from ~1400 px
+     wide screens despite the 240 px sidebar; narrower screens scroll horizontally. */
+  --env-col: 140px;
+  --week-min: 80px;
+  display: grid;
+  grid-template-columns: [env-col] var(--env-col) [weeks] repeat(
+      var(--weeks-count, 12),
+      minmax(var(--week-min), 1fr)
+    );
+  grid-auto-rows: auto;
+  overflow: auto;
+  /* Top bar (56) + filter banner (56) + view toolbar and card paddings. */
+  max-height: calc(100dvh - 15rem);
+  min-height: 16rem;
+  overscroll-behavior: contain;
+}
+
+.eenv-grid-corner,
+.eenv-grid-week {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--sep);
+  background: var(--vibrancy);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+.eenv-grid-corner {
+  left: 0;
+  z-index: 3;
+  border-right: 1px solid var(--sep);
+}
+
+.eenv-grid-week {
+  border-left: 1px solid var(--sep);
+}
+
+.eenv-grid-week[data-current='true'] {
+  background: color-mix(in srgb, var(--grid-current-bg) 100%, var(--vibrancy));
+}
+
+.eenv-grid-env {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  border-right: 1px solid var(--sep);
+  border-bottom: 1px solid var(--sep);
+  background: var(--surface);
+}
+
+.eenv-grid-track {
+  position: relative;
+  grid-column: weeks / -1;
+  border-bottom: 1px solid var(--sep);
+  /* Ruler: a strong line every week, a faint one every day. */
+  background-image:
+    linear-gradient(to right, var(--sep) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-day-line) 1px, transparent 1px);
+  background-size:
+    calc(100% / var(--weeks-count, 12)) 100%,
+    calc(100% / (var(--weeks-count, 12) * 7)) 100%;
+}
+
+.eenv-grid-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--weeks-count, 12), 1fr);
+}
+
+.eenv-grid-cell[data-empty='true'] {
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.eenv-grid-cell[data-empty='true']:hover {
+  background: var(--grid-halo);
+}
+
+/*
+ * Occupation block. Fill = type colour at 85 % over --block-shade: navy in light mode,
+ * the surface in dark mode, so white text keeps WCAG AA (≥ 5.3:1) for every MH type
+ * colour. Hover goes to 92 % (100 % would drop some colours below 4.5:1).
+ */
+.eenv-block {
+  --block-fill: color-mix(in srgb, var(--block) 85%, var(--block-shade));
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  height: 20px;
+  min-width: 4px;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  padding: 0 8px 0 9px;
+  border-radius: 6px;
+  /* Straight 3 px leading bar in the full colour (a border would curve with the radius). */
+  background:
+    linear-gradient(var(--block), var(--block)) left / 3px 100% no-repeat,
+    var(--block-fill);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  /* Animated by the Jasper pulse (usePulse). */
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.eenv-block:hover {
+  --block-fill: color-mix(in srgb, var(--block) 92%, var(--block-shade));
+  z-index: 2;
+  transform: scale(1.02);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.eenv-block:focus-visible {
+  z-index: 2;
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* Clipped by the window: no leading bar / square corners on the cut side. */
+.eenv-block[data-clipped-start] {
+  padding-left: 4px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  background: var(--block-fill);
+}
+
+.eenv-block[data-clipped-end] {
+  padding-right: 4px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.eenv-block-clip {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+/* "+N" chip: occupations beyond the third layer, on their smallest covering range. */
+.eenv-overflow-chip {
+  position: absolute;
+  z-index: 1;
+  height: 20px;
+  min-width: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--fill-strong);
+  color: var(--grid-text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  transition: background-color 120ms ease-out;
+}
+
+.eenv-overflow-chip:hover {
+  background: color-mix(in srgb, var(--fill-strong) 100%, var(--label) 8%);
+  color: var(--label);
+}
+
+.eenv-overflow-chip:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}

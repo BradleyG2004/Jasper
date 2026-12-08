@@ -164,7 +164,8 @@ const FAKE_OCCUPATIONS: FakeOccupation[] = [
   {
     env: 'FORM',
     type: 'preparation',
-    weekDays: [3, 3],
+    // Overlaps the training on its last day: the plain two-layer stacking case of the grid.
+    weekDays: [2, 3],
     title: 'Préparation session formation',
     requesterLabel: 'Équipe env.',
   },
@@ -174,6 +175,37 @@ const FAKE_OCCUPATIONS: FakeOccupation[] = [
     weekDays: [7, 8],
     title: 'Préparation tir de charge v-fév27',
     requesterLabel: 'Équipe Performance',
+  },
+  // Grid view demo: four CTPM occupations all active on Wednesday of the current week,
+  // so the matrix always shows 3 stacked layers plus a "+N" overflow chip.
+  {
+    env: 'CTPM',
+    type: 'refresh',
+    weekDays: [1, 3],
+    title: 'Refresh base CTPM',
+    requesterLabel: 'Équipe env.',
+  },
+  {
+    env: 'CTPM',
+    type: 'derogation',
+    weekDays: [2, 4],
+    title: 'Dérogation batch de nuit',
+    requesterLabel: 'Équipe TPM',
+  },
+  {
+    env: 'CTPM',
+    type: 'update',
+    weekDays: [2, 2],
+    title: 'MAJ correctif 4.46.1',
+    requesterLabel: 'Équipe env.',
+  },
+  {
+    env: 'CTPM',
+    type: 'intervention',
+    weekDays: [0, 2],
+    title: 'Patch OS serveurs',
+    description: 'Redémarrages planifiés.',
+    requesterLabel: 'Équipe env.',
   },
 ];
 

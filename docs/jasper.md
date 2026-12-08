@@ -44,6 +44,9 @@ JasperPanel ─ send() ── POST /api/jasper/chat ─▶ route.ts
 | `JasperDraftCard`                | Diff avant / après, boutons Appliquer (toast iter 3) / Rejeter.                                                |
 | `JasperHighlight`                | Fait pulser 2 s les occupations lues, via l'API d'événements de FullCalendar.                                  |
 
+En vue Grille, `GridView` reçoit la même mise en évidence et fait pulser ses blocs (voir
+[grid-view.md](grid-view.md)).
+
 ## Tools exposés au modèle
 
 Toutes les dates sont des jours `YYYY-MM-DD`, et les dates de fin sont **incluses**. En base,

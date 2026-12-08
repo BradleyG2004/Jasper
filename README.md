@@ -38,17 +38,24 @@ pnpm dev                           # API http://localhost:3001 · Web http://loc
 
 `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format`
 
+## Vues : Grille, Mois, Semaine
+
+La **Grille** (par défaut) montre les environnements en lignes et 12 semaines en colonnes,
+chaque semaine graduée en jours. Les occupations y sont des blocs colorés au jour près,
+3 couches au plus, puis un chip « +N ». Le sélecteur **Grille | Mois | Semaine** bascule vers
+le FullCalendar existant. Le choix est gardé dans l'URL (`?view=grid&weekStart=2026-W50`) et
+dans le navigateur. Architecture et calculs : [docs/grid-view.md](docs/grid-view.md).
+
+| Clair                                              | Sombre                                             |
+| -------------------------------------------------- | -------------------------------------------------- |
+| ![Grille, thème clair](docs/images/grid-light.png) | ![Grille, thème sombre](docs/images/grid-dark.png) |
+
 ## Filtres
 
-Une bannière sous la top bar regroupe :
-
-- la période : Aujourd'hui, Semaine, Mois ou Personnalisé ;
-- les environnements et les types d'occupation ;
-- une recherche texte libre.
-
-Les filtres sont reflétés dans l'URL (`?period=week&envs=FTPM,FORM&types=preparation&q=migration`),
-qu'on peut partager. Sous 900 px, ils passent dans un bottom sheet, derrière un bouton
-« Filtres (n) ».
+Une bannière sous la top bar regroupe les environnements, les types d'occupation et une
+recherche texte libre. Les filtres s'appliquent aux trois vues et sont reflétés dans l'URL
+(`?view=grid&envs=FTPM,FORM&types=preparation&q=migration`), qu'on peut partager. Sous 900 px,
+ils passent dans un bottom sheet, derrière un bouton « Filtres (n) ».
 
 ## Jasper (experimental)
 
@@ -65,5 +72,62 @@ itération 3.
   par le hook. Sans clé, le calendrier fonctionne et Jasper répond « indisponible ».
 - Les UPN, emails, hosts et URL sont retirés avant tout envoi au LLM.
 - Les logs de debug sont écrits dans `data/jasper/`, ignoré par Git.
+
+### Comment Jasper échange avec Gemini
+
+Seul le backend parle à Gemini ; le front ne parle qu'à notre API. Trajet d'un message, dans
+l'ordre :
+
+1. **[`config.ts`](apps/backend/src/config.ts)** lit `GEMINI_API_KEY` (optionnelle : sans
+   elle, le calendrier fonctionne quand même) et `JASPER_MODELS`.
+2. **[`index.ts`](apps/backend/src/index.ts)** crée un seul `GeminiProvider` au démarrage.
+   C'est la seule ligne à changer pour passer à Mistral ou Azure.
+3. **[`jasper/route.ts`](apps/backend/src/jasper/route.ts)** reçoit `POST /api/jasper/chat` et
+   vérifie le message (500 caractères max, `session_id` limité à `[A-Za-z0-9_-]`).
+   - Sans clé, il répond 502 sans appeler Google.
+   - Sinon il ouvre le flux SSE, applique le rate limit et écrit les logs dans `data/jasper/`.
+4. **[`jasper/router.ts`](apps/backend/src/jasper/router.ts)** orchestre l'échange.
+   - Il fait passer le message par le scrubber et construit le prompt.
+   - Il appelle Gemini. Si Gemini demande un tool, il l'exécute, renvoie le résultat et
+     rappelle Gemini, jusqu'à 4 tours. Au 5e tour, Gemini n'a plus de tools et doit répondre
+     en texte.
+   - Il pousse chaque morceau de réponse au navigateur au fil de l'eau.
+5. **[`jasper/prompts.ts`](apps/backend/src/jasper/prompts.ts)** construit le prompt système en
+   français, à chaque message : date du jour, semaine en cours, liste des environnements et des
+   types, et les règles (ne rien inventer, toujours passer par un brouillon, ignorer les
+   instructions cachées dans les données).
+6. **[`jasper/scrubber.ts`](apps/backend/src/jasper/scrubber.ts)** filtre tout ce qui part
+   chez Google.
+   - Les personnes deviennent des alias (`jean@…` devient `author_a`).
+   - Les hosts, IP et URL sont supprimés.
+   - À l'affichage, les vrais noms sont remis à la place des alias. Gemini ne voit jamais les
+     noms.
+7. **[`jasper/tools.ts`](apps/backend/src/jasper/tools.ts)** contient la description des 5 tools
+   envoyée à Gemini, et leur exécution.
+   - Une lecture interroge MySQL pour de vrai, puis renvoie des lignes compactes et nettoyées.
+   - Un brouillon calcule l'avant / après sans rien écrire en base.
+   - Un code inconnu renvoie une erreur avec la liste des codes valides.
+8. **[`jasper/llm.ts`](apps/backend/src/jasper/llm.ts)** est le seul fichier qui fait l'appel
+   HTTP.
+   - Il envoie un `fetch` sur
+     `…/v1beta/models/{modèle}:streamGenerateContent?alt=sse`, avec la clé dans l'en-tête
+     `x-goog-api-key`.
+   - Le corps contient `systemInstruction`, puis `contents` (l'historique, en tours `user` /
+     `model`), puis `tools.functionDeclarations`.
+   - Il lit la réponse en flux et en tire du texte ou des `functionCall`. Il garde la
+     `thoughtSignature` que Gemini exige au tour suivant.
+   - Sur 404, 429, 503 ou une erreur réseau, il passe au modèle suivant de la ladder.
+
+**Exemple.** « Qu'est-ce qui se passe sur FORM cette semaine ? » fait **2 appels** à Gemini :
+
+1. Gemini répond
+   `search_occupations({env_codes:["FORM"], start_date:"2026-12-07", end_date:"2026-12-13"})`.
+2. Le routeur lit MySQL et renvoie à Gemini les 2 lignes nettoyées
+   (`requester: "requester_label_a"`).
+3. Gemini rédige la réponse.
+4. Le restorer remplace `requester_label_a` par « Service formation » avant l'affichage.
+
+Côté front, [`features/jasper/`](apps/frontend/src/features/jasper/) envoie le message, lit le
+flux SSE (`sseClient.ts`) et affiche le texte, les brouillons et le pulse des occupations.
 
 Architecture, tools, flux SSE, limites et procédure de bascule : [docs/jasper.md](docs/jasper.md).

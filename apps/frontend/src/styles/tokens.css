@@ -47,6 +47,14 @@
   --pill-text: 78%;
   /* Changed field in a Jasper draft card. */
   --diff-changed: #fff1b8;
+  /* Matrix view: current week (navy tint), empty-cell halo, day graduations. */
+  --grid-current-bg: rgba(26, 40, 62, 0.08);
+  --grid-current-fg: var(--mh-navy);
+  --grid-halo: rgba(26, 40, 62, 0.06);
+  --grid-day-line: rgba(26, 40, 62, 0.05);
+  --block-shade: var(--mh-navy);
+  /* Secondary text of the grid: label-2 is 4.3:1 on the grey grid chrome, this is AA. */
+  --grid-text-2: rgba(26, 40, 62, 0.76);
 }
 
 /* Dark palette, applied by system preference... */
@@ -78,6 +86,12 @@
     --pill-tint: 24%;
     --pill-text: 55%;
     --diff-changed: rgba(250, 204, 21, 0.18);
+    --grid-current-bg: rgba(246, 246, 246, 0.1);
+    --grid-current-fg: #f6f6f6;
+    --grid-halo: rgba(246, 246, 246, 0.07);
+    --grid-day-line: rgba(255, 255, 255, 0.045);
+    --block-shade: var(--surface);
+    --grid-text-2: var(--label-2);
   }
 }
 
@@ -109,4 +123,10 @@
   --pill-tint: 24%;
   --pill-text: 55%;
   --diff-changed: rgba(250, 204, 21, 0.18);
+  --grid-current-bg: rgba(246, 246, 246, 0.1);
+  --grid-current-fg: #f6f6f6;
+  --grid-halo: rgba(246, 246, 246, 0.07);
+  --grid-day-line: rgba(255, 255, 255, 0.045);
+  --block-shade: var(--surface);
+  --grid-text-2: var(--label-2);
 }
