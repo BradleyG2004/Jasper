@@ -14,13 +14,14 @@ migrations et seed via `knex`. Configuration lue depuis le `.env` racine et vali
 | `POST /api/jasper/chat`                           | Jasper, réponse en SSE (voir [docs/jasper.md](../../docs/jasper.md))                 |
 
 Authentification simulée : en-têtes `X-Mock-User` (UPN) et `X-Mock-Role` (`viewer` | `editor` | `admin`),
-rôle par défaut `MOCK_AUTH_DEFAULT_ROLE`.
+rôle par défaut `MOCK_AUTH_DEFAULT_ROLE`. Comme elle fait confiance au client, l'API **n'écoute que
+sur `127.0.0.1`** (jamais sur le réseau) ; le proxy Vite la joint à cette adresse.
 
 ```powershell
 pnpm --filter backend db:migrate    # crée les tables eenv_* (db:rollback pour annuler)
 pnpm --filter backend db:seed       # données de démo (rejouable)
-pnpm --filter backend dev           # http://localhost:3001
-pnpm --filter backend test          # node:test (scrubber, ladder Gemini, rate limit)
+pnpm --filter backend dev           # http://127.0.0.1:3001
+pnpm --filter backend test          # node:test (scrubber, ladder Gemini, boucle Jasper, rate limit)
 ```
 
 Jasper vit dans `src/jasper/` : `llm.ts` (provider), `scrubber.ts`, `tools.ts`, `prompts.ts`,

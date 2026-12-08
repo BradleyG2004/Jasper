@@ -29,8 +29,10 @@ async function main(): Promise<void> {
     logger.warn('Jasper disabled: GEMINI_API_KEY is not set (the calendar works without it)');
   }
   const app = createApp({ pool, logger, authProvider, llmProvider });
-  const server = app.listen(config.port, () => {
-    logger.info(`API listening on http://localhost:${config.port} (auth: ${authProvider.name})`);
+  // Loopback only: mock auth trusts client headers and Jasper spends the Gemini quota, so
+  // the API must never be reachable from the network.
+  const server = app.listen(config.port, '127.0.0.1', () => {
+    logger.info(`API listening on http://127.0.0.1:${config.port} (auth: ${authProvider.name})`);
   });
 
   const shutdown = (signal: string): void => {

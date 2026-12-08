@@ -26,7 +26,7 @@ pnpm install
 python -m pre_commit install       # une fois par clone : active les hooks (pre-commit + commit-msg)
 pnpm --filter backend db:migrate
 pnpm --filter backend db:seed
-pnpm dev                           # API http://localhost:3001 · Web http://localhost:5173
+pnpm dev                           # API http://127.0.0.1:3001 · Web http://localhost:5173
 ```
 
 > Le seed place ses occupations de démo **dans le mois courant**, plus trois dans la semaine
