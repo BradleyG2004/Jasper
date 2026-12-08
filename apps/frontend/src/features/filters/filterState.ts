@@ -1,43 +1,39 @@
 /**
- * Calendar filters and their URL form:
- * ?period=week&envs=FTPM,FORM&types=preparation&q=migration (+ from/to for "custom").
- * Default values are left out of the URL; invalid values are ignored, never fatal.
+ * Calendar view and filters, and their URL form:
+ * ?view=grid&envs=FTPM,FORM&types=preparation&q=migration
+ * The view is always written (shareable); empty filters are left out; invalid values are
+ * ignored, never fatal. Links from iteration 2 (?period=...) still open the matching view.
  */
 import type { Occupation } from '@eenv/shared';
 
-export type Period = 'today' | 'week' | 'month' | 'custom';
 export type ViewMode = 'grid' | 'month' | 'week';
-
-/** Inclusive `YYYY-MM-DD` days. */
-export interface DateRange {
-  from: string;
-  to: string;
-}
 
 export interface CalendarFilters {
   view: ViewMode;
-  period: Period;
-  /** Only meaningful when `period` is "custom". */
-  range: DateRange | null;
   envs: string[];
   types: string[];
   q: string;
 }
 
+export const DEFAULT_VIEW: ViewMode = 'grid';
+
 export const DEFAULT_FILTERS: CalendarFilters = {
-  view: 'month',
-  period: 'month',
-  range: null,
+  view: DEFAULT_VIEW,
   envs: [],
   types: [],
   q: '',
 };
 
-const PERIODS: readonly Period[] = ['today', 'week', 'month', 'custom'];
 const VIEWS: readonly ViewMode[] = ['grid', 'month', 'week'];
+/** Iteration 2 period filter → view (the day view is gone; a custom range opens the grid). */
+const LEGACY_PERIODS: Record<string, ViewMode> = {
+  month: 'month',
+  week: 'week',
+  today: 'week',
+  custom: 'grid',
+};
 const ENV_CODE = /^[A-Z0-9_-]{1,32}$/;
 const TYPE_CODE = /^[a-z0-9_]{1,64}$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_QUERY_LENGTH = 100;
 
 function codes(raw: string | null, normalise: (s: string) => string, pattern: RegExp): string[] {
@@ -49,63 +45,50 @@ function codes(raw: string | null, normalise: (s: string) => string, pattern: Re
   return [...new Set(items)];
 }
 
-function isPeriod(value: string | null): value is Period {
-  return PERIODS.some((period) => period === value);
-}
-
-function isView(value: string | null): value is ViewMode {
+export function isViewMode(value: unknown): value is ViewMode {
   return VIEWS.some((view) => view === value);
 }
 
-function parseRange(params: URLSearchParams): DateRange | null {
-  const from = params.get('from');
-  const to = params.get('to');
-  if (from === null || to === null || !DAY.test(from) || !DAY.test(to) || from > to) return null;
-  return { from, to };
+/** View asked by the URL (`view`, or a legacy `period`), or null when none. */
+function parseView(params: URLSearchParams): ViewMode | null {
+  const view = params.get('view');
+  if (isViewMode(view)) return view;
+  return LEGACY_PERIODS[params.get('period') ?? ''] ?? null;
 }
 
-export function parseFilters(search: string): CalendarFilters {
+/** `fallbackView` applies when the URL names no view (stored preference, then the grid). */
+export function parseFilters(
+  search: string,
+  fallbackView: ViewMode = DEFAULT_VIEW,
+): CalendarFilters {
   const params = new URLSearchParams(search);
-  const rawPeriod = params.get('period');
-  const range = parseRange(params);
-  // "custom" without a valid range falls back to the default period.
-  const period = isPeriod(rawPeriod) && (rawPeriod !== 'custom' || range) ? rawPeriod : 'month';
-  const rawView = params.get('view');
   return {
-    view: isView(rawView) ? rawView : DEFAULT_FILTERS.view,
-    period,
-    range: period === 'custom' ? range : null,
+    view: parseView(params) ?? fallbackView,
     envs: codes(params.get('envs'), (s) => s.toUpperCase(), ENV_CODE),
     types: codes(params.get('types'), (s) => s.toLowerCase(), TYPE_CODE),
     q: (params.get('q') ?? '').trim().slice(0, MAX_QUERY_LENGTH),
   };
 }
 
-/** Query string (with "?"), or "" when every filter has its default value. */
+/** Query string, always starting with the view. */
 export function serializeFilters(filters: CalendarFilters): string {
-  const entries: [string, string][] = [];
-  if (filters.view !== DEFAULT_FILTERS.view) entries.push(['view', filters.view]);
-  if (filters.period !== DEFAULT_FILTERS.period) entries.push(['period', filters.period]);
-  if (filters.period === 'custom' && filters.range) {
-    entries.push(['from', filters.range.from], ['to', filters.range.to]);
-  }
+  const entries: [string, string][] = [['view', filters.view]];
   if (filters.envs.length > 0) entries.push(['envs', filters.envs.join(',')]);
   if (filters.types.length > 0) entries.push(['types', filters.types.join(',')]);
   if (filters.q.trim() !== '') entries.push(['q', filters.q.trim()]);
-  if (entries.length === 0) return '';
   // Commas stay readable in shared links (envs=FTPM,FORM).
   const encode = (value: string) => encodeURIComponent(value).replace(/%2C/g, ',');
   return `?${entries.map(([key, value]) => `${key}=${encode(value)}`).join('&')}`;
 }
 
+/** Filters back to empty; the chosen view is not a filter and stays. */
+export function resetFilters(filters: CalendarFilters): CalendarFilters {
+  return { ...DEFAULT_FILTERS, view: filters.view };
+}
+
 /** Number of active criteria, shown as "Filtres (n)". */
 export function activeFilterCount(filters: CalendarFilters): number {
-  return (
-    (filters.period !== DEFAULT_FILTERS.period ? 1 : 0) +
-    filters.envs.length +
-    filters.types.length +
-    (filters.q.trim() !== '' ? 1 : 0)
-  );
+  return filters.envs.length + filters.types.length + (filters.q.trim() !== '' ? 1 : 0);
 }
 
 function normalise(text: string): string {

@@ -7,7 +7,6 @@ import { fade, spring } from '@/lib/motion';
 import { CodeChipList } from './CodeMultiSelect';
 import type { CalendarFilters } from './filterState';
 import { envOptions, typeOptions } from './options';
-import { PeriodFilter } from './PeriodFilter';
 import { SearchFilter } from './SearchFilter';
 
 interface FilterSheetProps {
@@ -71,17 +70,6 @@ export function FilterSheet({
                   Filtres
                 </Dialog.Title>
                 <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-4">
-                  <Section title="Période">
-                    <div className="overflow-x-auto">
-                      <PeriodFilter
-                        period={filters.period}
-                        range={filters.range}
-                        onChange={(period, range) => {
-                          onChange({ period, range });
-                        }}
-                      />
-                    </div>
-                  </Section>
                   <Section title="Recherche">
                     <SearchFilter value={filters.q} onChange={onSearch} className="w-full" />
                   </Section>

@@ -10,9 +10,10 @@ import { Card } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
 import { FilterBanner } from '@/features/filters/FilterBanner';
 import { matchesQuery } from '@/features/filters/filterState';
-import { applyPeriod, initialViewOf } from '@/features/filters/period';
+import { applyCalendarView, fullCalendarView } from '@/features/filters/calendarView';
 import { useFilterState } from '@/features/filters/useFilterState';
 import { GridView } from '@/features/grid/GridView';
+import { ViewSwitcher } from '@/features/grid/ViewSwitcher';
 import {
   addDays,
   DAYS_PER_WEEK,
@@ -50,7 +51,6 @@ function stubCreateOccupation(_envCode: string, _weekStart: string) {
 export function CalendarPage() {
   const calendarRef = useRef<FullCalendar>(null);
   const { filters, update, reset } = useFilterState();
-  const [initialView] = useState(() => initialViewOf(filters.period));
   const [periodTitle, setPeriodTitle] = useState('');
   const [range, setRange] = useState<VisibleRange | null>(null);
   const [selected, setSelected] = useState<Occupation | null>(null);
@@ -77,18 +77,20 @@ export function CalendarPage() {
     [occupations.data, filters.q],
   );
 
-  // The period filter drives FullCalendar (an external widget, hence an effect). Deferred
-  // to a microtask: changeView flushes React synchronously, not allowed during a commit.
+  // Month <-> week while FullCalendar stays mounted (an external widget, hence an effect).
+  // Deferred to a microtask: changeView flushes React synchronously, not allowed in a commit.
+  const { view } = filters;
   useEffect(() => {
+    if (view === 'grid') return;
     let cancelled = false;
     queueMicrotask(() => {
       const api = calendarRef.current?.getApi();
-      if (!cancelled && api) applyPeriod(api, filters.period, filters.range);
+      if (!cancelled && api) applyCalendarView(api, view);
     });
     return () => {
       cancelled = true;
     };
-  }, [filters.period, filters.range]);
+  }, [view]);
 
   const calendar = () => calendarRef.current?.getApi();
 
@@ -101,7 +103,7 @@ export function CalendarPage() {
     <AppLayout
       title={isGrid ? windowTitle(gridStart, GRID_WEEKS) : periodTitle || 'Calendrier'}
       actions={
-        isGrid || filters.period === 'custom' ? undefined : (
+        isGrid ? undefined : (
           <CalendarToolbar
             onPrev={() => calendar()?.prev()}
             onNext={() => calendar()?.next()}
@@ -136,8 +138,16 @@ export function CalendarPage() {
             </Button>
           </div>
         )}
-        <div className="px-2 pt-2 pb-2">
-          {isGrid ? (
+        <div className="flex flex-wrap items-center gap-3 px-3 pt-3">
+          <ViewSwitcher
+            view={view}
+            onChange={(next) => {
+              update({ view: next });
+            }}
+          />
+        </div>
+        <div className="px-2 pb-2">
+          {view === 'grid' ? (
             <GridView
               environments={gridEnvironments}
               occupations={visible}
@@ -150,7 +160,7 @@ export function CalendarPage() {
             <CalendarView
               ref={calendarRef}
               occupations={visible}
-              initialView={initialView}
+              initialView={fullCalendarView(view)}
               onDatesSet={handleDatesSet}
               onOccupationClick={setSelected}
             />
