@@ -6,6 +6,7 @@
 import type { Occupation } from '@eenv/shared';
 
 export type Period = 'today' | 'week' | 'month' | 'custom';
+export type ViewMode = 'grid' | 'month' | 'week';
 
 /** Inclusive `YYYY-MM-DD` days. */
 export interface DateRange {
@@ -14,6 +15,7 @@ export interface DateRange {
 }
 
 export interface CalendarFilters {
+  view: ViewMode;
   period: Period;
   /** Only meaningful when `period` is "custom". */
   range: DateRange | null;
@@ -23,6 +25,7 @@ export interface CalendarFilters {
 }
 
 export const DEFAULT_FILTERS: CalendarFilters = {
+  view: 'month',
   period: 'month',
   range: null,
   envs: [],
@@ -31,6 +34,7 @@ export const DEFAULT_FILTERS: CalendarFilters = {
 };
 
 const PERIODS: readonly Period[] = ['today', 'week', 'month', 'custom'];
+const VIEWS: readonly ViewMode[] = ['grid', 'month', 'week'];
 const ENV_CODE = /^[A-Z0-9_-]{1,32}$/;
 const TYPE_CODE = /^[a-z0-9_]{1,64}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -49,6 +53,10 @@ function isPeriod(value: string | null): value is Period {
   return PERIODS.some((period) => period === value);
 }
 
+function isView(value: string | null): value is ViewMode {
+  return VIEWS.some((view) => view === value);
+}
+
 function parseRange(params: URLSearchParams): DateRange | null {
   const from = params.get('from');
   const to = params.get('to');
@@ -62,7 +70,9 @@ export function parseFilters(search: string): CalendarFilters {
   const range = parseRange(params);
   // "custom" without a valid range falls back to the default period.
   const period = isPeriod(rawPeriod) && (rawPeriod !== 'custom' || range) ? rawPeriod : 'month';
+  const rawView = params.get('view');
   return {
+    view: isView(rawView) ? rawView : DEFAULT_FILTERS.view,
     period,
     range: period === 'custom' ? range : null,
     envs: codes(params.get('envs'), (s) => s.toUpperCase(), ENV_CODE),
@@ -74,6 +84,7 @@ export function parseFilters(search: string): CalendarFilters {
 /** Query string (with "?"), or "" when every filter has its default value. */
 export function serializeFilters(filters: CalendarFilters): string {
   const entries: [string, string][] = [];
+  if (filters.view !== DEFAULT_FILTERS.view) entries.push(['view', filters.view]);
   if (filters.period !== DEFAULT_FILTERS.period) entries.push(['period', filters.period]);
   if (filters.period === 'custom' && filters.range) {
     entries.push(['from', filters.range.from], ['to', filters.range.to]);

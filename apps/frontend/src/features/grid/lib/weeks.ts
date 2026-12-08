@@ -100,6 +100,15 @@ export function weekRangeLabel(day: string): string {
     : `${first.date} ${first.month}-${last.date} ${last.month}`;
 }
 
+/** Title of a window of weeks: "7 déc. 2026 – 28 févr. 2027". */
+export function windowTitle(monday: string, weeksCount: number): string {
+  const first = dayAndMonth(monday);
+  const last = dayAndMonth(addDays(monday, weeksCount * DAYS_PER_WEEK - 1));
+  const format = (d: { date: number; month: string; year: number }) =>
+    `${String(d.date)} ${d.month} ${String(d.year)}`;
+  return `${format(first)} – ${format(last)}`;
+}
+
 /** URL form of a week: "2026-W50". */
 export function toWeekParam(day: string): string {
   const { year, week } = isoWeek(day);

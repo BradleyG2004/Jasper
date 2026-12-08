@@ -29,6 +29,7 @@
   --color-overlay: var(--overlay);
   --color-ring: var(--focus-ring);
   --color-diff: var(--diff-changed);
+  --color-grid-current: var(--grid-current-fg);
 
   --radius-card: 16px;
   --radius-control: 10px;

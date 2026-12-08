@@ -7,10 +7,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { toast } from '@/components/ui/toast';
 import { FilterBanner } from '@/features/filters/FilterBanner';
 import { matchesQuery } from '@/features/filters/filterState';
 import { applyPeriod, initialViewOf } from '@/features/filters/period';
 import { useFilterState } from '@/features/filters/useFilterState';
+import { GridView } from '@/features/grid/GridView';
+import {
+  addDays,
+  DAYS_PER_WEEK,
+  startOfWeek,
+  todayDay,
+  windowTitle,
+} from '@/features/grid/lib/weeks';
 import { JasperDraftCard } from '@/features/jasper/JasperDraftCard';
 import { JasperHighlight } from '@/features/jasper/JasperHighlight';
 import { JasperLauncher } from '@/features/jasper/JasperLauncher';
@@ -27,6 +36,17 @@ import { CalendarToolbar } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
 import { OccupationDetailsModal } from './OccupationDetailsModal';
 
+const GRID_WEEKS = 12;
+
+function dayStartIso(day: string): string {
+  return `${day}T00:00:00.000Z`;
+}
+
+function stubCreateOccupation(_envCode: string, _weekStart: string) {
+  // Wired to the occupation form once the CRUD exists.
+  toast('Création d’occupation : disponible dans une prochaine itération');
+}
+
 export function CalendarPage() {
   const calendarRef = useRef<FullCalendar>(null);
   const { filters, update, reset } = useFilterState();
@@ -38,7 +58,20 @@ export function CalendarPage() {
   const { dismissDraft } = useJasper();
   const environments = useEnvironments();
   const types = useOccupationTypes();
-  const occupations = useOccupations(range, filters.envs, filters.types);
+  const isGrid = filters.view === 'grid';
+  const [gridStart] = useState(() => startOfWeek(todayDay()));
+  const gridRange = useMemo<VisibleRange>(
+    () => ({
+      from: dayStartIso(gridStart),
+      to: dayStartIso(addDays(gridStart, GRID_WEEKS * DAYS_PER_WEEK)),
+    }),
+    [gridStart],
+  );
+  const gridEnvironments = useMemo(() => {
+    const all = environments.data ?? [];
+    return filters.envs.length === 0 ? all : all.filter((e) => filters.envs.includes(e.code));
+  }, [environments.data, filters.envs]);
+  const occupations = useOccupations(isGrid ? gridRange : range, filters.envs, filters.types);
   const visible = useMemo(
     () => (occupations.data ?? []).filter((o) => matchesQuery(o, filters.q)),
     [occupations.data, filters.q],
@@ -66,9 +99,9 @@ export function CalendarPage() {
 
   return (
     <AppLayout
-      title={periodTitle || 'Calendrier'}
+      title={isGrid ? windowTitle(gridStart, GRID_WEEKS) : periodTitle || 'Calendrier'}
       actions={
-        filters.period === 'custom' ? undefined : (
+        isGrid || filters.period === 'custom' ? undefined : (
           <CalendarToolbar
             onPrev={() => calendar()?.prev()}
             onNext={() => calendar()?.next()}
@@ -104,13 +137,24 @@ export function CalendarPage() {
           </div>
         )}
         <div className="px-2 pt-2 pb-2">
-          <CalendarView
-            ref={calendarRef}
-            occupations={visible}
-            initialView={initialView}
-            onDatesSet={handleDatesSet}
-            onOccupationClick={setSelected}
-          />
+          {isGrid ? (
+            <GridView
+              environments={gridEnvironments}
+              occupations={visible}
+              weekStart={gridStart}
+              weeksCount={GRID_WEEKS}
+              onOccupationClick={setSelected}
+              onEmptyCellClick={stubCreateOccupation}
+            />
+          ) : (
+            <CalendarView
+              ref={calendarRef}
+              occupations={visible}
+              initialView={initialView}
+              onDatesSet={handleDatesSet}
+              onOccupationClick={setSelected}
+            />
+          )}
         </div>
       </Card>
       <OccupationDetailsModal
