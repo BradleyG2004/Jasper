@@ -1,15 +1,19 @@
 /**
  * Calendar view and filters, and their URL form:
- * ?view=grid&envs=FTPM,FORM&types=preparation&q=migration
- * The view is always written (shareable); empty filters are left out; invalid values are
- * ignored, never fatal. Links from iteration 2 (?period=...) still open the matching view.
+ * ?view=grid&weekStart=2026-W50&envs=FTPM,FORM&types=preparation&q=migration
+ * The view (and, for the grid, its first week) is always written so a link reopens the
+ * same window; empty filters are left out; invalid values are ignored, never fatal.
+ * Links from iteration 2 (?period=...) still open the matching view.
  */
 import type { Occupation } from '@eenv/shared';
+import { fromWeekParam, isDay, startOfWeek, todayDay, toWeekParam } from '../grid/lib/weeks';
 
 export type ViewMode = 'grid' | 'month' | 'week';
 
 export interface CalendarFilters {
   view: ViewMode;
+  /** Monday of the first week shown by the grid. */
+  weekStart: string;
   envs: string[];
   types: string[];
   q: string;
@@ -17,12 +21,7 @@ export interface CalendarFilters {
 
 export const DEFAULT_VIEW: ViewMode = 'grid';
 
-export const DEFAULT_FILTERS: CalendarFilters = {
-  view: DEFAULT_VIEW,
-  envs: [],
-  types: [],
-  q: '',
-};
+const EMPTY_FILTERS = { envs: [], types: [], q: '' } satisfies Partial<CalendarFilters>;
 
 const VIEWS: readonly ViewMode[] = ['grid', 'month', 'week'];
 /** Iteration 2 period filter → view (the day view is gone; a custom range opens the grid). */
@@ -56,14 +55,24 @@ function parseView(params: URLSearchParams): ViewMode | null {
   return LEGACY_PERIODS[params.get('period') ?? ''] ?? null;
 }
 
+/** First grid week: `weekStart`, or the week of a legacy custom `from`, else this week. */
+function parseWeekStart(params: URLSearchParams, today: string): string {
+  const fromParam = fromWeekParam(params.get('weekStart') ?? '');
+  if (fromParam !== null) return fromParam;
+  const legacyFrom = params.get('period') === 'custom' ? (params.get('from') ?? '') : '';
+  return startOfWeek(isDay(legacyFrom) ? legacyFrom : today);
+}
+
 /** `fallbackView` applies when the URL names no view (stored preference, then the grid). */
 export function parseFilters(
   search: string,
   fallbackView: ViewMode = DEFAULT_VIEW,
+  today: string = todayDay(),
 ): CalendarFilters {
   const params = new URLSearchParams(search);
   return {
     view: parseView(params) ?? fallbackView,
+    weekStart: parseWeekStart(params, today),
     envs: codes(params.get('envs'), (s) => s.toUpperCase(), ENV_CODE),
     types: codes(params.get('types'), (s) => s.toLowerCase(), TYPE_CODE),
     q: (params.get('q') ?? '').trim().slice(0, MAX_QUERY_LENGTH),
@@ -73,6 +82,7 @@ export function parseFilters(
 /** Query string, always starting with the view. */
 export function serializeFilters(filters: CalendarFilters): string {
   const entries: [string, string][] = [['view', filters.view]];
+  if (filters.view === 'grid') entries.push(['weekStart', toWeekParam(filters.weekStart)]);
   if (filters.envs.length > 0) entries.push(['envs', filters.envs.join(',')]);
   if (filters.types.length > 0) entries.push(['types', filters.types.join(',')]);
   if (filters.q.trim() !== '') entries.push(['q', filters.q.trim()]);
@@ -81,9 +91,9 @@ export function serializeFilters(filters: CalendarFilters): string {
   return `?${entries.map(([key, value]) => `${key}=${encode(value)}`).join('&')}`;
 }
 
-/** Filters back to empty; the chosen view is not a filter and stays. */
+/** Filters back to empty; the view and the grid window are not filters and stay. */
 export function resetFilters(filters: CalendarFilters): CalendarFilters {
-  return { ...DEFAULT_FILTERS, view: filters.view };
+  return { ...filters, ...EMPTY_FILTERS };
 }
 
 /** Number of active criteria, shown as "Filtres (n)". */

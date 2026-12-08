@@ -14,13 +14,9 @@ import { applyCalendarView, fullCalendarView } from '@/features/filters/calendar
 import { useFilterState } from '@/features/filters/useFilterState';
 import { GridView } from '@/features/grid/GridView';
 import { ViewSwitcher } from '@/features/grid/ViewSwitcher';
-import {
-  addDays,
-  DAYS_PER_WEEK,
-  startOfWeek,
-  todayDay,
-  windowTitle,
-} from '@/features/grid/lib/weeks';
+import { addDays, DAYS_PER_WEEK, windowTitle } from '@/features/grid/lib/weeks';
+import { useWeeksCount } from '@/features/grid/useWeeksCount';
+import { WeekNavigator } from '@/features/grid/WeekNavigator';
 import { JasperDraftCard } from '@/features/jasper/JasperDraftCard';
 import { JasperHighlight } from '@/features/jasper/JasperHighlight';
 import { JasperLauncher } from '@/features/jasper/JasperLauncher';
@@ -36,8 +32,6 @@ import { capitalize } from '@/lib/format';
 import { CalendarToolbar } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
 import { OccupationDetailsModal } from './OccupationDetailsModal';
-
-const GRID_WEEKS = 12;
 
 function dayStartIso(day: string): string {
   return `${day}T00:00:00.000Z`;
@@ -59,13 +53,14 @@ export function CalendarPage() {
   const environments = useEnvironments();
   const types = useOccupationTypes();
   const isGrid = filters.view === 'grid';
-  const [gridStart] = useState(() => startOfWeek(todayDay()));
+  const gridStart = filters.weekStart;
+  const weeksCount = useWeeksCount();
   const gridRange = useMemo<VisibleRange>(
     () => ({
       from: dayStartIso(gridStart),
-      to: dayStartIso(addDays(gridStart, GRID_WEEKS * DAYS_PER_WEEK)),
+      to: dayStartIso(addDays(gridStart, weeksCount * DAYS_PER_WEEK)),
     }),
-    [gridStart],
+    [gridStart, weeksCount],
   );
   const gridEnvironments = useMemo(() => {
     const all = environments.data ?? [];
@@ -101,7 +96,7 @@ export function CalendarPage() {
 
   return (
     <AppLayout
-      title={isGrid ? windowTitle(gridStart, GRID_WEEKS) : periodTitle || 'Calendrier'}
+      title={isGrid ? windowTitle(gridStart, weeksCount) : periodTitle || 'Calendrier'}
       actions={
         isGrid ? undefined : (
           <CalendarToolbar
@@ -145,6 +140,16 @@ export function CalendarPage() {
               update({ view: next });
             }}
           />
+          {view === 'grid' && (
+            <div className="ml-auto">
+              <WeekNavigator
+                weekStart={gridStart}
+                onChange={(weekStart) => {
+                  update({ weekStart });
+                }}
+              />
+            </div>
+          )}
         </div>
         <div className="px-2 pb-2">
           {view === 'grid' ? (
@@ -152,7 +157,7 @@ export function CalendarPage() {
               environments={gridEnvironments}
               occupations={visible}
               weekStart={gridStart}
-              weeksCount={GRID_WEEKS}
+              weeksCount={weeksCount}
               onOccupationClick={setSelected}
               onEmptyCellClick={stubCreateOccupation}
             />
