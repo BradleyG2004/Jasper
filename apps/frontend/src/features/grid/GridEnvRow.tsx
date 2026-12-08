@@ -1,8 +1,6 @@
 import type { Environment } from '@eenv/shared';
 import type * as React from 'react';
 
-export const MIN_ROW_HEIGHT = 56;
-
 interface GridEnvRowProps {
   environment: Environment;
   /** Mondays of the visible weeks. */

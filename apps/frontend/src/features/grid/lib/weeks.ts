@@ -143,3 +143,67 @@ export function occupationSpan(
   const endMs = Date.parse(occupation.endAt);
   return { start, end: Math.max(start + 1, Math.ceil(endMs / DAY_MS)) };
 }
+
+// ---------------------------------------------------------------------------
+// Placement in the visible window (day precision, like a ruler)
+// ---------------------------------------------------------------------------
+
+/** Vertical rhythm of a row: blocks of 20 px every 24 px, 18 px top padding, 56 px minimum. */
+export const BLOCK_HEIGHT = 20;
+export const BAND_HEIGHT = 24;
+export const ROW_PADDING_TOP = 18;
+export const MIN_ROW_HEIGHT = 56;
+
+/** Row height for bands 0..maxBand: 56 + maxBand × 24. */
+export function rowHeight(maxBand: number): number {
+  return MIN_ROW_HEIGHT + Math.max(0, maxBand) * BAND_HEIGHT;
+}
+
+export function bandTop(band: number): number {
+  return ROW_PADDING_TOP + band * BAND_HEIGHT;
+}
+
+export interface Placement {
+  /** Percentages of the track width. */
+  leftPct: number;
+  widthPct: number;
+  /** The occupation starts before / ends after the visible window. */
+  clippedStart: boolean;
+  clippedEnd: boolean;
+}
+
+/** Visible window: `days` days from day number `start`. */
+export interface GridWindow {
+  start: number;
+  days: number;
+}
+
+export function overlapsWindow(span: DaySpan, window: GridWindow): boolean {
+  return span.start < window.start + window.days && span.end > window.start;
+}
+
+/** Horizontal placement of a span, clipped to the window; null when outside it. */
+export function placeSpan(span: DaySpan, window: GridWindow): Placement | null {
+  if (!overlapsWindow(span, window)) return null;
+  const end = window.start + window.days;
+  const from = Math.max(span.start, window.start);
+  const to = Math.min(span.end, end);
+  return {
+    leftPct: ((from - window.start) / window.days) * 100,
+    widthPct: ((to - from) / window.days) * 100,
+    clippedStart: span.start < window.start,
+    clippedEnd: span.end > end,
+  };
+}
+
+/** Per visible week: true when none of the spans touches it. */
+export function emptyWeeks(spans: readonly DaySpan[], window: GridWindow): boolean[] {
+  const weeks = Math.ceil(window.days / DAYS_PER_WEEK);
+  return Array.from({ length: weeks }, (_, i) => {
+    const week = {
+      start: window.start + i * DAYS_PER_WEEK,
+      end: window.start + (i + 1) * DAYS_PER_WEEK,
+    };
+    return !spans.some((span) => span.start < week.end && span.end > week.start);
+  });
+}

@@ -52,6 +52,7 @@
   --grid-current-fg: var(--mh-navy);
   --grid-halo: rgba(26, 40, 62, 0.06);
   --grid-day-line: rgba(26, 40, 62, 0.05);
+  --block-shade: var(--mh-navy);
 }
 
 /* Dark palette, applied by system preference... */
@@ -87,6 +88,7 @@
     --grid-current-fg: #f6f6f6;
     --grid-halo: rgba(246, 246, 246, 0.07);
     --grid-day-line: rgba(255, 255, 255, 0.045);
+    --block-shade: var(--surface);
   }
 }
 
@@ -122,4 +124,5 @@
   --grid-current-fg: #f6f6f6;
   --grid-halo: rgba(246, 246, 246, 0.07);
   --grid-day-line: rgba(255, 255, 255, 0.045);
+  --block-shade: var(--surface);
 }

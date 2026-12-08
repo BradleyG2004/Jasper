@@ -85,3 +85,68 @@
 .eenv-grid-cell[data-empty='true']:hover {
   background: var(--grid-halo);
 }
+
+/*
+ * Occupation block. Fill = type colour at 85 % over --block-shade: navy in light mode,
+ * the surface in dark mode, so white text keeps WCAG AA (≥ 5.3:1) for every MH type
+ * colour. Hover goes to 92 % (100 % would drop some colours below 4.5:1).
+ */
+.eenv-block {
+  --block-fill: color-mix(in srgb, var(--block) 85%, var(--block-shade));
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  height: 20px;
+  min-width: 4px;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  padding: 0 8px 0 9px;
+  border-radius: 6px;
+  /* Straight 3 px leading bar in the full colour (a border would curve with the radius). */
+  background:
+    linear-gradient(var(--block), var(--block)) left / 3px 100% no-repeat,
+    var(--block-fill);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.eenv-block:hover {
+  --block-fill: color-mix(in srgb, var(--block) 92%, var(--block-shade));
+  z-index: 2;
+  transform: scale(1.02);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.eenv-block:focus-visible {
+  z-index: 2;
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* Clipped by the window: no leading bar / square corners on the cut side. */
+.eenv-block[data-clipped-start] {
+  padding-left: 4px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  background: var(--block-fill);
+}
+
+.eenv-block[data-clipped-end] {
+  padding-right: 4px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.eenv-block-clip {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
