@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { toast } from '@/components/ui/toast';
-import { readErrorMessage } from '@/lib/api';
+import { csrfHeader, readErrorMessage } from '@/lib/api';
 import { readJasperEvents } from './sseClient';
 
 export const MAX_MESSAGE_LENGTH = 500;
@@ -243,7 +243,11 @@ export function JasperProvider({ children }: { children: ReactNode }) {
       try {
         const res = await fetch('/api/jasper/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'text/event-stream',
+            ...csrfHeader(),
+          },
           body: JSON.stringify({
             session_id: tabSessionId(),
             message: text,
