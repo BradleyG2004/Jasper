@@ -9,12 +9,14 @@ import { requireAuth } from './auth/rbac.js';
 import { rolePromotionsRouter } from './auth/role-promotions/routes.js';
 import { authRouter } from './auth/routes.js';
 import { session } from './auth/session.js';
+import { catalogRouter } from './catalog/routes.js';
 import type { EmailNotifier } from './email.js';
 import { errorHandler, notFoundHandler } from './http/errors.js';
 import type { LLMProvider } from './jasper/llm.js';
 import { jasperRouter } from './jasper/route.js';
 import { healthRouter } from './modules/health.routes.js';
 import { readOnlyApiRouter } from './modules/readOnlyApi.routes.js';
+import type { WorkflowHooks } from './notifications.js';
 
 export interface AppDeps {
   pool: Pool;
@@ -22,6 +24,8 @@ export interface AppDeps {
   authProvider: AuthProvider;
   llmProvider: LLMProvider;
   notifier: EmailNotifier;
+  /** Reservation and catalog signals (mails until iteration 7 adds more). */
+  hooks: WorkflowHooks;
   /** Signs the session cookie. */
   sessionSecret: string;
 }
@@ -32,6 +36,7 @@ export function createApp({
   authProvider,
   llmProvider,
   notifier,
+  hooks,
   sessionSecret,
 }: AppDeps): Express {
   const app = express();
@@ -50,6 +55,7 @@ export function createApp({
   api.use(readOnlyApiRouter(pool));
   api.use(jasperRouter({ pool, provider: llmProvider, logger }));
   api.use(rolePromotionsRouter({ pool, notifier }));
+  api.use(catalogRouter({ pool, hooks }));
   app.use('/api', api);
 
   app.use(notFoundHandler);

@@ -1,0 +1,74 @@
+/**
+ * Workflow signals. Iteration 7 plugs the real mailer in through EmailNotifier; the routes
+ * only call these hooks, after their transaction has committed.
+ */
+import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { ReservationRequest, User } from '@eenv/shared';
+import type { EmailNotifier } from './email.js';
+
+export interface WorkflowHooks {
+  onReservationCreated(reservation: ReservationRequest): Promise<void>;
+  onReservationDecided(reservation: ReservationRequest, decider: User): Promise<void>;
+  /** `summary`: one French sentence, e.g. « Version 9.0 ajoutée à PLEIADE-GD ». */
+  onCatalogChanged(change: { actor: User; summary: string }): Promise<void>;
+}
+
+export interface EmailHooksDeps {
+  pool: Pool;
+  notifier: EmailNotifier;
+  /** Front-end origin, for the links in the mails. */
+  appBaseUrl: string;
+}
+
+const day = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** "du 15 déc. 2026 au 18 déc. 2026": `endAt` is exclusive. */
+function period(reservation: ReservationRequest): string {
+  const lastDay = new Date(Date.parse(reservation.endAt) - 86_400_000);
+  return `du ${day.format(new Date(reservation.startAt))} au ${day.format(lastDay)}`;
+}
+
+export function emailHooks({ pool, notifier, appBaseUrl }: EmailHooksDeps): WorkflowHooks {
+  async function mailValideurs(except: string, subject: string, text: string): Promise<void> {
+    const [rows] = await pool.query<(RowDataPacket & { email: string })[]>(
+      "SELECT email FROM eenv_users WHERE role = 'valideur' AND email <> ?",
+      [except],
+    );
+    for (const { email } of rows) await notifier.send({ to: email, subject, text });
+  }
+
+  const link = (reservation: ReservationRequest) => `${appBaseUrl}/reservations/${reservation.id}`;
+
+  return {
+    onReservationCreated: (reservation) =>
+      mailValideurs(
+        reservation.demandeur.email,
+        `Nouvelle demande de réservation : ${reservation.environment.code}`,
+        `${reservation.demandeur.displayName} demande ${reservation.environment.code} ` +
+          `${period(reservation)} pour le projet « ${reservation.projectName} » ` +
+          `(équipe ${reservation.teamName}).\n\nPour la traiter : ${link(reservation)}`,
+      ),
+
+    onReservationDecided: (reservation, decider) => {
+      const approved = reservation.status === 'approved';
+      return notifier.send({
+        to: reservation.demandeur.email,
+        subject: `Ta demande de réservation est ${approved ? 'acceptée' : 'refusée'}`,
+        text:
+          `Bonjour ${reservation.demandeur.displayName},\n\n` +
+          `${decider.displayName} a ${approved ? 'accepté' : 'refusé'} ta demande ` +
+          `${reservation.environment.code} ${period(reservation)} ` +
+          `(projet « ${reservation.projectName} »).` +
+          (reservation.decisionReason ? `\n\nMotif : ${reservation.decisionReason}` : '') +
+          `\n\nDétail : ${link(reservation)}`,
+      });
+    },
+
+    onCatalogChanged: ({ actor, summary }) =>
+      mailValideurs(
+        actor.email,
+        'Catalogue des applications modifié',
+        `${summary} (par ${actor.displayName}).\n\nCatalogue : ${appBaseUrl}/catalog`,
+      ),
+  };
+}
