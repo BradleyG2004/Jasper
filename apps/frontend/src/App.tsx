@@ -15,6 +15,9 @@ import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { ApplicationsAdminPage } from '@/features/catalog/ApplicationsAdminPage';
 import { VersionsAdminPage } from '@/features/catalog/VersionsAdminPage';
 import { JasperProvider } from '@/features/jasper/jasperStore';
+import { MyReservationsPage } from '@/features/reservations/MyReservationsPage';
+import { ReservationDetailPage } from '@/features/reservations/ReservationDetailPage';
+import { ReservationForm } from '@/features/reservations/ReservationForm';
 import { queryClient } from '@/lib/queryClient';
 
 function AppRoutes() {
@@ -41,6 +44,30 @@ function AppRoutes() {
         element={
           <AuthGuard requiredRole="valideur">
             <RolePromotionsInboxPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/reservations/new"
+        element={
+          <AuthGuard>
+            <ReservationForm />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/reservations/mine"
+        element={
+          <AuthGuard>
+            <MyReservationsPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/reservations/:id"
+        element={
+          <AuthGuard>
+            <ReservationDetailPage />
           </AuthGuard>
         }
       />
