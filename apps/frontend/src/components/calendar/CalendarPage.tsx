@@ -1,6 +1,7 @@
 import type { DatesSetArg } from '@fullcalendar/core';
 import type FullCalendar from '@fullcalendar/react';
-import type { Occupation } from '@eenv/shared';
+import type { Occupation, ReservationDraftBody } from '@eenv/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -22,12 +23,16 @@ import { JasperHighlight } from '@/features/jasper/JasperHighlight';
 import { JasperLauncher } from '@/features/jasper/JasperLauncher';
 import { JasperPanel } from '@/features/jasper/JasperPanel';
 import { useJasper } from '@/features/jasper/jasperStore';
+import { useAuth } from '@/features/auth/useAuth';
+import { NewRequestMenu } from '@/features/reservations/NewRequestMenu';
+import { RESERVATIONS_KEY } from '@/features/reservations/reservationKeys';
 import {
   useEnvironments,
   useOccupations,
   useOccupationTypes,
   type VisibleRange,
 } from '@/hooks/useCalendarData';
+import { api } from '@/lib/api';
 import { capitalize } from '@/lib/format';
 import { CalendarToolbar } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
@@ -50,6 +55,20 @@ export function CalendarPage() {
   const [selected, setSelected] = useState<Occupation | null>(null);
 
   const { state: jasper, dismissDraft } = useJasper();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const applyReservation = useMutation({
+    mutationFn: ({ body }: { actionId: string; body: ReservationDraftBody }) =>
+      api.createReservation(body),
+    onSuccess: (_created, { actionId }) => {
+      toast('Demande envoyée : à suivre dans Mes demandes');
+      dismissDraft(actionId);
+      void queryClient.invalidateQueries({ queryKey: RESERVATIONS_KEY });
+    },
+    onError: (error) => {
+      toast(`Demande refusée : ${error.message}`, 'error');
+    },
+  });
   const environments = useEnvironments();
   const types = useOccupationTypes();
   const isGrid = filters.view === 'grid';
@@ -98,13 +117,16 @@ export function CalendarPage() {
     <AppLayout
       title={isGrid ? windowTitle(gridStart, weeksCount) : periodTitle || 'Calendrier'}
       actions={
-        isGrid ? undefined : (
-          <CalendarToolbar
-            onPrev={() => calendar()?.prev()}
-            onNext={() => calendar()?.next()}
-            onToday={() => calendar()?.today()}
-          />
-        )
+        <div className="flex items-center gap-2">
+          {!isGrid && (
+            <CalendarToolbar
+              onPrev={() => calendar()?.prev()}
+              onNext={() => calendar()?.next()}
+              onToday={() => calendar()?.today()}
+            />
+          )}
+          {user?.role === 'valideur' && <NewRequestMenu />}
+        </div>
       }
       banner={
         <FilterBanner
@@ -182,19 +204,32 @@ export function CalendarPage() {
       <JasperHighlight calendarRef={calendarRef} />
       <JasperLauncher />
       <JasperPanel
-        renderDraft={(block) => (
-          <AnimatePresence>
-            {!block.dismissed && (
-              <JasperDraftCard
-                kind={block.draftKind}
-                preview={block.preview}
-                onReject={() => {
-                  dismissDraft(block.actionId);
-                }}
-              />
-            )}
-          </AnimatePresence>
-        )}
+        renderDraft={(block) => {
+          const draft = block.preview.reservation;
+          return (
+            <AnimatePresence>
+              {!block.dismissed && (
+                <JasperDraftCard
+                  kind={block.draftKind}
+                  preview={block.preview}
+                  onApply={
+                    draft &&
+                    (() => {
+                      applyReservation.mutate({ actionId: block.actionId, body: draft });
+                    })
+                  }
+                  applying={
+                    applyReservation.isPending &&
+                    applyReservation.variables.actionId === block.actionId
+                  }
+                  onReject={() => {
+                    dismissDraft(block.actionId);
+                  }}
+                />
+              )}
+            </AnimatePresence>
+          );
+        }}
       />
     </AppLayout>
   );

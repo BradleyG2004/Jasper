@@ -12,7 +12,7 @@ import { writeAudit } from '../../audit.js';
 import { isDuplicateKey, withTransaction } from '../../db/transaction.js';
 import type { EmailNotifier } from '../../email.js';
 import { HttpError } from '../../http/errors.js';
-import { requireRole } from '../rbac.js';
+import { currentUser, requireRole } from '../rbac.js';
 
 interface RequestRow extends RowDataPacket {
   id: string;
@@ -46,11 +46,6 @@ function toDto(row: RequestRow): RolePromotionRequest {
     decidedAt: row.decided_at?.toISOString() ?? null,
     createdAt: row.created_at.toISOString(),
   };
-}
-
-function currentUser(user: User | undefined): User {
-  if (!user) throw new HttpError(401, 'UNAUTHENTICATED', 'Connexion requise.');
-  return user;
 }
 
 async function findRequest(db: Pool | PoolConnection, id: string, lock = false) {

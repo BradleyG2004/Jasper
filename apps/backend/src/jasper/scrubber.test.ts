@@ -38,6 +38,7 @@ function occupation(overrides: Partial<Occupation> = {}): Occupation {
       'ftpm.intra.mh.fr, partage \\\\fs01\\recette, http://10.89.3.240:3000',
     authorUpn: 'jean.dupont@malakoffhumanis.com',
     requesterUpn: 'marie.curie@malakoffhumanis.com',
+    reservationRequestId: null,
     requesterLabel: 'Service formation',
     status: 'active',
     createdAt: '2026-12-01T00:00:00.000Z',

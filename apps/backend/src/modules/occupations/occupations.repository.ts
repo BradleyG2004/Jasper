@@ -1,4 +1,4 @@
-import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
 import type { Occupation, OccupationCategory, OccupationStatus } from '@eenv/shared';
 
 export interface OccupationFilter {
@@ -23,6 +23,7 @@ interface OccupationRow extends RowDataPacket {
   requester_upn: string | null;
   requester_label: string | null;
   status: OccupationStatus;
+  reservation_request_id: string | null;
   created_at: Date;
   updated_at: Date;
   env_id: string;
@@ -62,6 +63,7 @@ function toOccupation(row: OccupationRow): Occupation {
     requesterUpn: row.requester_upn,
     requesterLabel: row.requester_label,
     status: row.status,
+    reservationRequestId: row.reservation_request_id,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -69,7 +71,8 @@ function toOccupation(row: OccupationRow): Occupation {
 
 const BASE_SELECT = `
   SELECT o.id, o.start_at, o.end_at, o.all_day, o.title, o.description, o.author_upn,
-         o.requester_upn, o.requester_label, o.status, o.created_at, o.updated_at,
+         o.requester_upn, o.requester_label, o.status, o.reservation_request_id,
+         o.created_at, o.updated_at,
          e.id AS env_id, e.code AS env_code, e.label AS env_label,
          a.id AS app_id, a.code AS app_code, a.label AS app_label,
          t.id AS type_id, t.code AS type_code, t.label AS type_label,
@@ -80,7 +83,10 @@ const BASE_SELECT = `
     JOIN eenv_occupation_types t ON t.id = o.type_id`;
 
 /** Active occupations overlapping [from, to), optionally restricted to some environments / types. */
-export async function listOccupations(pool: Pool, filter: OccupationFilter): Promise<Occupation[]> {
+export async function listOccupations(
+  pool: Pool | PoolConnection,
+  filter: OccupationFilter,
+): Promise<Occupation[]> {
   const conditions = ["o.status = 'active'"];
   const params: unknown[] = [];
 

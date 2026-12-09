@@ -9,6 +9,7 @@ import type { Pool } from 'mysql2/promise';
 import { ROOT_ENV_FILE, type DbConfig } from '../config.js';
 import { createKnex } from '../db/knex.js';
 import { createPool } from '../db/pool.js';
+import { runDevSeed } from '../db/seeds/devSeed.js';
 import type { Email, EmailNotifier } from '../email.js';
 
 loadDotenv({ path: ROOT_ENV_FILE, quiet: true });
@@ -47,8 +48,21 @@ export async function openTestDb(): Promise<Pool> {
   return createPool(config);
 }
 
+/** Resets reference data, occupations and reservations to the dev seed (accounts are kept). */
+export async function seedTestDb(now?: Date): Promise<void> {
+  const knex = createKnex(testDbConfig());
+  try {
+    await runDevSeed(knex, now);
+  } finally {
+    await knex.destroy();
+  }
+}
+
+/** Deletes accounts and everything that points at them (reservations and their occupations). */
 export async function wipeAuthTables(pool: Pool): Promise<void> {
+  await pool.query('DELETE FROM eenv_occupations WHERE reservation_request_id IS NOT NULL');
   for (const table of [
+    'eenv_reservation_requests',
     'eenv_role_promotion_requests',
     'eenv_auth_tokens',
     'eenv_sessions',

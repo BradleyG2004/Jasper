@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.6.0] — 2026-12-09 — Itération 6 : demandes de réservation et catalogue
+
+### Ajouté
+
+- **Demandes de réservation** ([docs/reservation-workflow.md](docs/reservation-workflow.md)) :
+  - formulaire : projet, équipe, période en jours entiers, date de MEP, applications et
+    versions du catalogue ou en texte libre, note ;
+  - suggestion en direct de l’environnement libre le moins chargé sur les 30 jours suivants,
+    avec avertissement si aucun n’est libre ;
+  - cycle `pending → approved | rejected | cancelled`, audité ; le rejet exige un motif ;
+  - l’approbation crée l’occupation (type intervention) et signale les conflits, qu’on peut
+    passer outre.
+- Pages « Mes demandes », détail d’une demande et « Demandes à traiter » (valideur : onglets
+  par statut, filtres environnement, demandeur et période).
+- **Catalogue** des applications et de leurs versions, administré par les valideurs (ajout,
+  modification, désactivation, versions dépréciées).
+- Menu `+` du calendrier pour les valideurs (l’intervention directe arrive avec
+  l’itération 4).
+- Jasper rédige une demande de réservation ; « Appliquer » l’envoie.
+- Hooks `onReservationCreated`, `onReservationDecided` et `onCatalogChanged`, branchés sur
+  l’`EmailNotifier` console.
+- Seed : versions de démo des applications PLEIADE.
+
+### Modifié
+
+- Migration 003 : tables `eenv_application_versions`, `eenv_reservation_requests` et
+  `eenv_reservation_apps` ; `eenv_applications.is_active` / `updated_at` ;
+  `eenv_occupations.source` / `reservation_request_id` ; nouvelles actions d’audit.
+- La modale d’une occupation indique si elle est issue d’une demande.
+
 ## [0.5.0] — 2026-12-09 — Itération 5 : authentification maison et rôles
 
 ### Ajouté

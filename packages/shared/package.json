@@ -12,6 +12,10 @@
     "./auth": {
       "types": "./src/auth.ts",
       "default": "./src/auth.ts"
+    },
+    "./reservations": {
+      "types": "./src/reservations.ts",
+      "default": "./src/reservations.ts"
     }
   },
   "scripts": {

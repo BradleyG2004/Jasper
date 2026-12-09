@@ -32,3 +32,82 @@ void describe('search_occupations date order', () => {
     assert.equal(outcome.kind, 'error');
   });
 });
+
+void describe('draft_create_reservation_request', () => {
+  const FORM = {
+    id: 'env-form',
+    code: 'FORM',
+    label: 'Formation',
+    description: null,
+    isActive: true,
+    sortOrder: 40,
+  };
+  const ARGS = {
+    project_name: 'Omega',
+    team_name: 'Intégration',
+    start: '2026-12-20',
+    end: '2026-12-22',
+  };
+  /** Only the suggestion queries reach it: FTPM then FORM, nothing occupied. */
+  const SUGGESTION_POOL = {
+    query: (sql: string) =>
+      Promise.resolve([
+        sql.includes('FROM eenv_environments') ? [{ code: 'FTPM' }, { code: 'FORM' }] : [],
+      ]),
+  } as unknown as Pool;
+  const withCatalog: ToolContext = {
+    ...context,
+    catalog: { environments: [FORM], types: [] },
+  };
+
+  void it('drafts the request body that Apply will submit, without touching the database', async () => {
+    const outcome = await executeTool(
+      'draft_create_reservation_request',
+      { ...ARGS, env_code: 'form', note: 'Jeu de données client' },
+      withCatalog,
+    );
+    assert.equal(outcome.kind, 'draft');
+    assert.equal(outcome.draft.kind, 'reservation');
+    assert.deepEqual(outcome.draft.preview.reservation, {
+      projectName: 'Omega',
+      teamName: 'Intégration',
+      envCode: 'FORM',
+      startDate: '2026-12-20',
+      endDate: '2026-12-22',
+      note: 'Jeu de données client',
+    });
+    assert.equal(outcome.draft.preview.after.title, 'Omega — Intégration');
+    assert.equal(outcome.draft.preview.summary, 'Demander FORM pour « Omega »');
+  });
+
+  void it('takes the suggested environment when none is given', async () => {
+    const outcome = await executeTool('draft_create_reservation_request', ARGS, {
+      ...withCatalog,
+      pool: SUGGESTION_POOL,
+    });
+    assert.equal(outcome.kind, 'draft');
+    assert.equal(outcome.draft.preview.reservation?.envCode, 'FTPM');
+    assert.equal(outcome.draft.preview.summary, 'Demander FTPM (suggéré) pour « Omega »');
+  });
+
+  void it('applies the form rules and the known codes', async () => {
+    const short = await executeTool(
+      'draft_create_reservation_request',
+      { ...ARGS, env_code: 'FORM', project_name: 'ab' },
+      withCatalog,
+    );
+    assert.equal(short.result.error, 'Arguments invalides');
+    const reversed = await executeTool(
+      'draft_create_reservation_request',
+      { ...ARGS, env_code: 'FORM', end: '2026-12-01' },
+      withCatalog,
+    );
+    assert.equal(reversed.result.error, 'Arguments invalides');
+    const unknown = await executeTool(
+      'draft_create_reservation_request',
+      { ...ARGS, env_code: 'NOPE' },
+      withCatalog,
+    );
+    assert.deepEqual(unknown.result.unknown_env_codes, ['NOPE']);
+  });
+});

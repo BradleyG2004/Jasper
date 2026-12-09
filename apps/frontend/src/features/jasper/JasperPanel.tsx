@@ -14,6 +14,7 @@ const SUGGESTIONS = [
   'Qu’est-ce qui se passe sur FORM cette semaine ?',
   'Liste les préparations à venir sur PERF',
   'Quels envs sont libres entre lundi et vendredi ?',
+  'Fais une demande de réservation pour FORM du 15 au 20 pour le projet X',
 ];
 
 function Suggestions({ onPick }: { onPick: (text: string) => void }) {

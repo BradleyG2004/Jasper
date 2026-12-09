@@ -1,14 +1,25 @@
 import type {
   ApiErrorBody,
+  Application,
+  ApplicationVersion,
+  CreateReservationResponse,
+  EnvSuggestion,
   Environment,
   Occupation,
   OccupationQuery,
   OccupationType,
+  ReservationRequest,
+  ReservationStatus,
   RolePromotionRequest,
   RolePromotionStatus,
   User,
 } from '@eenv/shared';
 import type { SignupInput } from '@eenv/shared/auth';
+import type {
+  ApplicationInput,
+  CreateReservationInput,
+  VersionInput,
+} from '@eenv/shared/reservations';
 
 export class ApiError extends Error {
   override readonly name = 'ApiError';
@@ -63,10 +74,10 @@ async function getJson<T>(
   return (await res.json()) as T;
 }
 
-/** POST with the CSRF header; resolves to the JSON body, or undefined when empty. */
-async function post<T = undefined>(path: string, body?: unknown): Promise<T> {
+/** Mutation with the CSRF header; resolves to the JSON body, or undefined when empty. */
+async function send<T>(method: 'POST' | 'PATCH', path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
-    method: 'POST',
+    method,
     headers: {
       Accept: 'application/json',
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
@@ -78,6 +89,11 @@ async function post<T = undefined>(path: string, body?: unknown): Promise<T> {
   const text = await res.text();
   return (text === '' ? undefined : JSON.parse(text)) as T;
 }
+
+const post = <T = undefined>(path: string, body?: unknown) => send<T>('POST', path, body);
+const patch = <T>(path: string, body: unknown) => send<T>('PATCH', path, body);
+
+const appPath = (code: string) => `/api/applications/${encodeURIComponent(code)}`;
 
 export const api = {
   environments: () => getJson<Environment[]>('/api/environments'),
@@ -105,4 +121,34 @@ export const api = {
   rejectPromotion: (id: string, reason: string) =>
     post<RolePromotionRequest>(`/api/role-promotions/${id}/reject`, { reason }),
   cancelPromotion: (id: string) => post<RolePromotionRequest>(`/api/role-promotions/${id}/cancel`),
+
+  applications: () => getJson<Application[]>('/api/applications'),
+  createApplication: (input: ApplicationInput) => post<Application>('/api/applications', input),
+  updateApplication: (code: string, input: Omit<ApplicationInput, 'code'>) =>
+    patch<Application>(appPath(code), input),
+  deactivateApplication: (code: string) => post<Application>(`${appPath(code)}/deactivate`),
+  versions: (code: string) => getJson<ApplicationVersion[]>(`${appPath(code)}/versions`),
+  createVersion: (code: string, input: VersionInput) =>
+    post<ApplicationVersion>(`${appPath(code)}/versions`, input),
+  updateVersion: (code: string, id: string, input: VersionInput) =>
+    patch<ApplicationVersion>(`${appPath(code)}/versions/${id}`, input),
+  deprecateVersion: (code: string, id: string) =>
+    post<ApplicationVersion>(`${appPath(code)}/versions/${id}/deprecate`),
+
+  reservations: (query: { status?: ReservationStatus; mine?: boolean } = {}) =>
+    getJson<ReservationRequest[]>('/api/reservation-requests', {
+      status: query.status,
+      mine: query.mine ? 'true' : undefined,
+    }),
+  reservation: (id: string) => getJson<ReservationRequest>(`/api/reservation-requests/${id}`),
+  suggestEnv: (start: string, end: string) =>
+    getJson<EnvSuggestion>('/api/reservation-requests/suggest-env', { start, end }),
+  createReservation: (input: CreateReservationInput) =>
+    post<CreateReservationResponse>('/api/reservation-requests', input),
+  cancelReservation: (id: string) =>
+    post<ReservationRequest>(`/api/reservation-requests/${id}/cancel`),
+  approveReservation: (id: string, input: { reason?: string; force?: boolean }) =>
+    post<ReservationRequest>(`/api/reservation-requests/${id}/approve`, input),
+  rejectReservation: (id: string, reason: string) =>
+    post<ReservationRequest>(`/api/reservation-requests/${id}/reject`, { reason }),
 };

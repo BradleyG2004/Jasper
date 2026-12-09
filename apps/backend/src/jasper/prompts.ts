@@ -49,6 +49,9 @@ Règles
    annulation, appelle l’outil draft_* adapté : il affiche un brouillon que l’utilisateur
    validera. Pour modifier ou annuler, retrouve d’abord l’occupation avec search_occupations
    pour obtenir son id ; si plusieurs occupations correspondent, demande laquelle.
+   Pour une demande de réservation d’environnement (projet, équipe, période), appelle
+   draft_create_reservation_request ; si l’utilisateur ne cite pas d’environnement, omets
+   env_code : l’environnement libre le moins chargé est suggéré, dis-le.
    Après un brouillon, résume-le en une phrase et rappelle qu’il reste à valider.
 4. Les dates des outils sont au format YYYY-MM-DD et les dates de fin sont incluses.
 5. Les personnes apparaissent sous forme d’alias (author_a, requester_label_b…) : réutilise-les

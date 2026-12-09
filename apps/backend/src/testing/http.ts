@@ -6,6 +6,7 @@ import type { Role } from '@eenv/shared';
 import { createApp } from '../app.js';
 import { LocalAuthProvider } from '../auth/local-provider.js';
 import type { LLMProvider } from '../jasper/llm.js';
+import { emailHooks } from '../notifications.js';
 import { MailBox } from './db.js';
 
 export const TEST_PASSWORD = 'Premier-mdp-1';
@@ -35,6 +36,12 @@ export async function startTestApp(pool: Pool): Promise<TestApp> {
     authProvider,
     llmProvider: offlineLlm,
     notifier: mails,
+    hooks: emailHooks({
+      pool,
+      notifier: mails,
+      appBaseUrl: 'http://app.test',
+      logger: pino({ level: 'silent' }),
+    }),
     sessionSecret: 'test-session-secret-0123456789abcdef',
   });
   const server = app.listen(0, '127.0.0.1');
@@ -79,6 +86,10 @@ export class TestClient {
 
   post(path: string, body?: unknown, { csrf = true } = {}): Promise<TestResponse> {
     return this.send('POST', path, body, csrf);
+  }
+
+  patch(path: string, body?: unknown): Promise<TestResponse> {
+    return this.send('PATCH', path, body);
   }
 
   private async send(

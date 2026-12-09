@@ -1,5 +1,6 @@
 import type { Occupation, OccupationCategory } from '@eenv/shared';
 import type * as React from 'react';
+import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import { formatPeriod } from '@/lib/format';
@@ -36,6 +37,17 @@ export function OccupationDetailsModal({ occupation, onClose }: OccupationDetail
     >
       {occupation && (
         <>
+          {occupation.reservationRequestId && (
+            <p className="mb-3 rounded-control bg-approved/10 px-3 py-2.5 text-[13px] text-label">
+              Issue d’une demande de réservation :{' '}
+              <Link
+                to={`/reservations/${occupation.reservationRequestId}`}
+                className="font-medium text-brand underline-offset-2 hover:underline"
+              >
+                voir la demande
+              </Link>
+            </p>
+          )}
           {occupation.description && (
             <p className="mb-3 rounded-control bg-fill px-3 py-2.5 text-[13px] leading-relaxed text-label">
               {occupation.description}

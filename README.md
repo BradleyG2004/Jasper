@@ -46,6 +46,14 @@ Inscription libre avec une adresse `@malakoffhumanis.com`, vérification par ema
 profil ; un valideur l'approuve ou la refuse dans « Promotions ». Détails, sécurité et passage
 futur à Entra ID : [docs/auth.md](docs/auth.md).
 
+## Demandes de réservation
+
+Un utilisateur demande un environnement pour un projet (« Mes demandes » → « Nouvelle
+demande ») ; l’app suggère l’environnement libre le moins chargé. Un valideur approuve ou
+rejette dans « Demandes à traiter », et l’approbation crée l’occupation. Les valideurs gèrent
+aussi le catalogue des applications et de leurs versions. Détails :
+[docs/reservation-workflow.md](docs/reservation-workflow.md).
+
 ## Scripts racine
 
 `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format`

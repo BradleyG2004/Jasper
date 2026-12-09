@@ -10,6 +10,8 @@ const badgeVariants = cva(
         neutral: 'bg-fill text-label-2',
         brand: 'bg-brand-soft text-brand-text',
         humanis: 'bg-humanis/12 text-humanis',
+        pending: 'bg-pending/12 text-pending',
+        approved: 'bg-approved/12 text-approved',
       },
     },
     defaultVariants: { variant: 'neutral' },

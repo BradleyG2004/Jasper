@@ -4,6 +4,7 @@ import { LocalAuthProvider } from './auth/local-provider.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createPool, isDbReachable } from './db/pool.js';
 import { ConsoleEmailNotifier } from './email.js';
+import { emailHooks } from './notifications.js';
 import { GeminiProvider } from './jasper/llm.js';
 import { createLogger } from './logger.js';
 
@@ -48,6 +49,7 @@ async function main(): Promise<void> {
     authProvider,
     llmProvider,
     notifier,
+    hooks: emailHooks({ pool, notifier, appBaseUrl: config.auth.appBaseUrl, logger }),
     sessionSecret: config.auth.sessionSecret,
   });
   const server = app.listen(config.port, () => {

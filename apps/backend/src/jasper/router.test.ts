@@ -121,3 +121,64 @@ void describe('runJasperTurn', () => {
     ]);
   });
 });
+
+void describe('reservation draft through a turn', () => {
+  void it('streams a reservation draft card from a mocked LLM call', async () => {
+    const catalogPool = {
+      query: (sql: string) =>
+        Promise.resolve([
+          sql.includes('FROM eenv_environments')
+            ? [
+                {
+                  id: 'e1',
+                  code: 'FORM',
+                  label: 'Formation',
+                  description: null,
+                  is_active: 1,
+                  sort_order: 1,
+                },
+              ]
+            : [],
+        ]),
+    } as unknown as Pool;
+    const { provider } = fakeProvider((round) =>
+      round === 0
+        ? [
+            {
+              type: 'tool_call',
+              call: {
+                name: 'draft_create_reservation_request',
+                args: {
+                  project_name: 'Omega',
+                  team_name: 'Intégration',
+                  env_code: 'FORM',
+                  start: '2026-12-20',
+                  end: '2026-12-22',
+                },
+              },
+            },
+          ]
+        : text('Brouillon prêt, à valider.'),
+    );
+    const events: JasperEvent[] = [];
+    await runJasperTurn(
+      { ...deps(provider), pool: catalogPool },
+      {
+        session: new JasperSessionStore().get('session-4'),
+        conversationId: 'c1',
+        message: 'Fais une demande de réservation pour FORM du 20 au 22 pour le projet Omega',
+        emit: (event) => void events.push(event),
+      },
+    );
+    const draft = events.find((e) => e.type === 'draft_action');
+    assert.equal(draft?.type, 'draft_action');
+    assert.equal(draft.kind, 'reservation');
+    assert.deepEqual(draft.preview.reservation, {
+      projectName: 'Omega',
+      teamName: 'Intégration',
+      envCode: 'FORM',
+      startDate: '2026-12-20',
+      endDate: '2026-12-22',
+    });
+  });
+});
