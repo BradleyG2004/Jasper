@@ -33,6 +33,11 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
     res.status(400).json(body('VALIDATION_ERROR', 'Invalid request', details));
     return;
   }
+  // express.json() on a body that is not JSON.
+  if (err instanceof Error && 'type' in err && err.type === 'entity.parse.failed') {
+    res.status(400).json(body('INVALID_JSON', 'Corps de requête JSON invalide'));
+    return;
+  }
   req.log.error({ err }, 'unhandled error');
   res.status(500).json(body('INTERNAL_ERROR', 'Unexpected server error'));
 };

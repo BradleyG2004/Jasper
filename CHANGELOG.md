@@ -76,8 +76,9 @@
 - **Pas de mot de passe temporaire ni d'emails dans le code** pour les premiers valideurs :
   adresses dans `BOOTSTRAP_VALIDEURS`, mot de passe choisi via « mot de passe oublié ».
 - **CSRF aussi sur login et inscription**, sans exception pour `/api/auth/*`.
-- **Secrets absents** : l'API refuse de démarrer dès le premier boot et affiche des valeurs
-  prêtes à coller, au lieu de démarrer une fois avec un secret éphémère.
+- **Secrets absents** : l'API refuse de démarrer dès le premier boot et affiche la
+  commande qui génère une valeur (jamais la valeur elle-même, les logs étant conservés), au lieu
+  de démarrer une fois avec un secret éphémère.
 - **Pas de `AuthContext` dédié** : l'utilisateur courant vit dans le cache react-query, déjà
   fourni à la racine.
 - **Route en plus** : `POST /api/auth/change-password`, nécessaire au profil, et

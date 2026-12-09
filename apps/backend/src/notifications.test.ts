@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Pool } from 'mysql2/promise';
 import type { ReservationRequest, User } from '@eenv/shared';
+import { loggedNotifier } from './email.js';
 import { emailHooks } from './notifications.js';
 
 const reservation = {
@@ -36,5 +37,17 @@ void describe('emailHooks', () => {
       'onReservationCreated: notification failed',
       'onCatalogChanged: notification failed',
     ]);
+  });
+});
+
+void describe('loggedNotifier', () => {
+  void it('logs a failed send and resolves', async () => {
+    const logged: string[] = [];
+    const notifier = loggedNotifier(
+      { send: () => Promise.reject(new Error('smtp down')) },
+      { error: (_obj: unknown, msg?: string) => logged.push(msg ?? '') },
+    );
+    await notifier.send({ to: 'a@malakoffhumanis.com', subject: 'Sujet', text: 'Texte' });
+    assert.deepEqual(logged, ['mail not sent']);
   });
 });

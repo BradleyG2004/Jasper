@@ -3,7 +3,7 @@ import { bootstrapValideurs } from './auth/bootstrap.js';
 import { LocalAuthProvider } from './auth/local-provider.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createPool, isDbReachable } from './db/pool.js';
-import { ConsoleEmailNotifier } from './email.js';
+import { ConsoleEmailNotifier, loggedNotifier } from './email.js';
 import { emailHooks } from './notifications.js';
 import { GeminiProvider } from './jasper/llm.js';
 import { createLogger } from './logger.js';
@@ -26,7 +26,7 @@ async function main(): Promise<void> {
     );
   }
 
-  const notifier = new ConsoleEmailNotifier(logger);
+  const notifier = loggedNotifier(new ConsoleEmailNotifier(logger), logger);
   const authProvider = new LocalAuthProvider({
     pool,
     notifier,
