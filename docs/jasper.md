@@ -120,9 +120,6 @@ Les cas qui échouent avant l'ouverture du flux répondent en JSON (`ApiErrorBod
   glissante en mémoire. Le `session_id` est choisi par le navigateur : compter par session se
   contournait en changeant d'id, et la table des compteurs grossissait sans fin. Au-delà,
   l'événement `rate_limit` déclenche le toast « Trop de messages, patiente Ns ».
-- **API en local seulement** : elle écoute sur `127.0.0.1`. L'auth simulée fait confiance aux
-  en-têtes du client, et Jasper consomme le quota Gemini : rien ne doit être joignable depuis
-  le réseau.
 - **Ladder `JASPER_MODELS`**, essayée dans l'ordre :
   - bascule sur HTTP **429** et **503**, comme le prévoit le brief ;
   - bascule aussi sur **404** et sur une erreur réseau. Constat au 07/12/2026 :
@@ -149,9 +146,9 @@ Les cas qui échouent avant l'ouverture du flux répondent en JSON (`ApiErrorBod
   CRUD.
 - Pas de mémoire durable : les conversations vivent en RAM, sont perdues au redémarrage de
   l'API et sont purgées après 2 h d'inactivité.
-- Le rate limit compte par utilisateur, mais l'utilisateur vient de l'auth simulée (en-tête
-  `X-Mock-User`). La limite ne sera vraiment solide qu'avec Entra ID. Les conversations et les
-  logs restent rangés par `session_id`.
+- Le rate limit compte par utilisateur connecté (identifiant du compte, voir
+  [auth.md](auth.md)). Les conversations et les logs restent rangés par `session_id`, et la
+  conversation côté navigateur disparaît à la déconnexion.
 - La mise en évidence ne concerne que les occupations visibles dans la période affichée.
 - Français uniquement, texte brut (liens cliquables), pas de saisie vocale ni d'export.
 

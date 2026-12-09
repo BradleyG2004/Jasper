@@ -1,9 +1,15 @@
+import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import type { Pool } from 'mysql2/promise';
 import { pinoHttp } from 'pino-http';
 import type { Logger } from 'pino';
-import type { AuthProvider } from './auth/AuthProvider.js';
-import { authenticate } from './auth/middleware.js';
+import { csrf } from './auth/csrf.js';
+import type { AuthProvider } from './auth/provider.js';
+import { requireAuth } from './auth/rbac.js';
+import { rolePromotionsRouter } from './auth/role-promotions/routes.js';
+import { authRouter } from './auth/routes.js';
+import { session } from './auth/session.js';
+import type { EmailNotifier } from './email.js';
 import { errorHandler, notFoundHandler } from './http/errors.js';
 import type { LLMProvider } from './jasper/llm.js';
 import { jasperRouter } from './jasper/route.js';
@@ -15,20 +21,35 @@ export interface AppDeps {
   logger: Logger;
   authProvider: AuthProvider;
   llmProvider: LLMProvider;
+  notifier: EmailNotifier;
+  /** Signs the session cookie. */
+  sessionSecret: string;
 }
 
-export function createApp({ pool, logger, authProvider, llmProvider }: AppDeps): Express {
+export function createApp({
+  pool,
+  logger,
+  authProvider,
+  llmProvider,
+  notifier,
+  sessionSecret,
+}: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(pinoHttp({ logger }));
   app.use(express.json());
+  app.use(cookieParser(sessionSecret));
 
   app.use(healthRouter(pool)); // public, no auth
 
   const api = express.Router();
-  api.use(authenticate(authProvider));
+  api.use(csrf);
+  api.use(session(authProvider));
+  api.use(authRouter(authProvider)); // sign-up, login, reset: reachable anonymously
+  api.use(requireAuth); // everything below needs a signed-in user
   api.use(readOnlyApiRouter(pool));
   api.use(jasperRouter({ pool, provider: llmProvider, logger }));
+  api.use(rolePromotionsRouter({ pool, notifier }));
   app.use('/api', api);
 
   app.use(notFoundHandler);

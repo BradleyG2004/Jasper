@@ -1,6 +1,8 @@
 import knexFactory, { type Knex } from 'knex';
 import type { DbConfig } from '../config.js';
+import { UTC_SESSION } from './pool.js';
 import * as init from './migrations/20261127_001_init.js';
+import * as auth from './migrations/20261208_002_auth.js';
 
 interface Migration {
   up(knex: Knex): Promise<void>;
@@ -10,6 +12,7 @@ interface Migration {
 // Explicit, ordered list: no filesystem scan, works the same under tsx and compiled JS.
 const MIGRATIONS: Record<string, Migration> = {
   '20261127_001_init': init,
+  '20261208_002_auth': auth,
 };
 
 const migrationSource: Knex.MigrationSource<string> = {
@@ -35,7 +38,18 @@ export function createKnex(db: DbConfig): Knex {
       charset: 'utf8mb4',
       timezone: 'Z',
     },
-    pool: { min: 0, max: 2 },
+    pool: {
+      min: 0,
+      max: 2,
+      afterCreate: (
+        conn: { query: (sql: string, cb: (err: Error | null) => void) => void },
+        done: (err: Error | null, conn: unknown) => void,
+      ) => {
+        conn.query(UTC_SESSION, (err) => {
+          done(err, conn);
+        });
+      },
+    },
     migrations: { migrationSource, tableName: 'eenv_knex_migrations' },
   });
 }

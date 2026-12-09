@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.5.0] — 2026-12-09 — Itération 5 : authentification maison et rôles
+
+### Ajouté
+
+- **Authentification email + mot de passe** ([docs/auth.md](docs/auth.md)) :
+  - inscription réservée aux adresses `@malakoffhumanis.com`, vérification par lien (24 h) ;
+  - mots de passe hachés en argon2id natif de Node (paramètres OWASP 2024, poivre optionnel),
+    sans paquet natif ;
+  - session de 12 h glissantes dans un cookie `eenv_session` signé, `httpOnly`, `secure`,
+    `SameSite=Lax` ;
+  - CSRF en double-submit sur toutes les mutations, login et inscription compris ;
+  - blocage de 30 min après 5 échecs en 15 min, avec compte à rebours à l'écran ;
+  - mot de passe oublié (lien d'1 h, usage unique) et changement de mot de passe depuis le profil.
+- **Deux rôles**, `demandeur` et `valideur`, et le **workflow de promotion** : demande motivée
+  depuis le profil, boîte « Promotions (N) » des valideurs, approbation ou refus motivé, audit
+  et mail.
+- **Premiers valideurs** via `BOOTSTRAP_VALIDEURS`, sans mot de passe temporaire
+  ([docs/bootstrap.md](docs/bootstrap.md)).
+- `EmailNotifier` avec une implémentation console, en attendant le SMTP de l'itération 7.
+- Pages login, inscription, vérification, mot de passe oublié, reset, profil, promotions et
+  403 ; menu utilisateur dans la barre du haut ; React Router.
+- Fond animé des pages d'auth : courbes néon rouge Malakoff floutées, parcourues par une
+  étincelle (SVG + CSS, coupé si l'utilisateur réduit les animations).
+- `@eenv/shared/auth` : règles zod partagées entre l'API et l'UI.
+- Tests d'intégration sur une vraie base MySQL (`TEST_DB_URL`) et scénario navigateur ;
+  `pnpm --filter backend test:coverage` (100 % des lignes de `src/auth/`).
+
+### Modifié
+
+- Migration 002 : tables `eenv_users`, `eenv_sessions`, `eenv_auth_tokens`,
+  `eenv_role_promotion_requests` ; `eenv_user_roles` supprimée ; nouvelles actions d'audit.
+- Toutes les routes `/api/*` hors `/api/auth/*` exigent une session.
+- Le rate limit de Jasper compte par compte utilisateur ; la conversation se termine avec la
+  session.
+- Les connexions MySQL tournent en UTC : les `created_at` par défaut étaient décalés d'une heure.
+- `db:seed` refuse de tourner avec `NODE_ENV=production`.
+
+### Supprimé
+
+- L'authentification simulée (`X-Mock-User`, `X-Mock-Role`, `MOCK_AUTH_DEFAULT_ROLE`).
+
+### Écarts par rapport au brief
+
+- **Pas de mot de passe temporaire ni d'emails dans le code** pour les premiers valideurs :
+  adresses dans `BOOTSTRAP_VALIDEURS`, mot de passe choisi via « mot de passe oublié ».
+- **CSRF aussi sur login et inscription**, sans exception pour `/api/auth/*`.
+- **Secrets absents** : l'API refuse de démarrer dès le premier boot et affiche des valeurs
+  prêtes à coller, au lieu de démarrer une fois avec un secret éphémère.
+- **Pas de `AuthContext` dédié** : l'utilisateur courant vit dans le cache react-query, déjà
+  fourni à la racine.
+- **Route en plus** : `POST /api/auth/change-password`, nécessaire au profil, et
+  `GET /api/role-promotions/mine` pour afficher sa demande.
+- **Itération 4 absente de `main`** : `requireRole('valideur')` est prêt et testé, mais il n'y a
+  ni route d'écriture ni bouton `+` à protéger pour l'instant (voir TODO).
+
 ## [0.3.0] — 2026-12-08 — Itération 3 : vue Grille environnements × semaines
 
 ### Ajouté

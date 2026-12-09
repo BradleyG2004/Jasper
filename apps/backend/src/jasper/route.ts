@@ -132,7 +132,7 @@ export function jasperRouter({
     emit({ type: 'started', conversation_id: conversationId });
     // Per user, not per session_id: the client picks session ids, so a fresh id per request
     // would bypass the limit, and the counter map stays bounded by the number of users.
-    const wait = rateLimiter.hit(user.upn);
+    const wait = rateLimiter.hit(user.id);
     if (wait > 0) {
       emit({
         type: 'error',
