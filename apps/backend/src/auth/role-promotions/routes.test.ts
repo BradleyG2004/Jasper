@@ -45,6 +45,8 @@ void describe('role promotion workflow', { skip: skipWithoutDb }, () => {
     const request = await requestPromotion();
     assert.equal(request.status, 'pending');
     assert.equal(request.user.email, DEMANDEUR);
+    // created_at comes from a MySQL default: the UTC session keeps it in step with the API.
+    assert.ok(Math.abs(Date.parse(request.createdAt) - Date.now()) < 60_000, request.createdAt);
     const again = await demandeur.post('/api/role-promotions', { reason: REASON });
     assert.equal(errorCode(again.body), 'PROMOTION_PENDING');
     const mine = await demandeur.get('/api/role-promotions/mine');
