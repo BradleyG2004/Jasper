@@ -21,6 +21,8 @@
 - `EmailNotifier` avec une implémentation console, en attendant le SMTP de l'itération 7.
 - Pages login, inscription, vérification, mot de passe oublié, reset, profil, promotions et
   403 ; menu utilisateur dans la barre du haut ; React Router.
+- Fond animé des pages d'auth : courbes néon rouge Malakoff floutées, parcourues par une
+  étincelle (SVG + CSS, coupé si l'utilisateur réduit les animations).
 - `@eenv/shared/auth` : règles zod partagées entre l'API et l'UI.
 - Tests d'intégration sur une vraie base MySQL (`TEST_DB_URL`) et scénario navigateur ;
   `pnpm --filter backend test:coverage` (100 % des lignes de `src/auth/`).
