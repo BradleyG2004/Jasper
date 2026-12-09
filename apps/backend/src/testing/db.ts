@@ -47,8 +47,11 @@ export async function openTestDb(): Promise<Pool> {
   return createPool(config);
 }
 
+/** Deletes accounts and everything that points at them (reservations and their occupations). */
 export async function wipeAuthTables(pool: Pool): Promise<void> {
+  await pool.query('DELETE FROM eenv_occupations WHERE reservation_request_id IS NOT NULL');
   for (const table of [
+    'eenv_reservation_requests',
     'eenv_role_promotion_requests',
     'eenv_auth_tokens',
     'eenv_sessions',

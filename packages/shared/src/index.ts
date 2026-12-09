@@ -1,5 +1,5 @@
 // API DTOs shared by backend and frontend. Types only: runtime validation rules live in
-// `@eenv/shared/auth`. Dates travel as ISO 8601 UTC strings.
+// `@eenv/shared/auth` and `@eenv/shared/reservations`. Dates travel as ISO 8601 UTC strings.
 
 /** `demandeur` is the default at sign-up; `valideur` is the admin role. */
 export type Role = 'demandeur' | 'valideur';
@@ -13,12 +13,14 @@ export interface User {
   lastLoginAt: string | null;
 }
 
+export type UserRef = Pick<User, 'id' | 'email' | 'displayName'>;
+
 export type RolePromotionStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
 /** A demandeur's request to become valideur. */
 export interface RolePromotionRequest {
   id: string;
-  user: Pick<User, 'id' | 'email' | 'displayName'>;
+  user: UserRef;
   reason: string;
   status: RolePromotionStatus;
   decisionReason: string | null;
@@ -50,6 +52,8 @@ export interface Application {
   trigram: string | null;
   label: string;
   description: string | null;
+  /** Inactive applications stay on past records but are no longer offered. */
+  isActive: boolean;
 }
 
 export interface OccupationType {
@@ -85,6 +89,8 @@ export interface Occupation {
   /** Free-text requester (people or team names), as found in the legacy Excel. */
   requesterLabel: string | null;
   status: OccupationStatus;
+  /** Set when the occupation comes from an approved reservation request. */
+  reservationRequestId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -98,6 +104,69 @@ export interface OccupationQuery {
   to?: string;
   env?: string;
   type?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Application catalog and reservation requests
+// ---------------------------------------------------------------------------
+
+export interface ApplicationVersion {
+  id: string;
+  applicationCode: string;
+  versionLabel: string;
+  /** `YYYY-MM-DD`. */
+  releasedAt: string | null;
+  /** Deprecated versions stay on past requests but are no longer offered. */
+  isDeprecated: boolean;
+}
+
+export type ReservationStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface ReservationApp {
+  application: ApplicationRef;
+  version: Pick<ApplicationVersion, 'id' | 'versionLabel'> | null;
+}
+
+/** A demandeur's request to book an environment; approval creates the occupation. */
+export interface ReservationRequest {
+  id: string;
+  demandeur: UserRef;
+  projectName: string;
+  teamName: string;
+  environment: EnvironmentRef;
+  /** Whole days: `endAt` is exclusive, as for all-day occupations. */
+  startAt: string;
+  endAt: string;
+  /** `YYYY-MM-DD`. */
+  mepDate: string | null;
+  appsVersionsFreeText: string | null;
+  apps: ReservationApp[];
+  note: string | null;
+  status: ReservationStatus;
+  decidedBy: UserRef | null;
+  decidedAt: string | null;
+  decisionReason: string | null;
+  /** The occupation created at approval. */
+  occupationId: string | null;
+  createdAt: string;
+}
+
+/** Environments ranked for a period: free ones first, then the least loaded afterwards. */
+export interface EnvSuggestion {
+  suggested: string | null;
+  alternatives: string[];
+  /** False when every environment is busy: `suggested` is then only the least bad. */
+  free: boolean;
+}
+
+export interface CreateReservationResponse {
+  reservation: ReservationRequest;
+  envSuggestion: EnvSuggestion;
+}
+
+/** `details` of a 409 RESERVATION_CONFLICTS error: approval needs `force: true`. */
+export interface ReservationConflictDetails {
+  conflicts: Pick<Occupation, 'id' | 'title' | 'startAt' | 'endAt' | 'allDay' | 'type'>[];
 }
 
 export interface HealthResponse {
@@ -126,7 +195,8 @@ export interface JasperChatRequest {
   conversation_id?: string;
 }
 
-export type JasperDraftKind = 'update' | 'create' | 'cancel';
+/** `reservation`: a reservation request to submit, not an occupation change. */
+export type JasperDraftKind = 'update' | 'create' | 'cancel' | 'reservation';
 
 /** Occupation fields shown in a draft card. Dates are inclusive `YYYY-MM-DD` days. */
 export interface JasperDraftFields {
@@ -147,6 +217,19 @@ export interface JasperDraftPreview {
   summary: string;
   /** Cancellation reason, when relevant. */
   reason?: string;
+  /** `reservation` drafts: the body that Apply posts to /api/reservation-requests. */
+  reservation?: ReservationDraftBody;
+}
+
+export interface ReservationDraftBody {
+  projectName: string;
+  teamName: string;
+  envCode: string;
+  startDate: string;
+  endDate: string;
+  mepDate?: string;
+  appsVersionsFreeText?: string;
+  note?: string;
 }
 
 export type JasperErrorCode = 'llm_unavailable' | 'rate_limit' | 'invalid_query';

@@ -3,6 +3,7 @@ import type { DbConfig } from '../config.js';
 import { UTC_SESSION } from './pool.js';
 import * as init from './migrations/20261127_001_init.js';
 import * as auth from './migrations/20261208_002_auth.js';
+import * as reservations from './migrations/20261210_003_reservations.js';
 
 interface Migration {
   up(knex: Knex): Promise<void>;
@@ -13,6 +14,7 @@ interface Migration {
 const MIGRATIONS: Record<string, Migration> = {
   '20261127_001_init': init,
   '20261208_002_auth': auth,
+  '20261210_003_reservations': reservations,
 };
 
 const migrationSource: Knex.MigrationSource<string> = {

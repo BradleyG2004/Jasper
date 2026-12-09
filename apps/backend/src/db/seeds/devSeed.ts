@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Knex } from 'knex';
 import type { OccupationCategory } from '@eenv/shared';
 
@@ -20,6 +21,23 @@ const APPLICATIONS = [
   { code: 'PLEIADE-GD', trigram: 'PGD', label: 'Pléiade GD' },
   { code: 'PLEIADE-GI', trigram: 'PGI', label: 'Pléiade GI' },
 ];
+
+// Demo catalog versions (CHECKAPP will feed the real ones in a later iteration).
+const VERSIONS: Record<string, { label: string; releasedAt: string; deprecated?: boolean }[]> = {
+  'PLEIADE-ESRC': [
+    { label: '24.4', releasedAt: '2026-03-16', deprecated: true },
+    { label: '25.1', releasedAt: '2026-09-14' },
+  ],
+  'PLEIADE-GD': [
+    { label: '8.2', releasedAt: '2026-05-04' },
+    { label: '8.3', releasedAt: '2026-10-19' },
+    { label: '9.0', releasedAt: '2026-12-07' },
+  ],
+  'PLEIADE-GI': [
+    { label: '3.7', releasedAt: '2026-06-22' },
+    { label: '3.8', releasedAt: '2026-11-23' },
+  ],
+};
 
 // Environments where CHECKENV currently probes the Pléiade applications.
 const PLEIADE_ENVIRONMENTS = [
@@ -236,11 +254,17 @@ function required(map: Map<string, string>, code: string): string {
   return id;
 }
 
-/** Idempotent dev seed: wipes eenv_* reference/occupation data, then re-inserts it. */
+/**
+ * Idempotent dev seed: wipes eenv_* reference, occupation and reservation data, then
+ * re-inserts it. Accounts are kept.
+ */
 export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
   await knex.transaction(async (trx) => {
     for (const table of [
       'eenv_occupations',
+      'eenv_reservation_apps',
+      'eenv_reservation_requests',
+      'eenv_application_versions',
       'eenv_env_applications',
       'eenv_occupation_types',
       'eenv_applications',
@@ -273,6 +297,18 @@ export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
     const envIds = await idsByCode(trx, 'eenv_environments');
     const appIds = await idsByCode(trx, 'eenv_applications');
     const typeIds = await idsByCode(trx, 'eenv_occupation_types');
+
+    await trx('eenv_application_versions').insert(
+      Object.entries(VERSIONS).flatMap(([app, versions]) =>
+        versions.map((v) => ({
+          id: randomUUID(),
+          application_id: required(appIds, app),
+          version_label: v.label,
+          released_at: v.releasedAt,
+          is_deprecated: v.deprecated ?? false,
+        })),
+      ),
+    );
 
     await trx('eenv_env_applications').insert(
       PLEIADE_ENVIRONMENTS.flatMap((env) =>
@@ -308,6 +344,7 @@ export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
 export const SEED_SUMMARY = {
   environments: ENVIRONMENTS.length,
   applications: APPLICATIONS.length,
+  applicationVersions: Object.values(VERSIONS).flat().length,
   occupationTypes: OCCUPATION_TYPES.length,
   occupations: FAKE_OCCUPATIONS.length,
 };

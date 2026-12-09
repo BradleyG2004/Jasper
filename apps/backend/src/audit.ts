@@ -2,10 +2,25 @@ import { randomUUID } from 'node:crypto';
 import type { PoolConnection } from 'mysql2/promise';
 
 export type AuditAction =
-  'create' | 'update' | 'delete' | 'user_signup' | 'role_promoted' | 'role_promotion_rejected';
+  | 'create'
+  | 'update'
+  | 'delete'
+  | 'user_signup'
+  | 'role_promoted'
+  | 'role_promotion_rejected'
+  | 'reservation_created'
+  | 'reservation_approved'
+  | 'reservation_rejected'
+  | 'reservation_cancelled';
 
 export interface AuditEntry {
-  entityType: 'user' | 'role_promotion_request';
+  entityType:
+    | 'user'
+    | 'role_promotion_request'
+    | 'reservation_request'
+    | 'occupation'
+    | 'application'
+    | 'application_version';
   entityId: string;
   action: AuditAction;
   /** Email of the user who acted. */

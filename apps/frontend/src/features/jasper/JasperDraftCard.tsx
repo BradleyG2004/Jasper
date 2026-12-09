@@ -1,6 +1,6 @@
 import type { JasperDraftFields, JasperDraftKind, JasperDraftPreview } from '@eenv/shared';
 import { motion } from 'framer-motion';
-import { CalendarPlus, CalendarX, Pencil, type LucideIcon } from 'lucide-react';
+import { CalendarPlus, CalendarX, ClipboardList, Pencil, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
@@ -9,12 +9,14 @@ const KIND_ICONS: Record<JasperDraftKind, LucideIcon> = {
   update: Pencil,
   create: CalendarPlus,
   cancel: CalendarX,
+  reservation: ClipboardList,
 };
 
 const KIND_LABELS: Record<JasperDraftKind, string> = {
   update: 'Brouillon de modification',
   create: 'Brouillon de création',
   cancel: 'Brouillon d’annulation',
+  reservation: 'Brouillon de demande de réservation',
 };
 
 function longDate(value: string): string {
