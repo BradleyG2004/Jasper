@@ -18,6 +18,7 @@ import { JasperProvider } from '@/features/jasper/jasperStore';
 import { MyReservationsPage } from '@/features/reservations/MyReservationsPage';
 import { ReservationDetailPage } from '@/features/reservations/ReservationDetailPage';
 import { ReservationForm } from '@/features/reservations/ReservationForm';
+import { ReservationsInboxPage } from '@/features/reservations/ReservationsInboxPage';
 import { queryClient } from '@/lib/queryClient';
 
 function AppRoutes() {
@@ -60,6 +61,14 @@ function AppRoutes() {
         element={
           <AuthGuard>
             <MyReservationsPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/reservations/inbox"
+        element={
+          <AuthGuard requiredRole="valideur">
+            <ReservationsInboxPage />
           </AuthGuard>
         }
       />

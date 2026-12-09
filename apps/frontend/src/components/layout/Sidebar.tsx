@@ -1,6 +1,7 @@
 import {
   Boxes,
   CalendarDays,
+  ClipboardCheck,
   ClipboardList,
   Inbox,
   UserRound,
@@ -22,6 +23,12 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Calendrier', icon: CalendarDays, to: '/' },
   { label: 'Mes demandes', icon: ClipboardList, to: '/reservations/mine' },
+  {
+    label: 'Demandes à traiter',
+    icon: ClipboardCheck,
+    to: '/reservations/inbox',
+    valideurOnly: true,
+  },
   { label: 'Promotions', icon: Inbox, to: '/promotions', valideurOnly: true },
   { label: 'Catalogue', icon: Boxes, to: '/catalog', valideurOnly: true },
   { label: 'Profil', icon: UserRound, to: '/profile' },

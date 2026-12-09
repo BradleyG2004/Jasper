@@ -14,6 +14,7 @@ import { toWeekParam } from '@/features/grid/lib/weeks';
 import { api } from '@/lib/api';
 import { formatPeriod } from '@/lib/format';
 import { RESERVATIONS_KEY, reservationKey } from './reservationKeys';
+import { DecisionPanel } from './DecisionPanel';
 import { ReservationStatusBadge } from './ReservationStatusBadge';
 
 const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
@@ -131,6 +132,9 @@ export function ReservationDetailPage() {
                 <Row label="Note">{r.note ?? none}</Row>
               </dl>
             </Card>
+            {user?.role === 'valideur' && r.status === 'pending' && (
+              <DecisionPanel reservation={r} />
+            )}
             <Card>
               <h2 className="mb-2 text-[15px] font-semibold text-label">Historique</h2>
               <ol className="flex flex-col gap-1.5 text-[13px] text-label">

@@ -62,11 +62,22 @@ interface JasperDraftCardProps {
   kind: JasperDraftKind;
   preview: JasperDraftPreview;
   onReject: () => void;
+  /** Wired for reservation drafts; the occupation CRUD drafts wait for iteration 4. */
+  onApply?: (() => void) | undefined;
+  applying?: boolean;
 }
 
 /** Inline before/after preview of a mutation Jasper prepared but never applied. */
-export function JasperDraftCard({ kind, preview, onReject }: JasperDraftCardProps) {
+export function JasperDraftCard({
+  kind,
+  preview,
+  onReject,
+  onApply,
+  applying = false,
+}: JasperDraftCardProps) {
   const Icon = KIND_ICONS[kind];
+  // A request has no status yet: the row would read « Active ».
+  const rows = kind === 'reservation' ? ROWS.filter((row) => row.field !== 'status') : ROWS;
   return (
     <motion.section
       aria-label={KIND_LABELS[kind]}
@@ -91,7 +102,7 @@ export function JasperDraftCard({ kind, preview, onReject }: JasperDraftCardProp
         <span />
         <span className="px-1 text-[11px] font-semibold text-label-3">Avant</span>
         <span className="px-1 text-[11px] font-semibold text-label-3">Après</span>
-        {ROWS.map((row) => {
+        {rows.map((row) => {
           const before = display(preview.before, row);
           const after = display(preview.after, row);
           const changed = before !== after;
@@ -119,8 +130,10 @@ export function JasperDraftCard({ kind, preview, onReject }: JasperDraftCardProp
         </Button>
         <Button
           size="sm"
+          disabled={applying}
           onClick={() => {
-            toast('CRUD non encore implémenté (iter 3)');
+            if (onApply) onApply();
+            else toast('Modification d’occupation : disponible avec l’itération 4');
           }}
         >
           Appliquer
