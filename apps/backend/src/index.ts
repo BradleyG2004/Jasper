@@ -25,9 +25,10 @@ async function main(): Promise<void> {
     );
   }
 
+  const notifier = new ConsoleEmailNotifier(logger);
   const authProvider = new LocalAuthProvider({
     pool,
-    notifier: new ConsoleEmailNotifier(logger),
+    notifier,
     appBaseUrl: config.auth.appBaseUrl,
     pepper: config.auth.pepper,
   });
@@ -46,6 +47,7 @@ async function main(): Promise<void> {
     logger,
     authProvider,
     llmProvider,
+    notifier,
     sessionSecret: config.auth.sessionSecret,
   });
   // Loopback only: the session cookie is `secure`, so remote browsers need HTTPS anyway, and

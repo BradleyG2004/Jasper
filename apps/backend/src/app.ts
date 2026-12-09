@@ -6,8 +6,10 @@ import type { Logger } from 'pino';
 import { csrf } from './auth/csrf.js';
 import type { AuthProvider } from './auth/provider.js';
 import { requireAuth } from './auth/rbac.js';
+import { rolePromotionsRouter } from './auth/role-promotions/routes.js';
 import { authRouter } from './auth/routes.js';
 import { session } from './auth/session.js';
+import type { EmailNotifier } from './email.js';
 import { errorHandler, notFoundHandler } from './http/errors.js';
 import type { LLMProvider } from './jasper/llm.js';
 import { jasperRouter } from './jasper/route.js';
@@ -19,6 +21,7 @@ export interface AppDeps {
   logger: Logger;
   authProvider: AuthProvider;
   llmProvider: LLMProvider;
+  notifier: EmailNotifier;
   /** Signs the session cookie. */
   sessionSecret: string;
 }
@@ -28,6 +31,7 @@ export function createApp({
   logger,
   authProvider,
   llmProvider,
+  notifier,
   sessionSecret,
 }: AppDeps): Express {
   const app = express();
@@ -45,6 +49,7 @@ export function createApp({
   api.use(requireAuth); // everything below needs a signed-in user
   api.use(readOnlyApiRouter(pool));
   api.use(jasperRouter({ pool, provider: llmProvider, logger }));
+  api.use(rolePromotionsRouter({ pool, notifier }));
   app.use('/api', api);
 
   app.use(notFoundHandler);

@@ -34,6 +34,7 @@ export async function startTestApp(pool: Pool): Promise<TestApp> {
     logger: pino({ level: 'silent' }),
     authProvider,
     llmProvider: offlineLlm,
+    notifier: mails,
     sessionSecret: 'test-session-secret-0123456789abcdef',
   });
   const server = app.listen(0, '127.0.0.1');
