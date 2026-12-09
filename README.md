@@ -9,7 +9,7 @@ Monorepo pnpm :
 | ----------------- | -------------------------------------------- |
 | `apps/backend`    | API Express + TypeScript, MySQL via `mysql2` |
 | `apps/frontend`   | React + Vite, calendrier FullCalendar        |
-| `packages/shared` | Types TypeScript partagés (DTOs d'API)       |
+| `packages/shared` | DTOs d'API et règles de validation partagées |
 
 ## Prérequis
 
@@ -21,7 +21,7 @@ Monorepo pnpm :
 ## Démarrage
 
 ```powershell
-Copy-Item .env.example .env        # puis renseigner DB_PASSWORD (et GEMINI_API_KEY pour Jasper)
+Copy-Item .env.example .env        # puis DB_PASSWORD, SESSION_SECRET, BOOTSTRAP_VALIDEURS (et GEMINI_API_KEY pour Jasper)
 pnpm install
 python -m pre_commit install       # une fois par clone : active les hooks (pre-commit + commit-msg)
 pnpm --filter backend db:migrate
@@ -33,6 +33,18 @@ pnpm dev                           # API http://127.0.0.1:3001 · Web http://loc
 > en cours (FORM, PERF) pour les démos Jasper : relancer `pnpm --filter backend db:seed` après
 > un changement de mois ou de semaine pour les revoir.
 > Au premier commit, le hook gitleaks télécharge Go (accès réseau requis).
+
+Ouvrir http://localhost:5173 : l'app demande de se connecter. Créer un compte (lien de
+vérification affiché dans la console de l'API) ou, pour un valideur listé dans
+`BOOTSTRAP_VALIDEURS`, utiliser « Mot de passe oublié » : voir
+[docs/bootstrap.md](docs/bootstrap.md).
+
+## Comptes et rôles
+
+Inscription libre avec une adresse `@malakoffhumanis.com`, vérification par email, deux rôles :
+`demandeur` (consultation) et `valideur` (admin). Un demandeur demande la promotion depuis son
+profil ; un valideur l'approuve ou la refuse dans « Promotions ». Détails, sécurité et passage
+futur à Entra ID : [docs/auth.md](docs/auth.md).
 
 ## Scripts racine
 

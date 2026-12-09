@@ -149,9 +149,9 @@ Les cas qui échouent avant l'ouverture du flux répondent en JSON (`ApiErrorBod
   CRUD.
 - Pas de mémoire durable : les conversations vivent en RAM, sont perdues au redémarrage de
   l'API et sont purgées après 2 h d'inactivité.
-- Le rate limit compte par utilisateur, mais l'utilisateur vient de l'auth simulée (en-tête
-  `X-Mock-User`). La limite ne sera vraiment solide qu'avec Entra ID. Les conversations et les
-  logs restent rangés par `session_id`.
+- Le rate limit compte par utilisateur connecté (identifiant du compte, voir
+  [auth.md](auth.md)). Les conversations et les logs restent rangés par `session_id`, et la
+  conversation côté navigateur disparaît à la déconnexion.
 - La mise en évidence ne concerne que les occupations visibles dans la période affichée.
 - Français uniquement, texte brut (liens cliquables), pas de saisie vocale ni d'export.
 

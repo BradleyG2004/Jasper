@@ -19,10 +19,8 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Passer à FullCalendar 7 (requiert `temporal-polyfill`, API modifiée) — resté en 6.1.x.
 - [ ] Passer à TypeScript 7 dès que `typescript-eslint` le supporte (peer actuel `<6.1`).
 - [ ] Fichier `Inter` variable chargé en local : vérifier le rendu Windows vs Segoe UI.
-- [ ] Lecture de `eenv_user_roles` dans l'`AuthProvider` (défaut `viewer`) — arrive avec OIDC.
 - [ ] Bundle front > 500 kB (FullCalendar) : découper en chunks (`build.rolldownOptions.output.codeSplitting`).
 - [ ] Tests automatisés (Vitest côté API : parsing de requête, mapping des lignes ; e2e Playwright du calendrier).
-- [ ] Afficher l'utilisateur courant et son rôle dans la sidebar (endpoint `/api/me`).
 - [ ] Plusieurs demandeurs dans une même cellule Excel : passer à une table de liaison si besoin.
 - [ ] Famille d'environnement (Recette / Projets / Migrations / Production) : colonne en base au lieu
       d'une déduction par code côté front (`EnvFilter.tsx`).
@@ -40,8 +38,7 @@ Idées repérées pendant l'itération, volontairement non implémentées.
       retirer les `void` des tests. Modifier `eslint.config.mjs` demande ta confirmation.
 - [ ] Jasper :
   - [ ] bouton « Nouvelle conversation » ;
-  - [x] rate limit indexé sur l'utilisateur authentifié plutôt que sur le `session_id` (fait ;
-        solide une fois Entra ID branché) ;
+  - [x] rate limit indexé sur l'utilisateur authentifié plutôt que sur le `session_id` ;
   - [ ] rotation / rétention des logs `data/jasper/*.jsonl`.
 - [ ] Jasper : quand les occupations citées sont hors de la période affichée, proposer d'y
       naviguer (le pulse ne vise que le visible).
@@ -66,3 +63,17 @@ Idées repérées pendant l'itération, volontairement non implémentées.
       `node --test` ne résout pas ; passer par une extension `.ts` ou un loader.
 - [ ] Typecheck du hook pre-commit : échec intermittent de résolution des types `@tanstack`
       sous OneDrive (relancer passe) — un argument de plus pour sortir le projet de OneDrive.
+
+## Itération 5 — idées notées
+
+- [ ] Itération 4 (CRUD occupations) : ajouter `requireRole('valideur')` sur ses routes
+      d'écriture et masquer le bouton `+` aux demandeurs (`user.role` via `useAuth`).
+- [ ] Liste de mots de passe interdits (mots de passe courants, nom de l'entreprise).
+- [ ] Limiter le débit de l'inscription et de « mot de passe oublié » (envoi de mails en rafale).
+- [ ] Sessions multi-appareils : lister et révoquer ses sessions depuis le profil.
+- [ ] Journal persistant des tentatives de connexion (aujourd'hui : compteurs en RAM).
+- [ ] Purge des jetons consommés ou expirés de `eenv_auth_tokens`.
+- [ ] « Dernière connexion » du profil : afficher la connexion précédente (aujourd'hui, celle
+      de la session en cours).
+- [ ] Publier l'app sur le réseau : reverse proxy HTTPS (le cookie de session est `secure`).
+- [ ] Entra ID : `EntraAuthProvider` (redirection OIDC), voir docs/auth.md.
