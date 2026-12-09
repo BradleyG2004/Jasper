@@ -1,13 +1,19 @@
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
-import type { Role } from '@eenv/shared';
+import { signupEmailSchema } from '@eenv/shared/auth';
 
 // The single .env lives at the monorepo root (same depth from src/ and dist/).
 export const ROOT_ENV_FILE = fileURLToPath(new URL('../../../.env', import.meta.url));
 const PLACEHOLDER_PASSWORD = 'change-me';
 
-const roleSchema = z.enum(['demandeur', 'valideur']) satisfies z.ZodType<Role>;
+const SECRET_MIN_LENGTH = 32;
+const secret = z.string().min(SECRET_MIN_LENGTH, `at least ${SECRET_MIN_LENGTH} characters`);
+
+/** Unset and blank both mean "absent". */
+const blankAsUndefined = (raw: string | undefined): string | undefined =>
+  raw === undefined || raw.trim() === '' ? undefined : raw.trim();
 
 // Every variable is required: a missing one crashes the boot instead of silently defaulting.
 const envSchema = z.object({
@@ -22,13 +28,30 @@ const envSchema = z.object({
   DB_CONNECTION_LIMIT: z.coerce.number().int().positive(),
   PORT: z.coerce.number().int().positive(),
   NODE_ENV: z.enum(['development', 'test', 'production']),
-  MOCK_AUTH_DEFAULT_ROLE: roleSchema,
+  // Signs the session cookie. Changing it signs every user out.
+  SESSION_SECRET: secret,
+  // Optional argon2 secret. Set it before the first account: changing or removing it later
+  // invalidates every stored password.
+  ARGON2_PEPPER: z.string().optional().transform(blankAsUndefined).pipe(secret.optional()),
+  // Front-end origin used in mail links (verification, password reset).
+  APP_BASE_URL: z.url().transform((raw) => raw.replace(/\/+$/, '')),
+  // Comma-separated emails made valideur at boot (docs/bootstrap.md). May be empty.
+  BOOTSTRAP_VALIDEURS: z
+    .string()
+    .optional()
+    .transform((raw) =>
+      (raw ?? '')
+        .split(',')
+        .map((email) => email.trim().toLowerCase())
+        .filter((email) => email !== ''),
+    )
+    .pipe(z.array(signupEmailSchema)),
   // Exception to "everything required": without a key the API boots and Jasper answers
   // "unavailable" on the first message instead of blocking the calendar.
   GEMINI_API_KEY: z
     .string()
     .optional()
-    .transform((raw) => (raw === undefined || raw.trim() === '' ? null : raw.trim())),
+    .transform((raw) => blankAsUndefined(raw) ?? null),
   JASPER_MODELS: z
     .string()
     .transform((raw) =>
@@ -55,16 +78,31 @@ export interface JasperConfig {
   models: string[];
 }
 
+export interface AuthConfig {
+  sessionSecret: string;
+  pepper: Buffer | undefined;
+  appBaseUrl: string;
+  bootstrapValideurs: string[];
+}
+
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   port: number;
   db: DbConfig;
-  mockAuthDefaultRole: Role;
+  auth: AuthConfig;
   jasper: JasperConfig;
 }
 
 export class ConfigError extends Error {
   override readonly name = 'ConfigError';
+}
+
+/** Ready-to-paste random values, shown when SESSION_SECRET is missing. */
+function secretHint(env: NodeJS.ProcessEnv): string {
+  const missing = ['SESSION_SECRET', 'ARGON2_PEPPER'].filter((key) => !env[key]?.trim());
+  if (!missing.includes('SESSION_SECRET')) return '';
+  const lines = missing.map((key) => `${key}=${randomBytes(32).toString('base64url')}`);
+  return `\n\nAdd to .env (fresh random values):\n${lines.join('\n')}`;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -73,19 +111,21 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
-    throw new ConfigError(`Invalid environment (${ROOT_ENV_FILE}):\n${issues.join('\n')}`);
+    throw new ConfigError(
+      `Invalid environment (${ROOT_ENV_FILE}):\n${issues.join('\n')}${secretHint(env)}`,
+    );
   }
 
   const e = parsed.data;
-  if (e.NODE_ENV === 'production') {
-    // Mock auth trusts client headers: it must never run in production.
-    throw new ConfigError('Mock authentication is not allowed with NODE_ENV=production.');
-  }
-
   return {
     nodeEnv: e.NODE_ENV,
     port: e.PORT,
-    mockAuthDefaultRole: e.MOCK_AUTH_DEFAULT_ROLE,
+    auth: {
+      sessionSecret: e.SESSION_SECRET,
+      pepper: e.ARGON2_PEPPER === undefined ? undefined : Buffer.from(e.ARGON2_PEPPER, 'utf8'),
+      appBaseUrl: e.APP_BASE_URL,
+      bootstrapValideurs: e.BOOTSTRAP_VALIDEURS,
+    },
     db: {
       host: e.DB_HOST,
       port: e.DB_PORT,

@@ -1,7 +1,9 @@
 import { createApp } from './app.js';
-import { MockAuthProvider } from './auth/MockAuthProvider.js';
+import { bootstrapValideurs } from './auth/bootstrap.js';
+import { LocalAuthProvider } from './auth/local-provider.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createPool, isDbReachable } from './db/pool.js';
+import { ConsoleEmailNotifier } from './email.js';
 import { GeminiProvider } from './jasper/llm.js';
 import { createLogger } from './logger.js';
 
@@ -10,14 +12,25 @@ async function main(): Promise<void> {
   const logger = createLogger(config.nodeEnv);
   const pool = createPool(config.db);
 
-  if (!(await isDbReachable(pool))) {
+  if (await isDbReachable(pool)) {
+    for (const email of await bootstrapValideurs(pool, config.auth.bootstrapValideurs)) {
+      logger.info(
+        `Valideur ${email} créé sans mot de passe : utiliser « Mot de passe oublié » (docs/bootstrap.md)`,
+      );
+    }
+  } else {
     logger.warn(
       { host: config.db.host, port: config.db.port },
       'MySQL unreachable — is mysqld running in its PowerShell window? (see docs/mysql-bootstrap.md)',
     );
   }
 
-  const authProvider = new MockAuthProvider(config.mockAuthDefaultRole);
+  const authProvider = new LocalAuthProvider({
+    pool,
+    notifier: new ConsoleEmailNotifier(logger),
+    appBaseUrl: config.auth.appBaseUrl,
+    pepper: config.auth.pepper,
+  });
   const llmProvider = new GeminiProvider({
     apiKey: config.jasper.geminiApiKey,
     models: config.jasper.models,
@@ -28,9 +41,15 @@ async function main(): Promise<void> {
   if (!llmProvider.isConfigured()) {
     logger.warn('Jasper disabled: GEMINI_API_KEY is not set (the calendar works without it)');
   }
-  const app = createApp({ pool, logger, authProvider, llmProvider });
-  // Loopback only: mock auth trusts client headers and Jasper spends the Gemini quota, so
-  // the API must never be reachable from the network.
+  const app = createApp({
+    pool,
+    logger,
+    authProvider,
+    llmProvider,
+    sessionSecret: config.auth.sessionSecret,
+  });
+  // Loopback only: the session cookie is `secure`, so remote browsers need HTTPS anyway, and
+  // that belongs to a reverse proxy on this host (docs/auth.md).
   const server = app.listen(config.port, '127.0.0.1', () => {
     logger.info(`API listening on http://127.0.0.1:${config.port} (auth: ${authProvider.name})`);
   });

@@ -4,7 +4,11 @@ import { createKnex } from './knex.js';
 import { runDevSeed, SEED_SUMMARY } from './seeds/devSeed.js';
 
 async function main(): Promise<void> {
-  const knex = createKnex(loadConfig().db);
+  const config = loadConfig();
+  // The seed wipes occupations and reference data.
+  if (config.nodeEnv === 'production')
+    throw new Error('db:seed is refused with NODE_ENV=production');
+  const knex = createKnex(config.db);
   try {
     await runDevSeed(knex);
     console.log('Seed done:', SEED_SUMMARY);
