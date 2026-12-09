@@ -5,8 +5,10 @@ import { Toaster } from '@/components/ui/toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthGuard } from '@/features/auth/AuthGuard';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { ProfilePage } from '@/features/auth/ProfilePage';
 import { RequestPasswordResetPage } from '@/features/auth/RequestPasswordResetPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
+import { RolePromotionsInboxPage } from '@/features/auth/RolePromotionsInboxPage';
 import { SignupPage } from '@/features/auth/SignupPage';
 import { useAuth } from '@/features/auth/useAuth';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
@@ -24,6 +26,22 @@ function AppRoutes() {
       <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
       <Route path="/auth/forgot-password" element={<RequestPasswordResetPage />} />
       <Route path="/auth/reset" element={<ResetPasswordPage />} />
+      <Route
+        path="/profile"
+        element={
+          <AuthGuard>
+            <ProfilePage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/promotions"
+        element={
+          <AuthGuard requiredRole="valideur">
+            <RolePromotionsInboxPage />
+          </AuthGuard>
+        }
+      />
       <Route
         path="/"
         element={
