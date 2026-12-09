@@ -3,7 +3,12 @@ import { bootstrapValideurs } from './auth/bootstrap.js';
 import { LocalAuthProvider } from './auth/local-provider.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createPool, isDbReachable } from './db/pool.js';
-import { ConsoleEmailNotifier, loggedNotifier } from './email.js';
+import {
+  ConsoleEmailNotifier,
+  type EmailNotifier,
+  loggedNotifier,
+  SmtpEmailNotifier,
+} from './email.js';
 import { emailHooks } from './notifications.js';
 import { GeminiProvider } from './jasper/llm.js';
 import { createLogger } from './logger.js';
@@ -26,7 +31,24 @@ async function main(): Promise<void> {
     );
   }
 
-  const notifier = loggedNotifier(new ConsoleEmailNotifier(logger), logger);
+  let sender: EmailNotifier = new ConsoleEmailNotifier(logger);
+  const { smtp } = config;
+  if (smtp) {
+    const smtpNotifier = new SmtpEmailNotifier(smtp);
+    sender = smtpNotifier;
+    // A wrong app password shows up at boot, not at the first mail.
+    smtpNotifier.verify().then(
+      () => {
+        logger.info(`Mails envoyés par SMTP (${smtp.host}) depuis ${smtp.user}`);
+      },
+      (err: unknown) => {
+        logger.error({ err }, 'SMTP : connexion ou identifiants refusés, aucun mail ne partira');
+      },
+    );
+  } else {
+    logger.info('Mails affichés dans cette console : SMTP_USER est vide (docs/email.md)');
+  }
+  const notifier = loggedNotifier(sender, logger);
   const authProvider = new LocalAuthProvider({
     pool,
     notifier,

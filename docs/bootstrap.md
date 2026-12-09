@@ -22,8 +22,8 @@ n'est donc écrit dans le dépôt, et les adresses restent dans le `.env` (non v
    ```
 
 3. Sur l'écran de connexion, cliquer « Mot de passe oublié ? » et saisir l'adresse.
-4. Tant que le SMTP n'est pas branché (itération 7), le mail s'affiche dans la console de
-   l'API. Ouvrir le lien `…/auth/reset?token=…` qu'il contient (valable 1 h).
+4. Ouvrir le lien `…/auth/reset?token=…` du mail (valable 1 h). Il arrive dans la boîte mail si
+   le SMTP est configuré ([docs/email.md](email.md)), sinon il s'affiche dans la console de l'API.
 5. Choisir le mot de passe, puis se connecter : le compte est `valideur`.
 
 ## Bon à savoir
