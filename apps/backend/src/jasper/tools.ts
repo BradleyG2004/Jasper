@@ -1,7 +1,8 @@
 /**
  * Tools exposed to the LLM. Two families only:
  * - read: query MySQL for real, return scrubbed, compact rows;
- * - draft: compute a before/after preview and keep it in RAM. Nothing is ever written.
+ * - draft: compute a before/after preview and keep it in RAM. Nothing is ever written: the user
+ *   applies it (a reservation draft is submitted as the user's own request).
  */
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'mysql2/promise';
@@ -13,13 +14,17 @@ import type {
   JasperDraftPreview,
   Occupation,
   OccupationType,
+  ReservationDraftBody,
 } from '@eenv/shared';
+import { createReservationSchema } from '@eenv/shared/reservations';
 import {
   getOccupationById,
   listOccupations,
   type OccupationFilter,
 } from '../modules/occupations/occupations.repository.js';
 import { ENV_CODE, TYPE_CODE } from '../modules/occupations/occupations.query.js';
+import { APPROVED_OCCUPATION_TYPE } from '../reservations/service.js';
+import { dayPeriod, suggestEnvironments } from '../reservations/suggest.js';
 import type { ToolDeclaration } from './llm.js';
 import type { Scrubber } from './scrubber.js';
 
@@ -147,6 +152,27 @@ export const TOOL_DECLARATIONS: ToolDeclaration[] = [
       required: ['occupation_id', 'reason'],
     },
   },
+  {
+    name: 'draft_create_reservation_request',
+    description:
+      'Prépare (sans l’envoyer) une demande de réservation d’environnement, que l’utilisateur ' +
+      'soumettra lui-même. Sans env_code, l’environnement libre le moins chargé est suggéré. ' +
+      'end est le dernier jour inclus.',
+    parameters: {
+      type: 'object',
+      properties: {
+        project_name: { type: 'string', description: 'Nom du projet (3 à 120 caractères)' },
+        team_name: { type: 'string', description: 'Équipe (3 à 120 caractères)' },
+        env_code: { type: 'string', description: 'Optionnel : à omettre pour la suggestion' },
+        start: DATE,
+        end: DATE,
+        mep_date: { ...DATE, description: 'Date de mise en production, si connue' },
+        apps_versions_free_text: { type: 'string', description: 'Applications et versions' },
+        note: { type: 'string' },
+      },
+      required: ['project_name', 'team_name', 'start', 'end'],
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -199,6 +225,17 @@ const createArgs = z.object({
 const cancelArgs = z.object({
   occupation_id: occupationId,
   reason: z.string().trim().min(1).max(500),
+});
+
+const reservationArgs = z.object({
+  project_name: z.string(),
+  team_name: z.string(),
+  env_code: envCode.optional(),
+  start: isoDate,
+  end: isoDate,
+  mep_date: isoDate.optional(),
+  apps_versions_free_text: z.string().optional(),
+  note: z.string().optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -442,12 +479,66 @@ async function draftCancel(raw: unknown, ctx: ToolContext): Promise<ToolOutcome>
   });
 }
 
+async function draftReservation(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  const args = reservationArgs.parse(raw);
+  const unknown = unknownCodes(ctx.catalog, args.env_code === undefined ? [] : [args.env_code]);
+  if (unknown) return unknown;
+  const restore = (text: string | undefined) =>
+    text === undefined ? undefined : ctx.scrubber.restore(text);
+  // The rules of the form and of the API (lengths, date order): a ZodError goes back to the model.
+  const input = createReservationSchema.parse({
+    projectName: restore(args.project_name),
+    teamName: restore(args.team_name),
+    envCode: args.env_code,
+    startDate: args.start,
+    endDate: args.end,
+    mepDate: args.mep_date,
+    appsVersionsFreeText: restore(args.apps_versions_free_text),
+    note: restore(args.note),
+  });
+  const envCodeValue =
+    input.envCode ??
+    (await suggestEnvironments(ctx.pool, dayPeriod(input.startDate, input.endDate))).suggested;
+  if (envCodeValue === null) return failure('Aucun environnement actif à proposer.');
+
+  const reservation: ReservationDraftBody = {
+    projectName: input.projectName,
+    teamName: input.teamName,
+    envCode: envCodeValue,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    ...(input.mepDate !== undefined && { mepDate: input.mepDate }),
+    ...(input.appsVersionsFreeText !== undefined && {
+      appsVersionsFreeText: input.appsVersionsFreeText,
+    }),
+    ...(input.note !== undefined && { note: input.note }),
+  };
+  return draftOutcome(ctx, 'reservation', null, {
+    before: null,
+    after: {
+      envCode: envCodeValue,
+      typeCode: APPROVED_OCCUPATION_TYPE,
+      typeLabel: 'Demande de réservation',
+      startDate: input.startDate,
+      endDate: input.endDate,
+      title: `${input.projectName} — ${input.teamName}`,
+      description: input.note ?? null,
+      status: 'active',
+    },
+    summary:
+      `Demander ${envCodeValue}${input.envCode === undefined ? ' (suggéré)' : ''} ` +
+      `pour « ${input.projectName} »`,
+    reservation,
+  });
+}
+
 const EXECUTORS: Record<string, (raw: unknown, ctx: ToolContext) => Promise<ToolOutcome>> = {
   search_occupations: searchOccupations,
   get_env_status: getEnvStatus,
   draft_update_occupation: draftUpdate,
   draft_create_occupation: draftCreate,
   draft_cancel_occupation: draftCancel,
+  draft_create_reservation_request: draftReservation,
 };
 
 /** Never throws: invalid arguments and database failures go back to the model as errors. */
