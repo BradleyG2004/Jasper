@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Role } from '@eenv/shared';
 
 // The single .env lives at the monorepo root (same depth from src/ and dist/).
-const ROOT_ENV_FILE = fileURLToPath(new URL('../../../.env', import.meta.url));
+export const ROOT_ENV_FILE = fileURLToPath(new URL('../../../.env', import.meta.url));
 const PLACEHOLDER_PASSWORD = 'change-me';
 
 const roleSchema = z.enum(['demandeur', 'valideur']) satisfies z.ZodType<Role>;
