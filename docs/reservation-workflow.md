@@ -57,7 +57,7 @@ réponse API calcule `occupationId` par jointure, donc les deux sens ne peuvent 
 L'occupation créée est de type `intervention`, avec :
 
 - le titre « projet — équipe » ;
-- comme demandeur, l’email du demandeur (libellé : l’équipe) ;
+- comme demandeur, l’email du demandeur (libellé : son nom) ;
 - comme auteur, le valideur ;
 - comme description, la note de la demande.
 

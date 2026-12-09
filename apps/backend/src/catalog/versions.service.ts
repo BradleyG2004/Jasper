@@ -4,9 +4,9 @@ import type { z } from 'zod';
 import type { ApplicationVersion, User } from '@eenv/shared';
 import type { versionInputSchema } from '@eenv/shared/reservations';
 import { writeAudit } from '../audit.js';
-import { isDuplicateKey, withTransaction } from '../db/transaction.js';
+import { withTransaction } from '../db/transaction.js';
 import { HttpError } from '../http/errors.js';
-import { requireApplication } from './applications.service.js';
+import { requireApplication, uniquely } from './applications.service.js';
 
 export type VersionFields = z.output<typeof versionInputSchema>;
 
@@ -59,16 +59,8 @@ async function requireVersion(
   return toVersion(row);
 }
 
-async function uniquely<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work();
-  } catch (err) {
-    if (isDuplicateKey(err)) {
-      throw new HttpError(409, 'VERSION_EXISTS', 'Cette version existe déjà pour l’application.');
-    }
-    throw err;
-  }
-}
+const versionExists = () =>
+  new HttpError(409, 'VERSION_EXISTS', 'Cette version existe déjà pour l’application.');
 
 export async function createVersion(
   pool: Pool,
@@ -77,7 +69,7 @@ export async function createVersion(
   input: VersionFields,
 ): Promise<ApplicationVersion> {
   const id = randomUUID();
-  await uniquely(() =>
+  await uniquely(versionExists, () =>
     withTransaction(pool, async (conn) => {
       const application = await requireApplication(conn, appCode, { lock: true });
       await conn.execute(
@@ -104,7 +96,7 @@ export async function updateVersion(
   id: string,
   input: VersionFields,
 ): Promise<ApplicationVersion> {
-  await uniquely(() =>
+  await uniquely(versionExists, () =>
     withTransaction(pool, async (conn) => {
       const before = await requireVersion(conn, appCode, id, true);
       await conn.execute(

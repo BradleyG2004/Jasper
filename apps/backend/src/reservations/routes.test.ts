@@ -211,7 +211,7 @@ void describe('reservation request workflow', { skip: skipWithoutDb }, () => {
           description: 'Jeu de données client',
           author: VALIDEUR,
           requester: ALICE,
-          requesterLabel: 'Intégration',
+          requesterLabel: 'alice.martin',
           allDay: true,
           reservationRequestId: reservation.id,
         },

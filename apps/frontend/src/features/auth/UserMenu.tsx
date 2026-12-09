@@ -4,13 +4,11 @@ import { DropdownMenu } from 'radix-ui';
 import { Link, useNavigate } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { menuItemClass } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import { api } from '@/lib/api';
 import { PENDING_PROMOTIONS_KEY } from './promotionKeys';
 import { signOut, useAuth } from './useAuth';
-
-const itemClass =
-  'flex h-8 cursor-default items-center gap-2 rounded-[6px] px-2 text-[13px] text-label outline-none select-none data-highlighted:bg-fill';
 
 /** "Promotions (N)" for valideurs, shown only while requests wait. */
 function PendingPromotionsLink() {
@@ -66,11 +64,11 @@ export function UserMenu() {
             <DropdownMenu.Label className="truncate px-2 py-1.5 text-xs text-label-2">
               {user.email}
             </DropdownMenu.Label>
-            <DropdownMenu.Item className={itemClass} onSelect={() => void navigate('/profile')}>
+            <DropdownMenu.Item className={menuItemClass} onSelect={() => void navigate('/profile')}>
               <UserRound className="size-4" aria-hidden /> Profil
             </DropdownMenu.Item>
             <DropdownMenu.Separator className="my-1 h-px bg-separator" />
-            <DropdownMenu.Item className={itemClass} onSelect={() => void logout()}>
+            <DropdownMenu.Item className={menuItemClass} onSelect={() => void logout()}>
               <LogOut className="size-4" aria-hidden /> Déconnexion
             </DropdownMenu.Item>
           </DropdownMenu.Content>

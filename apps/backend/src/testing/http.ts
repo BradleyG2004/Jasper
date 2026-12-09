@@ -36,7 +36,12 @@ export async function startTestApp(pool: Pool): Promise<TestApp> {
     authProvider,
     llmProvider: offlineLlm,
     notifier: mails,
-    hooks: emailHooks({ pool, notifier: mails, appBaseUrl: 'http://app.test' }),
+    hooks: emailHooks({
+      pool,
+      notifier: mails,
+      appBaseUrl: 'http://app.test',
+      logger: pino({ level: 'silent' }),
+    }),
     sessionSecret: 'test-session-secret-0123456789abcdef',
   });
   const server = app.listen(0, '127.0.0.1');

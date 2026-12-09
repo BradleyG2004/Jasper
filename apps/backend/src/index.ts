@@ -49,7 +49,7 @@ async function main(): Promise<void> {
     authProvider,
     llmProvider,
     notifier,
-    hooks: emailHooks({ pool, notifier, appBaseUrl: config.auth.appBaseUrl }),
+    hooks: emailHooks({ pool, notifier, appBaseUrl: config.auth.appBaseUrl, logger }),
     sessionSecret: config.auth.sessionSecret,
   });
   const server = app.listen(config.port, () => {

@@ -21,17 +21,18 @@ export async function requireApplication(
   return application;
 }
 
-/** Runs `work`, turning a unique-key clash (code or trigram) into a 409. */
-async function uniquely<T>(work: () => Promise<T>): Promise<T> {
+/** Runs `work`, turning a unique-key clash into the 409 `conflict` builds. */
+export async function uniquely<T>(conflict: () => HttpError, work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (err) {
-    if (isDuplicateKey(err)) {
-      throw new HttpError(409, 'APPLICATION_EXISTS', 'Ce code ou ce trigramme est déjà utilisé.');
-    }
+    if (isDuplicateKey(err)) throw conflict();
     throw err;
   }
 }
+
+const applicationExists = () =>
+  new HttpError(409, 'APPLICATION_EXISTS', 'Ce code ou ce trigramme est déjà utilisé.');
 
 export async function createApplication(
   pool: Pool,
@@ -39,7 +40,7 @@ export async function createApplication(
   input: NewApplication,
 ): Promise<Application> {
   const id = randomUUID();
-  await uniquely(() =>
+  await uniquely(applicationExists, () =>
     withTransaction(pool, async (conn) => {
       await conn.execute(
         'INSERT INTO eenv_applications (id, code, trigram, label, description) VALUES (?, ?, ?, ?, ?)',
@@ -63,7 +64,7 @@ export async function updateApplication(
   code: string,
   input: ApplicationUpdate,
 ): Promise<Application> {
-  await uniquely(() =>
+  await uniquely(applicationExists, () =>
     withTransaction(pool, async (conn) => {
       const before = await requireApplication(conn, code, { lock: true });
       await conn.execute(

@@ -2,15 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { ClipboardList, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { api } from '@/lib/api';
-import { formatPeriod } from '@/lib/format';
 import { reservationListKey } from './reservationKeys';
-import { ReservationStatusBadge } from './ReservationStatusBadge';
-
-const createdFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
+import { ReservationRow } from './ReservationRow';
 
 /** The signed-in user's requests, newest first. */
 export function MyReservationsPage() {
@@ -44,24 +40,7 @@ export function MyReservationsPage() {
         )}
         <ul className="divide-y divide-separator">
           {reservations.data?.map((r) => (
-            <li key={r.id}>
-              <Link
-                to={`/reservations/${r.id}`}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-[13px] outline-none hover:bg-fill focus-visible:bg-fill"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-label">
-                    {r.projectName} — {r.teamName}
-                  </span>
-                  <span className="text-label-2">
-                    {formatPeriod({ ...r, allDay: true })} · demandée le{' '}
-                    {createdFormat.format(new Date(r.createdAt))}
-                  </span>
-                </span>
-                <Badge variant="brand">{r.environment.code}</Badge>
-                <ReservationStatusBadge status={r.status} />
-              </Link>
-            </li>
+            <ReservationRow key={r.id} reservation={r} />
           ))}
         </ul>
       </Card>

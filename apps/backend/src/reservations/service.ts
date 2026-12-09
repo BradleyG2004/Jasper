@@ -255,6 +255,7 @@ export async function createReservation(
 interface LockedRow extends RowDataPacket {
   demandeur_id: string;
   demandeur_email: string;
+  demandeur_name: string;
   environment_id: string;
   env_code: string;
   start_at: Date;
@@ -271,7 +272,8 @@ interface LockedRow extends RowDataPacket {
  */
 async function lockPending(conn: PoolConnection, id: string): Promise<LockedRow> {
   const [rows] = await conn.query<LockedRow[]>(
-    `SELECT r.demandeur_id, d.email AS demandeur_email, r.environment_id, e.code AS env_code,
+    `SELECT r.demandeur_id, d.email AS demandeur_email, d.display_name AS demandeur_name,
+            r.environment_id, e.code AS env_code,
             r.start_at, r.end_at, r.project_name, r.team_name, r.note, r.status
        FROM eenv_reservation_requests r
        JOIN eenv_environments e ON e.id = r.environment_id
@@ -361,7 +363,7 @@ export async function approveReservation(
         row.note,
         decider.email,
         row.demandeur_email,
-        row.team_name,
+        row.demandeur_name,
         id,
       ],
     );

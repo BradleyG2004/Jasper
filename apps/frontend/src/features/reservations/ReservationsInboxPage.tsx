@@ -1,48 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
 import { Inbox } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
-import type { ReservationRequest } from '@eenv/shared';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/field';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useEnvironments } from '@/hooks/useCalendarData';
 import { api } from '@/lib/api';
-import { formatPeriod } from '@/lib/format';
 import { reservationListKey } from './reservationKeys';
-import { ReservationStatusBadge } from './ReservationStatusBadge';
+import { matchesFilters, type ReservationFilters } from './reservationFilters';
+import { ReservationRow } from './ReservationRow';
 
 type Tab = 'pending' | 'approved' | 'rejected' | 'all';
 
 const controlClass =
   'h-8 rounded-control bg-fill px-2.5 text-[13px] text-label ring-1 ring-separator ring-inset outline-none focus:ring-4 focus:ring-ring';
 
-const createdFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
-
-interface Filters {
-  env: string;
-  demandeur: string;
-  /** `YYYY-MM-DD`; requests overlapping [from, to] are kept. */
-  from: string;
-  to: string;
-}
-
-function matches(r: ReservationRequest, f: Filters): boolean {
-  const who = `${r.demandeur.displayName} ${r.demandeur.email}`.toLocaleLowerCase('fr-FR');
-  return (
-    (f.env === '' || r.environment.code === f.env) &&
-    (f.demandeur.trim() === '' || who.includes(f.demandeur.trim().toLocaleLowerCase('fr-FR'))) &&
-    (f.from === '' || r.endAt > `${f.from}T00:00:00.000Z`) &&
-    (f.to === '' || r.startAt <= `${f.to}T00:00:00.000Z`)
-  );
-}
-
 /** Valideur inbox: tabs by status, filters applied in the browser (a few dozen requests). */
 export function ReservationsInboxPage() {
   const [tab, setTab] = useState<Tab>('pending');
-  const [filters, setFilters] = useState<Filters>({ env: '', demandeur: '', from: '', to: '' });
+  const [filters, setFilters] = useState<ReservationFilters>({
+    env: '',
+    demandeur: '',
+    from: '',
+    to: '',
+  });
   const environments = useEnvironments();
   const query = {} as const;
   const all = useQuery({
@@ -50,10 +32,10 @@ export function ReservationsInboxPage() {
     queryFn: () => api.reservations(query),
   });
 
-  const filtered = (all.data ?? []).filter((r) => matches(r, filters));
+  const filtered = (all.data ?? []).filter((r) => matchesFilters(r, filters));
   const pendingCount = filtered.filter((r) => r.status === 'pending').length;
   const shown = tab === 'all' ? filtered : filtered.filter((r) => r.status === tab);
-  const set = (key: keyof Filters) => (event: { target: { value: string } }) => {
+  const set = (key: keyof ReservationFilters) => (event: { target: { value: string } }) => {
     setFilters({ ...filters, [key]: event.target.value });
   };
 
@@ -66,7 +48,10 @@ export function ReservationsInboxPage() {
           value={tab}
           onValueChange={setTab}
           options={[
-            { value: 'pending', label: `En attente (${String(pendingCount)})` },
+            {
+              value: 'pending',
+              label: all.data ? `En attente (${String(pendingCount)})` : 'En attente',
+            },
             { value: 'approved', label: 'Approuvées' },
             { value: 'rejected', label: 'Rejetées' },
             { value: 'all', label: 'Toutes' },
@@ -116,24 +101,7 @@ export function ReservationsInboxPage() {
           )}
           <ul className="divide-y divide-separator">
             {shown.map((r) => (
-              <li key={r.id}>
-                <Link
-                  to={`/reservations/${r.id}`}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-[13px] outline-none hover:bg-fill focus-visible:bg-fill"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-label">
-                      {r.projectName} — {r.teamName}
-                    </span>
-                    <span className="text-label-2">
-                      {r.demandeur.displayName} · {formatPeriod({ ...r, allDay: true })} · le{' '}
-                      {createdFormat.format(new Date(r.createdAt))}
-                    </span>
-                  </span>
-                  <Badge variant="brand">{r.environment.code}</Badge>
-                  <ReservationStatusBadge status={r.status} />
-                </Link>
-              </li>
+              <ReservationRow key={r.id} reservation={r} showDemandeur />
             ))}
           </ul>
         </Card>
