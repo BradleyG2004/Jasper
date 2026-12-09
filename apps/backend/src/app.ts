@@ -17,6 +17,7 @@ import { jasperRouter } from './jasper/route.js';
 import { healthRouter } from './modules/health.routes.js';
 import { readOnlyApiRouter } from './modules/readOnlyApi.routes.js';
 import type { WorkflowHooks } from './notifications.js';
+import { reservationsRouter } from './reservations/routes.js';
 
 export interface AppDeps {
   pool: Pool;
@@ -56,6 +57,7 @@ export function createApp({
   api.use(jasperRouter({ pool, provider: llmProvider, logger }));
   api.use(rolePromotionsRouter({ pool, notifier }));
   api.use(catalogRouter({ pool, hooks }));
+  api.use(reservationsRouter({ pool }));
   app.use('/api', api);
 
   app.use(notFoundHandler);
