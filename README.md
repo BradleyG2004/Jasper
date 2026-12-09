@@ -11,12 +11,16 @@ Monorepo pnpm :
 | `apps/frontend`   | React + Vite, calendrier FullCalendar        |
 | `packages/shared` | DTOs d'API et règles de validation partagées |
 
+> **Prototype** : installation locale pour le développement et les démos, pas pour la
+> production.
+
 ## Prérequis
 
 - Node.js ≥ 24, pnpm (`corepack enable`)
+- MySQL ≥ 8, installé en local avec la base `etat_env_mh` et l’utilisateur `eenv_app`
+  ([docs/mysql-bootstrap.md](docs/mysql-bootstrap.md), section 1).
 - **MySQL doit tourner dans une autre fenêtre PowerShell** pendant tout le dev
-  (`.\mysqld --console` depuis le dossier `bin` de MySQL) — voir
-  [docs/mysql-bootstrap.md](docs/mysql-bootstrap.md).
+  (`.\mysqld --console` depuis le dossier `bin` de MySQL).
 
 ## Démarrage
 
@@ -39,10 +43,24 @@ vérification affiché dans la console de l'API) ou, pour un valideur listé dan
 `BOOTSTRAP_VALIDEURS`, utiliser « Mot de passe oublié » : voir
 [docs/bootstrap.md](docs/bootstrap.md).
 
+### Partir d’un export de la base d’un collègue
+
+Au lieu de `db:migrate` + `db:seed` : importer le fichier `etat_env_mh.sql` reçu, puis
+`pnpm dev`, **sans** lancer `db:seed` (il écraserait les données importées). L’export ne
+contient aucun compte : chacun crée le sien. Pas à pas, export compris :
+[docs/mysql-bootstrap.md](docs/mysql-bootstrap.md), sections 3 à 5.
+
+## Base de données
+
+MySQL en local, schéma géré par les migrations knex (`apps/backend/src/db/migrations/`). Pour
+consulter les tables pendant que l’app tourne : DBeaver, en connexion lecture seule
+([docs/mysql-bootstrap.md](docs/mysql-bootstrap.md), section 6).
+
 ## Comptes et rôles
 
 Inscription libre avec une adresse `@malakoffhumanis.com`, vérification par email, deux rôles :
-`demandeur` (consultation) et `valideur` (admin). Un demandeur demande la promotion depuis son
+`demandeur` (consultation et demandes de réservation) et `valideur` (décisions, catalogue,
+administration). Un demandeur demande la promotion depuis son
 profil ; un valideur l'approuve ou la refuse dans « Promotions ». Détails, sécurité et passage
 futur à Entra ID : [docs/auth.md](docs/auth.md).
 
@@ -79,9 +97,10 @@ ils passent dans un bottom sheet, derrière un bouton « Filtres (n) ».
 
 ## Jasper (experimental)
 
-Assistant en langage naturel, en français. Il **lit** le planning et **prépare des brouillons**
-de modification, mais n'écrit jamais en base : le bouton « Appliquer » sera branché au CRUD en
-itération 3.
+Assistant en langage naturel, en français. Il **lit** le planning et **prépare des brouillons**,
+sans jamais écrire en base lui-même. Sur un brouillon de demande de réservation, « Appliquer »
+envoie la demande, qui suit le circuit normal de validation. Les brouillons de modification
+d'occupation attendent le CRUD de l'itération 4.
 
 ![Panel Jasper ouvert](docs/images/jasper-panel.png)
 
