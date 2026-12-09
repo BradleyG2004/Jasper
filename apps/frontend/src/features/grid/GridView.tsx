@@ -57,7 +57,9 @@ function groupByEnv(occupations: readonly Occupation[]): Map<string, Occupation[
   const byEnv = new Map<string, Occupation[]>();
   for (const occupation of occupations) {
     const code = occupation.environment.code;
-    byEnv.set(code, [...(byEnv.get(code) ?? []), occupation]);
+    const list = byEnv.get(code);
+    if (list) list.push(occupation);
+    else byEnv.set(code, [occupation]);
   }
   return byEnv;
 }

@@ -1,6 +1,6 @@
 /**
  * POST /api/jasper/chat — streams a Jasper answer as server-sent events.
- * Guards: body validation, 10 messages / session / minute, JSONL debug log per session.
+ * Guards: body validation, 10 messages / user / minute, JSONL debug log per session.
  */
 import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
@@ -9,7 +9,8 @@ import { Router, type Response } from 'express';
 import type { Pool } from 'mysql2/promise';
 import type { Logger } from 'pino';
 import { z } from 'zod';
-import type { ApiErrorBody, JasperEvent } from '@eenv/shared';
+import type { JasperEvent } from '@eenv/shared';
+import { HttpError } from '../http/errors.js';
 import { LLMError, type LLMProvider } from './llm.js';
 import { JasperSessionStore, runJasperTurn, type JasperLogEntry } from './router.js';
 
@@ -90,10 +91,6 @@ function errorEvent(err: unknown): Extract<JasperEvent, { type: 'error' }> {
   };
 }
 
-function apiError(code: string, message: string, details?: unknown): ApiErrorBody {
-  return { error: { code, message, ...(details !== undefined && { details }) } };
-}
-
 export interface JasperRouteDeps {
   pool: Pool;
   provider: LLMProvider;
@@ -114,25 +111,28 @@ export function jasperRouter({
   router.post('/jasper/chat', async (req, res) => {
     const parsed = chatBody.safeParse(req.body);
     if (!parsed.success) {
-      res
-        .status(400)
-        .json(apiError('invalid_query', 'Message invalide', z.treeifyError(parsed.error)));
-      return;
+      throw new HttpError(400, 'invalid_query', 'Message invalide', z.treeifyError(parsed.error));
     }
+    // Mounted behind authenticate(): the user is always set here.
+    const user = req.user;
+    if (!user) throw new HttpError(401, 'UNAUTHENTICATED', 'Authentication required');
     const { session_id: session, message } = parsed.data;
     const conversationId = parsed.data.conversation_id ?? randomUUID();
 
     // Non-streamed fallback: nothing can be answered, say so before opening the stream.
     if (!provider.isConfigured()) {
-      res
-        .status(502)
-        .json(apiError('llm_unavailable', 'Jasper indisponible : GEMINI_API_KEY non configurée'));
-      return;
+      throw new HttpError(
+        502,
+        'llm_unavailable',
+        'Jasper indisponible : GEMINI_API_KEY non configurée',
+      );
     }
 
     const emit = openStream(res);
     emit({ type: 'started', conversation_id: conversationId });
-    const wait = rateLimiter.hit(session);
+    // Per user, not per session_id: the client picks session ids, so a fresh id per request
+    // would bypass the limit, and the counter map stays bounded by the number of users.
+    const wait = rateLimiter.hit(user.upn);
     if (wait > 0) {
       emit({
         type: 'error',
@@ -152,7 +152,7 @@ export function jasperRouter({
     const started = Date.now();
     try {
       await runJasperTurn(
-        { provider, pool, log },
+        { provider, pool, log, logger: req.log },
         {
           session: sessions.get(session),
           conversationId,

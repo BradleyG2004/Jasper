@@ -19,6 +19,7 @@ import {
   listOccupations,
   type OccupationFilter,
 } from '../modules/occupations/occupations.repository.js';
+import { ENV_CODE, TYPE_CODE } from '../modules/occupations/occupations.query.js';
 import type { ToolDeclaration } from './llm.js';
 import type { Scrubber } from './scrubber.js';
 
@@ -153,16 +154,8 @@ export const TOOL_DECLARATIONS: ToolDeclaration[] = [
 // ---------------------------------------------------------------------------
 
 const isoDate = z.iso.date();
-const envCode = z
-  .string()
-  .trim()
-  .toUpperCase()
-  .regex(/^[A-Z0-9_-]{1,32}$/);
-const typeCode = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9_]{1,64}$/);
+const envCode = z.string().trim().toUpperCase().regex(ENV_CODE);
+const typeCode = z.string().trim().toLowerCase().regex(TYPE_CODE);
 const occupationId = z
   .string()
   .trim()
@@ -328,6 +321,11 @@ async function searchOccupations(raw: unknown, ctx: ToolContext): Promise<ToolOu
   const args = searchArgs.parse(raw);
   const unknown = unknownCodes(ctx.catalog, args.env_codes, args.type_codes);
   if (unknown) return unknown;
+  // Without start_date the search starts today: an end in the past would query an empty
+  // "tomorrow → yesterday" range and wrongly report the environment as free.
+  if (args.end_date !== undefined && args.end_date < (args.start_date ?? ctx.today)) {
+    return failure('La fin précède le début (sans start_date, la recherche part d’aujourd’hui).');
+  }
   const limit = args.limit ?? MAX_OCCUPATIONS_PER_CALL;
   const filter: OccupationFilter = {
     from: dayStart(args.start_date ?? ctx.today),
