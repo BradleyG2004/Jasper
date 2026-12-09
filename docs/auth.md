@@ -38,8 +38,9 @@ Fichiers sous `apps/backend/src/auth/` :
 | `role-promotions/routes.ts` | `/api/role-promotions/*`                                               |
 | `bootstrap.ts`              | crée les valideurs de `BOOTSTRAP_VALIDEURS` au démarrage               |
 
-Les mails passent par `EmailNotifier` (`src/email.ts`). Jusqu'à l'itération 7, l'implémentation
-`ConsoleEmailNotifier` les écrit dans la console de l'API au lieu de les envoyer.
+Les mails passent par `EmailNotifier` (`src/email.ts`) : envoi réel par SMTP
+(`SmtpEmailNotifier`) quand `SMTP_USER` est renseigné, sinon affichage dans la console de l'API
+(`ConsoleEmailNotifier`). Voir [docs/email.md](email.md).
 
 Les règles de validation (email `@malakoffhumanis.com`, robustesse du mot de passe, raison de
 10 à 500 caractères) vivent dans `@eenv/shared/auth` : l'API valide avec les mêmes schémas zod
@@ -111,8 +112,9 @@ en base.
 - **Blocage par email** : quelqu'un qui connaît une adresse peut la bloquer 30 min. C'est
   accepté pour une V1 interne.
 - **Compteurs en mémoire** : un redémarrage de l'API remet les compteurs de blocage à zéro.
-- **Mails en console** : en attendant le SMTP, les liens (et donc les jetons) apparaissent dans
-  les logs de l'API. C'est voulu pour le développement.
+- **Mails en console** : sans `SMTP_USER`, les liens (et donc les jetons) apparaissent dans les
+  logs de l'API, et quiconque les lit peut réinitialiser un compte. Acceptable en local seulement :
+  dès que l'app est partagée, configurer le SMTP ([docs/email.md](email.md)).
 - **HTTPS** : le cookie est `secure`. Les navigateurs l'acceptent sur `localhost` /
   `127.0.0.1`, mais un accès par le réseau exige HTTPS (reverse proxy devant l'API).
 - **Fuseau** : les connexions MySQL tournent en UTC (`SET time_zone = '+00:00'`), pour que les

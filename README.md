@@ -11,17 +11,21 @@ Monorepo pnpm :
 | `apps/frontend`   | React + Vite, calendrier FullCalendar        |
 | `packages/shared` | DTOs d'API et règles de validation partagées |
 
+> **Prototype** : installation locale pour le développement et les démos, pas pour la
+> production.
+
 ## Prérequis
 
 - Node.js ≥ 24, pnpm (`corepack enable`)
+- MySQL ≥ 8, installé en local avec la base `etat_env_mh` et l’utilisateur `eenv_app`
+  ([docs/mysql-bootstrap.md](docs/mysql-bootstrap.md), section 1).
 - **MySQL doit tourner dans une autre fenêtre PowerShell** pendant tout le dev
-  (`.\mysqld --console` depuis le dossier `bin` de MySQL) — voir
-  [docs/mysql-bootstrap.md](docs/mysql-bootstrap.md).
+  (`.\mysqld --console` depuis le dossier `bin` de MySQL).
 
 ## Démarrage
 
 ```powershell
-Copy-Item .env.example .env        # puis DB_PASSWORD, SESSION_SECRET, BOOTSTRAP_VALIDEURS (et GEMINI_API_KEY pour Jasper)
+Copy-Item .env.example .env        # puis DB_PASSWORD, SESSION_SECRET, BOOTSTRAP_VALIDEURS (+ GEMINI_API_KEY, SMTP_* en option)
 pnpm install
 python -m pre_commit install       # une fois par clone : active les hooks (pre-commit + commit-msg)
 pnpm --filter backend db:migrate
@@ -35,16 +39,59 @@ pnpm dev                           # API http://localhost:3001 · Web http://loc
 > Au premier commit, le hook gitleaks télécharge Go (accès réseau requis).
 
 Ouvrir http://localhost:5173 : l'app demande de se connecter. Créer un compte (lien de
-vérification affiché dans la console de l'API) ou, pour un valideur listé dans
+vérification envoyé par mail si le SMTP est configuré, sinon affiché dans la console de l'API :
+[docs/email.md](docs/email.md)) ou, pour un valideur listé dans
 `BOOTSTRAP_VALIDEURS`, utiliser « Mot de passe oublié » : voir
 [docs/bootstrap.md](docs/bootstrap.md).
+
+### Partir d’un export de la base d’un collègue
+
+Au lieu de `db:migrate` + `db:seed` : importer le fichier `etat_env_mh.sql` reçu, puis
+`pnpm dev`, **sans** lancer `db:seed` (il écraserait les données importées). L’export ne
+contient aucun compte : chacun crée le sien. Pas à pas, export compris :
+[docs/mysql-bootstrap.md](docs/mysql-bootstrap.md), sections 3 à 5.
+
+## Base de données
+
+MySQL en local, schéma géré par les migrations knex (`apps/backend/src/db/migrations/`). Pour
+consulter les tables pendant que l’app tourne : DBeaver, en connexion lecture seule
+([docs/mysql-bootstrap.md](docs/mysql-bootstrap.md), section 6).
 
 ## Comptes et rôles
 
 Inscription libre avec une adresse `@malakoffhumanis.com`, vérification par email, deux rôles :
-`demandeur` (consultation) et `valideur` (admin). Un demandeur demande la promotion depuis son
+`demandeur` (consultation et demandes de réservation) et `valideur` (décisions, catalogue,
+administration). Un demandeur demande la promotion depuis son
 profil ; un valideur l'approuve ou la refuse dans « Promotions ». Détails, sécurité et passage
 futur à Entra ID : [docs/auth.md](docs/auth.md).
+
+## Emails
+
+Sans configuration, les mails (vérification, mot de passe oublié, promotions, demandes de
+réservation, catalogue) s’affichent dans la console de l’API, dans le terminal de `pnpm dev`.
+Pour qu’ils partent vraiment, depuis un compte Gmail :
+
+1. Activer la **validation en deux étapes** sur le compte Google (Gmail refuse le mot de passe
+   habituel pour l’envoi depuis une application).
+2. Créer un **mot de passe d’application** nommé « État env » :
+   <https://myaccount.google.com/apppasswords>. Google affiche 16 lettres, une seule fois.
+3. Dans le `.env` racine :
+
+   ```dotenv
+   SMTP_USER=ton.adresse@gmail.com
+   SMTP_PASSWORD=abcd efgh ijkl mnop
+   ```
+
+   Les espaces sont acceptés ; `smtp.gmail.com` et le port 465 sont les valeurs par défaut.
+
+4. Relancer `pnpm dev` : la console affiche « Mails envoyés par SMTP (smtp.gmail.com) depuis
+   … », ou « SMTP : connexion ou identifiants refusés » si le mot de passe est faux.
+5. Tester avec « Mot de passe oublié » sur son adresse `@malakoffhumanis.com`.
+
+> Gmail impose l’adresse du compte comme expéditeur, et la messagerie de l’entreprise peut
+> classer ces mails en indésirables : regarder là si rien n’arrive. Les mails contiennent des
+> noms de projets et de collègues ; un compte Gmail personnel dépanne pour un prototype, pas
+> au-delà. Dépannage et limites : [docs/email.md](docs/email.md).
 
 ## Demandes de réservation
 
@@ -79,9 +126,10 @@ ils passent dans un bottom sheet, derrière un bouton « Filtres (n) ».
 
 ## Jasper (experimental)
 
-Assistant en langage naturel, en français. Il **lit** le planning et **prépare des brouillons**
-de modification, mais n'écrit jamais en base : le bouton « Appliquer » sera branché au CRUD en
-itération 3.
+Assistant en langage naturel, en français. Il **lit** le planning et **prépare des brouillons**,
+sans jamais écrire en base lui-même. Sur un brouillon de demande de réservation, « Appliquer »
+envoie la demande, qui suit le circuit normal de validation. Les brouillons de modification
+d'occupation attendent le CRUD de l'itération 4.
 
 ![Panel Jasper ouvert](docs/images/jasper-panel.png)
 

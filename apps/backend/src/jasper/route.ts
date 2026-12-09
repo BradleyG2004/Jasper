@@ -10,6 +10,7 @@ import type { Pool } from 'mysql2/promise';
 import type { Logger } from 'pino';
 import { z } from 'zod';
 import type { JasperEvent } from '@eenv/shared';
+import { currentUser } from '../auth/rbac.js';
 import { HttpError } from '../http/errors.js';
 import { LLMError, type LLMProvider } from './llm.js';
 import { JasperSessionStore, runJasperTurn, type JasperLogEntry } from './router.js';
@@ -113,9 +114,7 @@ export function jasperRouter({
     if (!parsed.success) {
       throw new HttpError(400, 'invalid_query', 'Message invalide', z.treeifyError(parsed.error));
     }
-    // Mounted behind authenticate(): the user is always set here.
-    const user = req.user;
-    if (!user) throw new HttpError(401, 'UNAUTHENTICATED', 'Authentication required');
+    const user = currentUser(req.user);
     const { session_id: session, message } = parsed.data;
     const conversationId = parsed.data.conversation_id ?? randomUUID();
 

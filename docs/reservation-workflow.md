@@ -95,8 +95,9 @@ Une demande d'autrui répond 404, et non 403, pour ne pas confirmer qu'elle exis
 - `onReservationDecided` : mail au demandeur ;
 - `onCatalogChanged` : mail aux valideurs, sauf l'auteur du changement.
 
-L'implémentation passe par `EmailNotifier`, la console en attendant le SMTP de
-l'itération 7. Les tests injectent des hooks factices.
+L'implémentation passe par `EmailNotifier` : vrais mails par SMTP si `SMTP_USER` est renseigné,
+sinon la console ([docs/email.md](email.md)). Les tests capturent les mails dans une boîte
+factice.
 
 ## Pages
 

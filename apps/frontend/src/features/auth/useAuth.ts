@@ -21,6 +21,8 @@ export function useAuth(): { user: User | null; isLoading: boolean } {
     queryKey: ME_KEY,
     queryFn: fetchMe,
     staleTime: Infinity,
+    // A promotion granted meanwhile shows up when the user comes back to the tab.
+    refetchOnWindowFocus: 'always',
     retry: false,
   });
   return { user: data ?? null, isLoading: isPending };

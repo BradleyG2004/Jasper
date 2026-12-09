@@ -15,52 +15,72 @@ const blankAsUndefined = (raw: string | undefined): string | undefined =>
   raw === undefined || raw.trim() === '' ? undefined : raw.trim();
 
 // Every variable is required: a missing one crashes the boot instead of silently defaulting.
-const envSchema = z.object({
-  DB_HOST: z.string().min(1),
-  DB_PORT: z.coerce.number().int().positive(),
-  DB_USER: z.string().min(1),
-  DB_PASSWORD: z
-    .string()
-    .min(1)
-    .refine((value) => value !== PLACEHOLDER_PASSWORD, 'still set to the .env.example placeholder'),
-  DB_NAME: z.string().min(1),
-  DB_CONNECTION_LIMIT: z.coerce.number().int().positive(),
-  PORT: z.coerce.number().int().positive(),
-  NODE_ENV: z.enum(['development', 'test', 'production']),
-  // Signs the session cookie. Changing it signs every user out.
-  SESSION_SECRET: secret,
-  // Optional argon2 secret. Set it before the first account: changing or removing it later
-  // invalidates every stored password.
-  ARGON2_PEPPER: z.string().optional().transform(blankAsUndefined).pipe(secret.optional()),
-  // Front-end origin used in mail links (verification, password reset).
-  APP_BASE_URL: z.url().transform((raw) => raw.replace(/\/+$/, '')),
-  // Comma-separated emails made valideur at boot (docs/bootstrap.md). May be empty.
-  BOOTSTRAP_VALIDEURS: z
-    .string()
-    .optional()
-    .transform((raw) =>
-      (raw ?? '')
-        .split(',')
-        .map((email) => email.trim().toLowerCase())
-        .filter((email) => email !== ''),
-    )
-    .pipe(z.array(signupEmailSchema)),
-  // Exception to "everything required": without a key the API boots and Jasper answers
-  // "unavailable" on the first message instead of blocking the calendar.
-  GEMINI_API_KEY: z
-    .string()
-    .optional()
-    .transform((raw) => blankAsUndefined(raw) ?? null),
-  JASPER_MODELS: z
-    .string()
-    .transform((raw) =>
-      raw
-        .split(',')
-        .map((model) => model.trim())
-        .filter((model) => model !== ''),
-    )
-    .pipe(z.array(z.string().regex(/^[a-z0-9][a-z0-9.-]*$/, 'invalid model name')).min(1)),
-});
+const envSchema = z
+  .object({
+    DB_HOST: z.string().min(1),
+    DB_PORT: z.coerce.number().int().positive(),
+    DB_USER: z.string().min(1),
+    DB_PASSWORD: z
+      .string()
+      .min(1)
+      .refine(
+        (value) => value !== PLACEHOLDER_PASSWORD,
+        'still set to the .env.example placeholder',
+      ),
+    DB_NAME: z.string().min(1),
+    DB_CONNECTION_LIMIT: z.coerce.number().int().positive(),
+    PORT: z.coerce.number().int().positive(),
+    NODE_ENV: z.enum(['development', 'test', 'production']),
+    // Signs the session cookie. Changing it signs every user out.
+    SESSION_SECRET: secret,
+    // Optional argon2 secret. Set it before the first account: changing or removing it later
+    // invalidates every stored password.
+    ARGON2_PEPPER: z.string().optional().transform(blankAsUndefined).pipe(secret.optional()),
+    // Front-end origin used in mail links (verification, password reset).
+    APP_BASE_URL: z.url().transform((raw) => raw.replace(/\/+$/, '')),
+    // Comma-separated emails made valideur at boot (docs/bootstrap.md). May be empty.
+    BOOTSTRAP_VALIDEURS: z
+      .string()
+      .optional()
+      .transform((raw) =>
+        (raw ?? '')
+          .split(',')
+          .map((email) => email.trim().toLowerCase())
+          .filter((email) => email !== ''),
+      )
+      .pipe(z.array(signupEmailSchema)),
+    // Exception to "everything required": without a key the API boots and Jasper answers
+    // "unavailable" on the first message instead of blocking the calendar.
+    GEMINI_API_KEY: z
+      .string()
+      .optional()
+      .transform((raw) => blankAsUndefined(raw) ?? null),
+    JASPER_MODELS: z
+      .string()
+      .transform((raw) =>
+        raw
+          .split(',')
+          .map((model) => model.trim())
+          .filter((model) => model !== ''),
+      )
+      .pipe(z.array(z.string().regex(/^[a-z0-9][a-z0-9.-]*$/, 'invalid model name')).min(1)),
+    // Second exception: without SMTP_USER, mails are printed in the API console (dev, demos).
+    SMTP_HOST: z
+      .string()
+      .optional()
+      .transform((raw) => blankAsUndefined(raw) ?? 'smtp.gmail.com'),
+    SMTP_PORT: z.coerce.number().int().positive().default(465),
+    SMTP_USER: z.string().optional().transform(blankAsUndefined).pipe(z.email().optional()),
+    // Gmail app password: Google shows it in groups of 4 letters, spaces are dropped.
+    SMTP_PASSWORD: z
+      .string()
+      .optional()
+      .transform((raw) => blankAsUndefined(raw?.replace(/\s+/g, ''))),
+  })
+  .refine((e) => e.SMTP_USER === undefined || e.SMTP_PASSWORD !== undefined, {
+    path: ['SMTP_PASSWORD'],
+    error: 'required when SMTP_USER is set (Gmail: an app password, see docs/email.md)',
+  });
 
 export interface DbConfig {
   host: string;
@@ -84,12 +104,21 @@ export interface AuthConfig {
   bootstrapValideurs: string[];
 }
 
+/** Absent: mails go to the API console instead. */
+export interface SmtpConfig {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+}
+
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   port: number;
   db: DbConfig;
   auth: AuthConfig;
   jasper: JasperConfig;
+  smtp: SmtpConfig | null;
 }
 
 export class ConfigError extends Error {
@@ -142,5 +171,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       geminiApiKey: e.GEMINI_API_KEY,
       models: e.JASPER_MODELS,
     },
+    smtp:
+      e.SMTP_USER === undefined || e.SMTP_PASSWORD === undefined
+        ? null
+        : { host: e.SMTP_HOST, port: e.SMTP_PORT, user: e.SMTP_USER, password: e.SMTP_PASSWORD },
   };
 }
