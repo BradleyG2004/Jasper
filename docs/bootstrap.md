@@ -36,14 +36,15 @@ n'est donc écrit dans le dépôt, et les adresses restent dans le `.env` (non v
 
 ## Secrets à définir au premier démarrage
 
-Sans `SESSION_SECRET`, l'API refuse de démarrer et affiche des valeurs aléatoires prêtes à
-coller dans le `.env` :
+Sans `SESSION_SECRET`, l'API refuse de démarrer et rappelle la commande qui génère une valeur
+(à lancer une fois par secret). Elle n'affiche jamais de valeur elle-même : les logs se
+conservent et se partagent.
 
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
-Add to .env (fresh random values):
-SESSION_SECRET=…
-ARGON2_PEPPER=…
-```
+
+Copier chaque résultat dans le `.env` (`SESSION_SECRET=…`, `ARGON2_PEPPER=…`).
 
 `ARGON2_PEPPER` est optionnel, mais il faut le définir **avant** de créer le premier compte :
 le changer ensuite invalide tous les mots de passe. Voir [auth.md](auth.md).

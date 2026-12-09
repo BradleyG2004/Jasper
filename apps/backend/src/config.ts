@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
@@ -97,12 +96,17 @@ export class ConfigError extends Error {
   override readonly name = 'ConfigError';
 }
 
-/** Ready-to-paste random values, shown when SESSION_SECRET is missing. */
+/**
+ * How to generate the missing secrets, shown when SESSION_SECRET is missing. Never the values
+ * themselves: logs are kept, copied and shared.
+ */
 function secretHint(env: NodeJS.ProcessEnv): string {
   const missing = ['SESSION_SECRET', 'ARGON2_PEPPER'].filter((key) => !env[key]?.trim());
   if (!missing.includes('SESSION_SECRET')) return '';
-  const lines = missing.map((key) => `${key}=${randomBytes(32).toString('base64url')}`);
-  return `\n\nAdd to .env (fresh random values):\n${lines.join('\n')}`;
+  return (
+    `\n\nGenerate a value for ${missing.join(' and ')} (one run each) and add it to .env:\n` +
+    `  node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
+  );
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
