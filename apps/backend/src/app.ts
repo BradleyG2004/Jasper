@@ -57,7 +57,7 @@ export function createApp({
   api.use(jasperRouter({ pool, provider: llmProvider, logger }));
   api.use(rolePromotionsRouter({ pool, notifier }));
   api.use(catalogRouter({ pool, hooks }));
-  api.use(reservationsRouter({ pool }));
+  api.use(reservationsRouter({ pool, hooks }));
   app.use('/api', api);
 
   app.use(notFoundHandler);

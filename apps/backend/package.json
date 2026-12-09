@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "node --import tsx --test --test-concurrency=1 \"src/**/*.test.ts\"",
-    "test:coverage": "node --import tsx --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=\"src/auth/**\" --test-coverage-exclude=\"src/**/*.test.ts\" \"src/**/*.test.ts\"",
+    "test:coverage": "node --import tsx --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=\"src/auth/**\" --test-coverage-include=\"src/reservations/**\" --test-coverage-include=\"src/catalog/**\" --test-coverage-exclude=\"src/**/*.test.ts\" \"src/**/*.test.ts\"",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:rollback": "tsx src/db/migrate.ts --rollback",
     "db:seed": "tsx src/db/seed.ts"
