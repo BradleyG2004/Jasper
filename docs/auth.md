@@ -114,8 +114,7 @@ en base.
 - **Mails en console** : en attendant le SMTP, les liens (et donc les jetons) apparaissent dans
   les logs de l'API. C'est voulu pour le développement.
 - **HTTPS** : le cookie est `secure`. Les navigateurs l'acceptent sur `localhost` /
-  `127.0.0.1`, mais un accès par le réseau exige HTTPS. L'API reste liée à `127.0.0.1` : la
-  publier passera par un reverse proxy HTTPS sur le même serveur.
+  `127.0.0.1`, mais un accès par le réseau exige HTTPS (reverse proxy devant l'API).
 - **Fuseau** : les connexions MySQL tournent en UTC (`SET time_zone = '+00:00'`), pour que les
   dates par défaut (`created_at`) correspondent aux dates écrites par l'API.
 

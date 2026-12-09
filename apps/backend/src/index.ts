@@ -50,10 +50,8 @@ async function main(): Promise<void> {
     notifier,
     sessionSecret: config.auth.sessionSecret,
   });
-  // Loopback only: the session cookie is `secure`, so remote browsers need HTTPS anyway, and
-  // that belongs to a reverse proxy on this host (docs/auth.md).
-  const server = app.listen(config.port, '127.0.0.1', () => {
-    logger.info(`API listening on http://127.0.0.1:${config.port} (auth: ${authProvider.name})`);
+  const server = app.listen(config.port, () => {
+    logger.info(`API listening on http://localhost:${config.port} (auth: ${authProvider.name})`);
   });
 
   const shutdown = (signal: string): void => {

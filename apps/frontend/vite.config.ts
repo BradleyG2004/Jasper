@@ -12,8 +12,6 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // Same-origin calls in dev: no CORS needed on the API.
-    // 127.0.0.1, not localhost: the API listens on IPv4 loopback only, and Node may
-    // resolve localhost to ::1.
-    proxy: { '/api': 'http://127.0.0.1:3001' },
+    proxy: { '/api': 'http://localhost:3001' },
   },
 });

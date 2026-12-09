@@ -6,7 +6,7 @@ synchronisée avec l'URL (`src/features/filters/`), assistant Jasper (`src/featu
 Tailwind v4 (tokens MH + iOS dans `src/styles/tokens.css`), primitives shadcn/ui restylées
 dans `src/components/ui/`, animations framer-motion.
 
-Les appels `/api` sont relayés vers le backend (`http://127.0.0.1:3001`, il n'écoute qu'en local) par le proxy Vite.
+Les appels `/api` sont relayés vers le backend (`http://localhost:3001`) par le proxy Vite.
 
 ```powershell
 pnpm --filter frontend dev     # http://localhost:5173 (backend requis)

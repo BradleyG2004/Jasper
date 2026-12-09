@@ -120,9 +120,6 @@ Les cas qui échouent avant l'ouverture du flux répondent en JSON (`ApiErrorBod
   glissante en mémoire. Le `session_id` est choisi par le navigateur : compter par session se
   contournait en changeant d'id, et la table des compteurs grossissait sans fin. Au-delà,
   l'événement `rate_limit` déclenche le toast « Trop de messages, patiente Ns ».
-- **API en local seulement** : elle écoute sur `127.0.0.1`. L'auth simulée fait confiance aux
-  en-têtes du client, et Jasper consomme le quota Gemini : rien ne doit être joignable depuis
-  le réseau.
 - **Ladder `JASPER_MODELS`**, essayée dans l'ordre :
   - bascule sur HTTP **429** et **503**, comme le prévoit le brief ;
   - bascule aussi sur **404** et sur une erreur réseau. Constat au 07/12/2026 :

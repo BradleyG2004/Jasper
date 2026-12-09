@@ -17,13 +17,12 @@ migrations et seed via `knex`. Configuration lue depuis le `.env` racine et vali
 Authentification maison (email + mot de passe argon2id, cookie de session signé, CSRF en
 double-submit, rôles `demandeur` / `valideur`) : voir [docs/auth.md](../../docs/auth.md) et, pour
 le premier valideur, [docs/bootstrap.md](../../docs/bootstrap.md). Toutes les routes `/api/*` hors
-`/api/auth/*` exigent une session. L'API **n'écoute que sur `127.0.0.1`** ; le proxy Vite la joint
-à cette adresse.
+`/api/auth/*` exigent une session.
 
 ```powershell
 pnpm --filter backend db:migrate    # crée les tables eenv_* (db:rollback pour annuler)
 pnpm --filter backend db:seed       # données de démo (rejouable)
-pnpm --filter backend dev           # http://127.0.0.1:3001
+pnpm --filter backend dev           # http://localhost:3001
 pnpm --filter backend test          # node:test : Jasper, mots de passe, RBAC… (+ tests MySQL, voir ci-dessous)
 pnpm --filter backend test:coverage # idem, avec la couverture de src/auth/
 ```
