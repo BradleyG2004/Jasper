@@ -119,8 +119,8 @@ Prérequis : MySQL installé et démarré, avec la base et l'utilisateur `eenv_a
      ([docs/bootstrap.md](bootstrap.md)) ;
    - **demandeur** : « Créer un compte ».
 
-   Le SMTP n'étant pas encore branché, les liens (vérification, mot de passe) s'affichent dans
-   la console de l'API, dans le terminal de `pnpm dev`.
+   Sans SMTP configuré, les liens (vérification, mot de passe) s'affichent dans la console de
+   l'API, dans le terminal de `pnpm dev`. Pour de vrais mails : [docs/email.md](email.md).
 
 ## 6. Consulter la base avec DBeaver
 

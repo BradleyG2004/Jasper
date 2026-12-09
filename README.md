@@ -25,7 +25,7 @@ Monorepo pnpm :
 ## Démarrage
 
 ```powershell
-Copy-Item .env.example .env        # puis DB_PASSWORD, SESSION_SECRET, BOOTSTRAP_VALIDEURS (et GEMINI_API_KEY pour Jasper)
+Copy-Item .env.example .env        # puis DB_PASSWORD, SESSION_SECRET, BOOTSTRAP_VALIDEURS (+ GEMINI_API_KEY, SMTP_* en option)
 pnpm install
 python -m pre_commit install       # une fois par clone : active les hooks (pre-commit + commit-msg)
 pnpm --filter backend db:migrate
@@ -39,7 +39,8 @@ pnpm dev                           # API http://localhost:3001 · Web http://loc
 > Au premier commit, le hook gitleaks télécharge Go (accès réseau requis).
 
 Ouvrir http://localhost:5173 : l'app demande de se connecter. Créer un compte (lien de
-vérification affiché dans la console de l'API) ou, pour un valideur listé dans
+vérification envoyé par mail si le SMTP est configuré, sinon affiché dans la console de l'API :
+[docs/email.md](docs/email.md)) ou, pour un valideur listé dans
 `BOOTSTRAP_VALIDEURS`, utiliser « Mot de passe oublié » : voir
 [docs/bootstrap.md](docs/bootstrap.md).
 
@@ -63,6 +64,34 @@ Inscription libre avec une adresse `@malakoffhumanis.com`, vérification par ema
 administration). Un demandeur demande la promotion depuis son
 profil ; un valideur l'approuve ou la refuse dans « Promotions ». Détails, sécurité et passage
 futur à Entra ID : [docs/auth.md](docs/auth.md).
+
+## Emails
+
+Sans configuration, les mails (vérification, mot de passe oublié, promotions, demandes de
+réservation, catalogue) s’affichent dans la console de l’API, dans le terminal de `pnpm dev`.
+Pour qu’ils partent vraiment, depuis un compte Gmail :
+
+1. Activer la **validation en deux étapes** sur le compte Google (Gmail refuse le mot de passe
+   habituel pour l’envoi depuis une application).
+2. Créer un **mot de passe d’application** nommé « État env » :
+   <https://myaccount.google.com/apppasswords>. Google affiche 16 lettres, une seule fois.
+3. Dans le `.env` racine :
+
+   ```dotenv
+   SMTP_USER=ton.adresse@gmail.com
+   SMTP_PASSWORD=abcd efgh ijkl mnop
+   ```
+
+   Les espaces sont acceptés ; `smtp.gmail.com` et le port 465 sont les valeurs par défaut.
+
+4. Relancer `pnpm dev` : la console affiche « Mails envoyés par SMTP (smtp.gmail.com) depuis
+   … », ou « SMTP : connexion ou identifiants refusés » si le mot de passe est faux.
+5. Tester avec « Mot de passe oublié » sur son adresse `@malakoffhumanis.com`.
+
+> Gmail impose l’adresse du compte comme expéditeur, et la messagerie de l’entreprise peut
+> classer ces mails en indésirables : regarder là si rien n’arrive. Les mails contiennent des
+> noms de projets et de collègues ; un compte Gmail personnel dépanne pour un prototype, pas
+> au-delà. Dépannage et limites : [docs/email.md](docs/email.md).
 
 ## Demandes de réservation
 
