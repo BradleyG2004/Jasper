@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import type * as React from 'react';
 import logoUrl from '@/assets/mh-logo-placeholder.svg';
 import { Card } from '@/components/ui/card';
+import { NeonBackdrop } from './NeonBackdrop';
 
 interface AuthLayoutProps {
   title: string;
@@ -15,7 +16,8 @@ interface AuthLayoutProps {
 /** Centered card shell of the signed-out pages (login, sign-up, reset...). */
 export function AuthLayout({ title, description, icon: Icon, footer, children }: AuthLayoutProps) {
   return (
-    <main className="flex min-h-full flex-col items-center justify-center gap-6 bg-app px-4 py-10">
+    <main className="relative isolate flex min-h-full flex-col items-center justify-center gap-6 overflow-hidden bg-app px-4 py-10">
+      <NeonBackdrop />
       <div className="flex items-center gap-2.5">
         <img src={logoUrl} alt="" className="size-9" />
         <div className="leading-tight">
@@ -23,7 +25,7 @@ export function AuthLayout({ title, description, icon: Icon, footer, children }:
           <p className="text-xs text-label-2">Malakoff Humanis</p>
         </div>
       </div>
-      <Card className="w-full max-w-sm p-6">
+      <Card className="w-full max-w-sm bg-surface/85 p-6 backdrop-blur-xl">
         <header className="mb-5">
           <h1 className="flex items-center gap-2 text-[19px] font-semibold tracking-tight text-label">
             {Icon && <Icon className="size-5 text-brand" aria-hidden />}
