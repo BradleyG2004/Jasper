@@ -77,3 +77,14 @@ Idées repérées pendant l'itération, volontairement non implémentées.
       de la session en cours).
 - [ ] Publier l'app sur le réseau : reverse proxy HTTPS (le cookie de session est `secure`).
 - [ ] Entra ID : `EntraAuthProvider` (redirection OIDC), voir docs/auth.md.
+
+## Itération 6 — idées notées
+
+- [ ] Itération 4 : brancher « Créer une intervention (direct) » du menu `+`.
+- [ ] Réactiver une application désactivée depuis le catalogue (seule la désactivation existe).
+- [ ] Suggestion : exclure PROD (et les environnements de migration ?) des candidats, et tenir
+      compte de la compatibilité applications / versions.
+- [ ] Modifier une demande `pending` (aujourd’hui : annuler et recréer).
+- [ ] Boîte des valideurs : pagination et filtres côté serveur au-delà de quelques centaines
+      de demandes.
+- [ ] Badge « Demandes à traiter (N) » dans la barre latérale, comme les promotions.
