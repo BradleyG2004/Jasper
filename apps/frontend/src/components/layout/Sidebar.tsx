@@ -1,4 +1,4 @@
-import { CalendarDays, Inbox, UserRound, type LucideIcon } from 'lucide-react';
+import { Boxes, CalendarDays, Inbox, UserRound, type LucideIcon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import logoUrl from '@/assets/mh-logo-placeholder.svg';
 import { useAuth } from '@/features/auth/useAuth';
@@ -15,6 +15,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Calendrier', icon: CalendarDays, to: '/' },
   { label: 'Promotions', icon: Inbox, to: '/promotions', valideurOnly: true },
+  { label: 'Catalogue', icon: Boxes, to: '/catalog', valideurOnly: true },
   { label: 'Profil', icon: UserRound, to: '/profile' },
 ];
 

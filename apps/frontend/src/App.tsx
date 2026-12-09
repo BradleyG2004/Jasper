@@ -12,6 +12,8 @@ import { RolePromotionsInboxPage } from '@/features/auth/RolePromotionsInboxPage
 import { SignupPage } from '@/features/auth/SignupPage';
 import { useAuth } from '@/features/auth/useAuth';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
+import { ApplicationsAdminPage } from '@/features/catalog/ApplicationsAdminPage';
+import { VersionsAdminPage } from '@/features/catalog/VersionsAdminPage';
 import { JasperProvider } from '@/features/jasper/jasperStore';
 import { queryClient } from '@/lib/queryClient';
 
@@ -39,6 +41,22 @@ function AppRoutes() {
         element={
           <AuthGuard requiredRole="valideur">
             <RolePromotionsInboxPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/catalog"
+        element={
+          <AuthGuard requiredRole="valideur">
+            <ApplicationsAdminPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/catalog/:code"
+        element={
+          <AuthGuard requiredRole="valideur">
+            <VersionsAdminPage />
           </AuthGuard>
         }
       />

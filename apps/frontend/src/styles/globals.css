@@ -25,6 +25,8 @@
   --color-brand-text: var(--brand-text);
   --color-humanis: var(--humanis);
   --color-humanis-hover: var(--humanis-hover);
+  --color-pending: var(--status-pending);
+  --color-approved: var(--status-approved);
   --color-vibrancy: var(--vibrancy);
   --color-overlay: var(--overlay);
   --color-ring: var(--focus-ring);

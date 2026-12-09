@@ -38,6 +38,9 @@
   --selected-fg: #ffffff;
   --humanis: var(--mh-rose);
   --humanis-hover: #a61768;
+  /* Reservation statuses (rejected uses humanis): AA text on their 12% tint. */
+  --status-pending: #8a5a00;
+  --status-approved: #00705f;
   --vibrancy: rgba(246, 246, 246, 0.72);
   --overlay: rgba(26, 40, 62, 0.22);
   --focus-ring: rgba(226, 37, 12, 0.28);
@@ -79,6 +82,8 @@
     --selected-fg: var(--mh-navy);
     --humanis: #f0459f;
     --humanis-hover: #ff62b1;
+    --status-pending: #f5c451;
+    --status-approved: #4fd1b5;
     --vibrancy: rgba(11, 17, 27, 0.72);
     --overlay: rgba(0, 0, 0, 0.5);
     --focus-ring: rgba(255, 75, 51, 0.4);
@@ -116,6 +121,8 @@
   --selected-fg: var(--mh-navy);
   --humanis: #f0459f;
   --humanis-hover: #ff62b1;
+  --status-pending: #f5c451;
+  --status-approved: #4fd1b5;
   --vibrancy: rgba(11, 17, 27, 0.72);
   --overlay: rgba(0, 0, 0, 0.5);
   --focus-ring: rgba(255, 75, 51, 0.4);
