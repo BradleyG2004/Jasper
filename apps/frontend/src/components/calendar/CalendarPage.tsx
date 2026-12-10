@@ -1,6 +1,7 @@
 import type { DatesSetArg } from '@fullcalendar/core';
 import type FullCalendar from '@fullcalendar/react';
 import type { Occupation, ReservationDraftBody } from '@eenv/shared';
+import type { OccupationPatch } from '@eenv/shared/reservations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
 import { AlertTriangle } from 'lucide-react';
@@ -37,6 +38,7 @@ import { capitalize } from '@/lib/format';
 import { CalendarToolbar } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
 import { OccupationDetailsModal } from './OccupationDetailsModal';
+import { patchOfDraft } from './occupationEdit';
 
 function dayStartIso(day: string): string {
   return `${day}T00:00:00.000Z`;
@@ -67,6 +69,24 @@ export function CalendarPage() {
     },
     onError: (error) => {
       toast(`Demande refusée : ${error.message}`, 'error');
+    },
+  });
+  const applyOccupation = useMutation({
+    mutationFn: ({
+      occupationId,
+      change,
+    }: {
+      actionId: string;
+      occupationId: string;
+      change: OccupationPatch;
+    }) => api.updateOccupation(occupationId, change),
+    onSuccess: (saved, { actionId }) => {
+      toast(saved.status === 'cancelled' ? 'Occupation annulée' : 'Occupation modifiée');
+      dismissDraft(actionId);
+      void queryClient.invalidateQueries({ queryKey: ['occupations'] });
+    },
+    onError: (error) => {
+      toast(`Modification refusée : ${error.message}`, 'error');
     },
   });
   const environments = useEnvironments();
@@ -200,12 +220,24 @@ export function CalendarPage() {
         onClose={() => {
           setSelected(null);
         }}
+        canEdit={user?.role === 'valideur'}
       />
       <JasperHighlight calendarRef={calendarRef} />
       <JasperLauncher />
       <JasperPanel
         renderDraft={(block) => {
-          const draft = block.preview.reservation;
+          const { actionId, occupationId, preview } = block;
+          const draft = preview.reservation;
+          // Update and cancel drafts go through PATCH /api/occupations/:id.
+          const change: OccupationPatch | null =
+            occupationId === null || preview.before === null
+              ? null
+              : block.draftKind === 'cancel'
+                ? {
+                    status: 'cancelled',
+                    ...(preview.reason !== undefined && { reason: preview.reason }),
+                  }
+                : patchOfDraft(preview.before, preview.after);
           return (
             <AnimatePresence>
               {!block.dismissed && (
@@ -213,14 +245,20 @@ export function CalendarPage() {
                   kind={block.draftKind}
                   preview={block.preview}
                   onApply={
-                    draft &&
-                    (() => {
-                      applyReservation.mutate({ actionId: block.actionId, body: draft });
-                    })
+                    draft
+                      ? () => {
+                          applyReservation.mutate({ actionId, body: draft });
+                        }
+                      : change && occupationId !== null
+                        ? () => {
+                            applyOccupation.mutate({ actionId, occupationId, change });
+                          }
+                        : undefined
                   }
                   applying={
-                    applyReservation.isPending &&
-                    applyReservation.variables.actionId === block.actionId
+                    (applyReservation.isPending &&
+                      applyReservation.variables.actionId === actionId) ||
+                    (applyOccupation.isPending && applyOccupation.variables.actionId === actionId)
                   }
                   onReject={() => {
                     dismissDraft(block.actionId);

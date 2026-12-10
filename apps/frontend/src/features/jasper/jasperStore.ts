@@ -31,6 +31,7 @@ export type AssistantBlock =
       kind: 'draft';
       actionId: string;
       draftKind: JasperDraftKind;
+      occupationId: string | null;
       preview: JasperDraftPreview;
       dismissed: boolean;
     };
@@ -141,6 +142,7 @@ function applyEvent(state: JasperState, event: JasperEvent): JasperState {
           kind: 'draft',
           actionId: event.action_id,
           draftKind: event.kind,
+          occupationId: event.occupation_id,
           preview: event.preview,
           dismissed: false,
         },

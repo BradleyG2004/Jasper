@@ -62,7 +62,7 @@ interface JasperDraftCardProps {
   kind: JasperDraftKind;
   preview: JasperDraftPreview;
   onReject: () => void;
-  /** Wired for reservation drafts; the occupation CRUD drafts wait for iteration 4. */
+  /** Absent for creation drafts: creating an occupation is not available yet. */
   onApply?: (() => void) | undefined;
   applying?: boolean;
 }
@@ -133,7 +133,7 @@ export function JasperDraftCard({
           disabled={applying}
           onClick={() => {
             if (onApply) onApply();
-            else toast('Modification d’occupation : disponible avec l’itération 4');
+            else toast('Création d’occupation : pas encore disponible');
           }}
         >
           Appliquer

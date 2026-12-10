@@ -240,7 +240,14 @@ export type JasperEvent =
   | { type: 'tool_call'; tool: string; args: Record<string, unknown> }
   | { type: 'tool_result'; tool: string; count: number }
   | { type: 'text_chunk'; delta: string }
-  | { type: 'draft_action'; action_id: string; kind: JasperDraftKind; preview: JasperDraftPreview }
+  | {
+      type: 'draft_action';
+      action_id: string;
+      kind: JasperDraftKind;
+      /** The occupation an `update` or `cancel` draft changes. */
+      occupation_id: string | null;
+      preview: JasperDraftPreview;
+    }
   | { type: 'highlight_cells'; occupation_ids: string[] }
   | { type: 'done'; model?: string }
   | { type: 'error'; code: JasperErrorCode; message: string; retryable: boolean };

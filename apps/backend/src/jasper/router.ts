@@ -152,6 +152,7 @@ async function runTools(
         type: 'draft_action',
         action_id: draft.id,
         kind: draft.kind,
+        occupation_id: draft.occupationId,
         preview: draft.preview,
       });
     }
