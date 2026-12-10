@@ -62,7 +62,7 @@ interface JasperDraftCardProps {
   kind: JasperDraftKind;
   preview: JasperDraftPreview;
   onReject: () => void;
-  /** Absent for creation drafts: creating an occupation is not available yet. */
+  /** Absent when the draft cannot be applied (no occupation behind an update). */
   onApply?: (() => void) | undefined;
   applying?: boolean;
 }
@@ -133,7 +133,7 @@ export function JasperDraftCard({
           disabled={applying}
           onClick={() => {
             if (onApply) onApply();
-            else toast('Création d’occupation : pas encore disponible');
+            else toast('Ce brouillon ne peut pas être appliqué.');
           }}
         >
           Appliquer

@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { menuItemClass } from '@/components/ui/menu';
 
-/** Valideur `+` menu of the calendar; the direct intervention arrives with iteration 4. */
-export function NewRequestMenu() {
+/** Valideur `+` menu of the calendar: a reservation request, or a direct occupation. */
+export function NewRequestMenu({ onCreateOccupation }: { onCreateOccupation: () => void }) {
   const navigate = useNavigate();
   return (
     <DropdownMenu.Root>
@@ -26,9 +26,8 @@ export function NewRequestMenu() {
           >
             <ClipboardPlus className="size-4" aria-hidden /> Nouvelle demande de réservation
           </DropdownMenu.Item>
-          <DropdownMenu.Item className={menuItemClass} disabled>
-            <Wrench className="size-4" aria-hidden /> Créer une intervention (direct)
-            <span className="ml-auto text-xs">itération 4</span>
+          <DropdownMenu.Item className={menuItemClass} onSelect={onCreateOccupation}>
+            <Wrench className="size-4" aria-hidden /> Créer une occupation (direct)
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

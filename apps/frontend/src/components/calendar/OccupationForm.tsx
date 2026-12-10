@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type * as React from 'react';
 import type { Occupation, ReservationConflictDetails } from '@eenv/shared';
-import { occupationPatchSchema, type OccupationPatch } from '@eenv/shared/reservations';
+import { occupationCreateSchema, occupationPatchSchema } from '@eenv/shared/reservations';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { toast } from '@/components/ui/toast';
@@ -11,32 +11,46 @@ import { describeApiError, fieldErrorsOf, type FieldErrors } from '@/features/au
 import { useEnvironments, useOccupationTypes } from '@/hooks/useCalendarData';
 import { ApiError, api } from '@/lib/api';
 import { formatPeriod } from '@/lib/format';
-import { formOf, patchOf, type OccupationForm } from './occupationEdit';
+import { formOf, patchOf, type OccupationFormValues } from './occupationEdit';
 
 const isConflict = (err: unknown): err is ApiError =>
   err instanceof ApiError && err.code === 'OCCUPATION_CONFLICTS';
 
-interface OccupationEditFormProps {
-  occupation: Occupation;
+/** Edit an occupation, or create one from prefilled values (calendar cell, Jasper draft). */
+export type FormTarget =
+  | { kind: 'edit'; occupation: Occupation }
+  | { kind: 'create'; initial: OccupationFormValues; source: 'ui' | 'jasper' };
+
+interface OccupationFormProps {
+  target: FormTarget;
   onDone: () => void;
-  onCancelEdit: () => void;
+  onBack: () => void;
 }
 
-/** A valideur's edit of an occupation; overlaps are listed and can be overridden. */
-export function OccupationEditForm({ occupation, onDone, onCancelEdit }: OccupationEditFormProps) {
+/** A valideur's occupation form; overlaps are listed and can be overridden. */
+export function OccupationForm({ target, onDone, onBack }: OccupationFormProps) {
   const queryClient = useQueryClient();
   const environments = useEnvironments();
   const types = useOccupationTypes();
-  const initial = formOf(occupation);
-  const [form, setForm] = useState<OccupationForm>(initial);
+  const initial = target.kind === 'edit' ? formOf(target.occupation) : target.initial;
+  const [form, setForm] = useState<OccupationFormValues>(initial);
   const [fields, setFields] = useState<FieldErrors>({});
   const [conflicts, setConflicts] = useState<ReservationConflictDetails['conflicts']>([]);
 
   const save = useMutation({
-    mutationFn: (change: OccupationPatch) => api.updateOccupation(occupation.id, change),
+    mutationFn: (body: unknown) =>
+      target.kind === 'edit'
+        ? api.updateOccupation(target.occupation.id, occupationPatchSchema.parse(body))
+        : api.createOccupation(occupationCreateSchema.parse(body)),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: ['occupations'] });
-      toast(saved.status === 'cancelled' ? 'Occupation annulée' : 'Occupation modifiée');
+      toast(
+        target.kind === 'create'
+          ? 'Occupation créée'
+          : saved.status === 'cancelled'
+            ? 'Occupation annulée'
+            : 'Occupation modifiée',
+      );
       onDone();
     },
     onError: (err) => {
@@ -49,25 +63,29 @@ export function OccupationEditForm({ occupation, onDone, onCancelEdit }: Occupat
   });
 
   const set =
-    (key: keyof OccupationForm) =>
+    (key: keyof OccupationFormValues) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       setForm({ ...form, [key]: event.target.value });
       setConflicts([]);
     };
 
   function submit(force: boolean) {
-    const change = { ...patchOf(initial, form), force };
-    const parsed = occupationPatchSchema.safeParse(change);
+    const body =
+      target.kind === 'edit'
+        ? { ...patchOf(initial, form), force }
+        : { ...form, source: target.source, force };
+    const schema = target.kind === 'edit' ? occupationPatchSchema : occupationCreateSchema;
+    const parsed = schema.safeParse(body);
     setFields(parsed.success ? {} : fieldErrorsOf(parsed.error.issues));
     if (!parsed.success) return;
-    if (Object.keys(change).length === 1)
-      onCancelEdit(); // only `force`: nothing changed
-    else save.mutate(change);
+    if (target.kind === 'edit' && Object.keys(body).length === 1)
+      onBack(); // only `force`: nothing changed
+    else save.mutate(body);
   }
 
   const formError =
     save.error && !isConflict(save.error) ? describeApiError(save.error).message : undefined;
-  const control = (key: keyof OccupationForm) => ({ value: form[key], onChange: set(key) });
+  const control = (key: keyof OccupationFormValues) => ({ value: form[key], onChange: set(key) });
   return (
     <form
       onSubmit={(event) => {
@@ -132,18 +150,22 @@ export function OccupationEditForm({ occupation, onDone, onCancelEdit }: Occupat
       {formError !== undefined && <FormAlert>{formError}</FormAlert>}
 
       <div className="flex flex-wrap justify-between gap-2 pt-1">
-        <Button
-          type="button"
-          variant="destructive"
-          disabled={save.isPending}
-          onClick={() => {
-            save.mutate({ status: 'cancelled', force: false });
-          }}
-        >
-          Annuler l’occupation
-        </Button>
+        {target.kind === 'edit' ? (
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={save.isPending}
+            onClick={() => {
+              save.mutate({ status: 'cancelled', force: false });
+            }}
+          >
+            Annuler l’occupation
+          </Button>
+        ) : (
+          <span />
+        )}
         <div className="flex gap-2">
-          <Button type="button" variant="ghost" onClick={onCancelEdit}>
+          <Button type="button" variant="ghost" onClick={onBack}>
             Retour
           </Button>
           {conflicts.length > 0 ? (
@@ -154,11 +176,15 @@ export function OccupationEditForm({ occupation, onDone, onCancelEdit }: Occupat
                 submit(true);
               }}
             >
-              Enregistrer quand même
+              {target.kind === 'create' ? 'Créer quand même' : 'Enregistrer quand même'}
             </Button>
           ) : (
             <Button type="submit" disabled={save.isPending}>
-              {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
+              {save.isPending
+                ? 'Enregistrement…'
+                : target.kind === 'create'
+                  ? 'Créer'
+                  : 'Enregistrer'}
             </Button>
           )}
         </div>

@@ -1,7 +1,7 @@
 import type { JasperDraftFields, Occupation } from '@eenv/shared';
 import type { OccupationPatch } from '@eenv/shared/reservations';
 
-export interface OccupationForm {
+export interface OccupationFormValues {
   envCode: string;
   typeCode: string;
   /** Inclusive `YYYY-MM-DD` days. */
@@ -13,7 +13,7 @@ export interface OccupationForm {
 }
 
 /** The form's starting values; the last day is the one holding the exclusive end's previous instant. */
-export function formOf(occupation: Occupation): OccupationForm {
+export function formOf(occupation: Occupation): OccupationFormValues {
   return {
     envCode: occupation.environment.code,
     typeCode: occupation.type.code,
@@ -29,8 +29,11 @@ export function formOf(occupation: Occupation): OccupationForm {
  * Only what changed: an untouched period is not sent, so editing the title of a half-day
  * occupation does not turn it into whole days.
  */
-export function patchOf(before: OccupationForm, after: OccupationForm): OccupationPatch {
-  const changed = (key: keyof OccupationForm) => before[key] !== after[key];
+export function patchOf(
+  before: OccupationFormValues,
+  after: OccupationFormValues,
+): OccupationPatch {
+  const changed = (key: keyof OccupationFormValues) => before[key] !== after[key];
   return {
     ...(changed('envCode') && { envCode: after.envCode }),
     ...(changed('typeCode') && { typeCode: after.typeCode }),
@@ -46,16 +49,20 @@ export function patchOf(before: OccupationForm, after: OccupationForm): Occupati
   };
 }
 
+/** A Jasper draft's fields as form values (drafts carry no requester). */
+export function formOfDraft(fields: JasperDraftFields): OccupationFormValues {
+  return {
+    envCode: fields.envCode,
+    typeCode: fields.typeCode,
+    startDate: fields.startDate,
+    endDate: fields.endDate,
+    title: fields.title,
+    description: fields.description ?? '',
+    requesterUpn: '',
+  };
+}
+
 /** A Jasper update draft as a patch: the fields that differ from its « before ». */
 export function patchOfDraft(before: JasperDraftFields, after: JasperDraftFields): OccupationPatch {
-  const toForm = (f: JasperDraftFields): OccupationForm => ({
-    envCode: f.envCode,
-    typeCode: f.typeCode,
-    startDate: f.startDate,
-    endDate: f.endDate,
-    title: f.title,
-    description: f.description ?? '',
-    requesterUpn: '',
-  });
-  return patchOf(toForm(before), toForm(after));
+  return patchOf(formOfDraft(before), formOfDraft(after));
 }

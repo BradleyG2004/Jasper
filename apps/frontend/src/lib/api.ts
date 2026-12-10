@@ -19,6 +19,7 @@ import type { SignupInput } from '@eenv/shared/auth';
 import type {
   ApplicationInput,
   CreateReservationInput,
+  OccupationCreateInput,
   OccupationPatch,
   VersionInput,
 } from '@eenv/shared/reservations';
@@ -127,6 +128,7 @@ export const api = {
   environments: () => getJson<Environment[]>('/api/environments'),
   occupationTypes: () => getJson<OccupationType[]>('/api/occupation-types'),
   occupations: (query: OccupationQuery) => getJson<Occupation[]>('/api/occupations', { ...query }),
+  createOccupation: (input: OccupationCreateInput) => post<Occupation>('/api/occupations', input),
   updateOccupation: (id: string, change: OccupationPatch) =>
     patch<Occupation>(`/api/occupations/${id}`, change),
   importCsv: (kind: 'occupations' | 'reservation-requests', file: Blob, strict: boolean) =>

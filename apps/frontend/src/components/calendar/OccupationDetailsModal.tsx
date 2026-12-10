@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { formatPeriod } from '@/lib/format';
-import { OccupationEditForm } from './OccupationEditForm';
+import { OccupationForm } from './OccupationForm';
 
 interface OccupationDetailsModalProps {
   occupation: Occupation | null;
@@ -51,10 +51,10 @@ export function OccupationDetailsModal({
       description={occupation ? formatPeriod(occupation) : undefined}
     >
       {occupation && editing && (
-        <OccupationEditForm
-          occupation={occupation}
+        <OccupationForm
+          target={{ kind: 'edit', occupation }}
           onDone={close}
-          onCancelEdit={() => {
+          onBack={() => {
             setEditing(false);
           }}
         />

@@ -37,17 +37,16 @@ import { api } from '@/lib/api';
 import { capitalize } from '@/lib/format';
 import { CalendarToolbar } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
+import { OccupationCreateModal, type CreateRequest } from './OccupationCreateModal';
 import { OccupationDetailsModal } from './OccupationDetailsModal';
-import { patchOfDraft } from './occupationEdit';
+import { formOfDraft, patchOfDraft } from './occupationEdit';
 
 function dayStartIso(day: string): string {
   return `${day}T00:00:00.000Z`;
 }
 
-function stubCreateOccupation(_envCode: string, _weekStart: string) {
-  // Wired to the occupation form once the CRUD exists.
-  toast('Création d’occupation : disponible dans une prochaine itération');
-}
+/** Type preselected in a new occupation: an intervention, the usual direct booking. */
+const DEFAULT_TYPE = 'intervention';
 
 export function CalendarPage() {
   const calendarRef = useRef<FullCalendar>(null);
@@ -55,6 +54,8 @@ export function CalendarPage() {
   const [periodTitle, setPeriodTitle] = useState('');
   const [range, setRange] = useState<VisibleRange | null>(null);
   const [selected, setSelected] = useState<Occupation | null>(null);
+  // A Jasper creation draft is dismissed once its occupation exists.
+  const [creating, setCreating] = useState<(CreateRequest & { actionId?: string }) | null>(null);
 
   const { state: jasper, dismissDraft } = useJasper();
   const { user } = useAuth();
@@ -91,6 +92,25 @@ export function CalendarPage() {
   });
   const environments = useEnvironments();
   const types = useOccupationTypes();
+  const isValideur = user?.role === 'valideur';
+  /** Blank occupation on `envCode` (first environment by default), from `start` to `end`. */
+  const openCreate = (start: string, end: string, envCode?: string) => {
+    const typeCode = types.data?.some((t) => t.code === DEFAULT_TYPE)
+      ? DEFAULT_TYPE
+      : (types.data?.[0]?.code ?? '');
+    setCreating({
+      source: 'ui',
+      initial: {
+        envCode: envCode ?? environments.data?.[0]?.code ?? '',
+        typeCode,
+        startDate: start,
+        endDate: end,
+        title: '',
+        description: '',
+        requesterUpn: '',
+      },
+    });
+  };
   const isGrid = filters.view === 'grid';
   const gridStart = filters.weekStart;
   const weeksCount = useWeeksCount();
@@ -145,7 +165,14 @@ export function CalendarPage() {
               onToday={() => calendar()?.today()}
             />
           )}
-          {user?.role === 'valideur' && <NewRequestMenu />}
+          {isValideur && (
+            <NewRequestMenu
+              onCreateOccupation={() => {
+                const today = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
+                openCreate(today, today);
+              }}
+            />
+          )}
         </div>
       }
       banner={
@@ -201,7 +228,12 @@ export function CalendarPage() {
               weekStart={gridStart}
               weeksCount={weeksCount}
               onOccupationClick={setSelected}
-              onEmptyCellClick={stubCreateOccupation}
+              onEmptyCellClick={(envCode, weekStart) => {
+                // Monday to Friday of the clicked week; demandeurs request instead.
+                if (isValideur) openCreate(weekStart, addDays(weekStart, 4), envCode);
+                else
+                  toast('Pour réserver un environnement : « Mes demandes » → « Nouvelle demande »');
+              }}
               highlight={jasper.highlight}
             />
           ) : (
@@ -220,7 +252,17 @@ export function CalendarPage() {
         onClose={() => {
           setSelected(null);
         }}
-        canEdit={user?.role === 'valideur'}
+        canEdit={isValideur}
+      />
+      <OccupationCreateModal
+        request={creating}
+        onClose={() => {
+          setCreating(null);
+        }}
+        onCreated={() => {
+          if (creating?.actionId) dismissDraft(creating.actionId);
+          setCreating(null);
+        }}
       />
       <JasperHighlight calendarRef={calendarRef} />
       <JasperLauncher />
@@ -249,11 +291,20 @@ export function CalendarPage() {
                       ? () => {
                           applyReservation.mutate({ actionId, body: draft });
                         }
-                      : change && occupationId !== null
+                      : block.draftKind === 'create'
                         ? () => {
-                            applyOccupation.mutate({ actionId, occupationId, change });
+                            // Opens the form: the user adds a requester or overrides overlaps.
+                            setCreating({
+                              actionId,
+                              source: 'jasper',
+                              initial: formOfDraft(preview.after),
+                            });
                           }
-                        : undefined
+                        : change && occupationId !== null
+                          ? () => {
+                              applyOccupation.mutate({ actionId, occupationId, change });
+                            }
+                          : undefined
                   }
                   applying={
                     (applyReservation.isPending &&
