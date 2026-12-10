@@ -9,6 +9,10 @@ import type { DbConfig } from '../config.js';
  */
 export const UTC_SESSION = "SET time_zone = '+00:00'";
 
+/** Verified TLS (the server certificate must chain to a public CA), or none. */
+export const tlsOptions = (db: DbConfig) =>
+  db.ssl ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } } : {};
+
 /** One pool per process, created at boot. DATETIME columns are read/written as UTC `Date`s. */
 export function createPool(db: DbConfig): Pool {
   const pool = mysql.createPool({
@@ -22,6 +26,7 @@ export function createPool(db: DbConfig): Pool {
     charset: 'utf8mb4',
     timezone: 'Z',
     dateStrings: false,
+    ...tlsOptions(db),
   });
   // Queued before any other command of the new connection. mysql2 passes the callback-style
   // connection to this event, whatever the promise typings say.

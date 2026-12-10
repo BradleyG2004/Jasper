@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import type { Pool } from 'mysql2/promise';
@@ -31,6 +32,8 @@ export interface AppDeps {
   hooks: WorkflowHooks;
   /** Signs the session cookie. */
   sessionSecret: string;
+  /** Built front end to serve (production), same origin as the API. */
+  staticDir?: string;
 }
 
 export function createApp({
@@ -41,6 +44,7 @@ export function createApp({
   notifier,
   hooks,
   sessionSecret,
+  staticDir,
 }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -63,6 +67,19 @@ export function createApp({
   api.use(reservationsRouter({ pool, hooks }));
   api.use(csvRouter({ pool }));
   app.use('/api', api);
+
+  // Same origin as the API: the session and CSRF cookies stay first-party.
+  if (staticDir) {
+    app.use(express.static(staticDir));
+    // Client-side routes (/reservations/mine...) all load the single page.
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api/')) {
+        next();
+        return;
+      }
+      res.sendFile(join(staticDir, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

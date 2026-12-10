@@ -33,6 +33,7 @@ function testDbConfig(): DbConfig {
     password: decodeURIComponent(parsed.password),
     database,
     connectionLimit: 5,
+    ssl: false,
   };
 }
 

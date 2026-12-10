@@ -29,6 +29,8 @@ const envSchema = z
       ),
     DB_NAME: z.string().min(1),
     DB_CONNECTION_LIMIT: z.coerce.number().int().positive(),
+    // TLS to MySQL: required by managed databases such as TiDB Cloud. Local mysqld: leave unset.
+    DB_SSL: z.string().optional().transform(blankAsUndefined).pipe(z.stringbool().default(false)),
     PORT: z.coerce.number().int().positive(),
     NODE_ENV: z.enum(['development', 'test', 'production']),
     // Signs the session cookie. Changing it signs every user out.
@@ -89,6 +91,7 @@ export interface DbConfig {
   password: string;
   database: string;
   connectionLimit: number;
+  ssl: boolean;
 }
 
 export interface JasperConfig {
@@ -166,6 +169,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       password: e.DB_PASSWORD,
       database: e.DB_NAME,
       connectionLimit: e.DB_CONNECTION_LIMIT,
+      ssl: e.DB_SSL,
     },
     jasper: {
       geminiApiKey: e.GEMINI_API_KEY,

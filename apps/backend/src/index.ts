@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { bootstrapValideurs } from './auth/bootstrap.js';
 import { LocalAuthProvider } from './auth/local-provider.js';
@@ -73,6 +74,10 @@ async function main(): Promise<void> {
     notifier,
     hooks: emailHooks({ pool, notifier, appBaseUrl: config.auth.appBaseUrl, logger }),
     sessionSecret: config.auth.sessionSecret,
+    // apps/frontend/dist, same depth from src/ and dist/; Vite serves it in development.
+    ...(config.nodeEnv === 'production' && {
+      staticDir: fileURLToPath(new URL('../../frontend/dist/', import.meta.url)),
+    }),
   });
   const server = app.listen(config.port, () => {
     logger.info(`API listening on http://localhost:${config.port} (auth: ${authProvider.name})`);

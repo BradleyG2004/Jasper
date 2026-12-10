@@ -1,0 +1,43 @@
+# Render Blueprint: one web service, the API serving the built front end (same origin).
+# Secrets (sync: false) are typed in the Render dashboard, never committed. See README « Déployer ».
+services:
+  - type: web
+    name: etat-env-mh
+    runtime: node
+    plan: free
+    # pnpm through npx: Render's /usr/bin is read-only, so `corepack enable` fails there.
+    buildCommand: npx -y pnpm@12.23.0 install --frozen-lockfile && npx -y pnpm@12.23.0 build
+    # NODE_ENV here, not in envVars: set at build time, it would skip the devDependencies (tsc, vite).
+    startCommand: export NODE_ENV=production && node apps/backend/dist/db/migrate.js && node apps/backend/dist/index.js
+    healthCheckPath: /health
+    envVars:
+      # Node >= 23.6 runs the TypeScript of packages/shared without a build step.
+      - key: NODE_VERSION
+        value: '26'
+      # TiDB Cloud: Connect → Parameters.
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: '4000'
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: etat_env_mh
+      - key: DB_SSL
+        value: 'true'
+      - key: DB_CONNECTION_LIMIT
+        value: '5'
+      # Generated once by Render. Changing ARGON2_PEPPER later invalidates every password.
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ARGON2_PEPPER
+        generateValue: true
+      # The service URL, e.g. https://etat-env-mh.onrender.com (mail links).
+      - key: APP_BASE_URL
+        sync: false
+      - key: BOOTSTRAP_VALIDEURS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
