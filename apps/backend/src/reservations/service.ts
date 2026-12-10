@@ -7,7 +7,6 @@ import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
 import type { z } from 'zod';
 import type {
   CreateReservationResponse,
-  ReservationConflictDetails,
   ReservationRequest,
   ReservationStatus,
   User,
@@ -17,6 +16,7 @@ import { writeAudit } from '../audit.js';
 import { withTransaction } from '../db/transaction.js';
 import { HttpError } from '../http/errors.js';
 import { listOccupations } from '../modules/occupations/occupations.repository.js';
+import { conflictDetails } from '../modules/occupations/occupations.service.js';
 import { dayPeriod, suggestEnvironments } from './suggest.js';
 
 export type NewReservation = z.output<typeof createReservationSchema>;
@@ -366,21 +366,11 @@ export async function approveReservation(
       envCodes: [row.env_code],
     });
     if (conflicts.length > 0 && !force) {
-      const details: ReservationConflictDetails = {
-        conflicts: conflicts.map(({ id: occupationId, title, startAt, endAt, allDay, type }) => ({
-          id: occupationId,
-          title,
-          startAt,
-          endAt,
-          allDay,
-          type,
-        })),
-      };
       throw new HttpError(
         409,
         'RESERVATION_CONFLICTS',
         'La période chevauche des occupations existantes.',
-        details,
+        conflictDetails(conflicts),
       );
     }
     const typeId = await requireId(
