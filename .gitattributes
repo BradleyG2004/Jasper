@@ -2,3 +2,4 @@
 *.png binary
 *.ico binary
 *.woff2 binary
+docs/media/*.mp4 filter=lfs diff=lfs merge=lfs -text

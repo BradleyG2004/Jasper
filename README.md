@@ -42,6 +42,10 @@ l'occupation apparaît sur le planning et le demandeur est prévenu.
 
 ![Légende ouverte, thème sombre, menu replié](docs/images/v1-dark.png)
 
+🎬 [Vidéo de présentation (7 min, valideur)](docs/media/etat-env-demo-admin.mp4) : planning, occupations,
+Jasper, demandes, promotions, catalogue, import / export CSV, profil et apparence. Stockée avec
+Git LFS : `git lfs pull` si le fichier n'est qu'un pointeur après le clone.
+
 ## Prérequis
 
 - Node.js ≥ 24, pnpm (`corepack enable`)
