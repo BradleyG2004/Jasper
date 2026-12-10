@@ -78,6 +78,14 @@ const envSchema = z
       .string()
       .optional()
       .transform((raw) => blankAsUndefined(raw?.replace(/\s+/g, ''))),
+    // Brevo HTTP API (port 443): for hosts that block SMTP, such as Render's free plan. It wins
+    // over SMTP when set. BREVO_SENDER must be a sender verified in Brevo.
+    BREVO_API_KEY: z.string().optional().transform(blankAsUndefined),
+    BREVO_SENDER: z.string().optional().transform(blankAsUndefined).pipe(z.email().optional()),
+  })
+  .refine((e) => e.BREVO_API_KEY === undefined || e.BREVO_SENDER !== undefined, {
+    path: ['BREVO_SENDER'],
+    error: 'required when BREVO_API_KEY is set (a sender verified in Brevo, see docs/email.md)',
   })
   .refine((e) => e.SMTP_USER === undefined || e.SMTP_PASSWORD !== undefined, {
     path: ['SMTP_PASSWORD'],
@@ -107,6 +115,12 @@ export interface AuthConfig {
   bootstrapValideurs: string[];
 }
 
+/** Mails through Brevo's HTTP API. */
+export interface BrevoConfig {
+  apiKey: string;
+  sender: string;
+}
+
 /** Absent: mails go to the API console instead. */
 export interface SmtpConfig {
   host: string;
@@ -122,6 +136,7 @@ export interface AppConfig {
   auth: AuthConfig;
   jasper: JasperConfig;
   smtp: SmtpConfig | null;
+  brevo: BrevoConfig | null;
 }
 
 export class ConfigError extends Error {
@@ -179,5 +194,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       e.SMTP_USER === undefined || e.SMTP_PASSWORD === undefined
         ? null
         : { host: e.SMTP_HOST, port: e.SMTP_PORT, user: e.SMTP_USER, password: e.SMTP_PASSWORD },
+    brevo:
+      e.BREVO_API_KEY === undefined || e.BREVO_SENDER === undefined
+        ? null
+        : { apiKey: e.BREVO_API_KEY, sender: e.BREVO_SENDER },
   };
 }

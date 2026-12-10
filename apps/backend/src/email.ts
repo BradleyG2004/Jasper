@@ -1,6 +1,6 @@
 import { createTransport, type Transporter } from 'nodemailer';
 import type { Logger } from 'pino';
-import type { SmtpConfig } from './config.js';
+import type { BrevoConfig, SmtpConfig } from './config.js';
 
 export interface Email {
   to: string;
@@ -39,6 +39,36 @@ export class ConsoleEmailNotifier implements EmailNotifier {
   send({ to, subject, text }: Email): Promise<void> {
     this.logger.info(`Email (stub, non envoyé) à ${to} — ${subject}\n${text}`);
     return Promise.resolve();
+  }
+}
+
+const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
+
+/** Real mail through Brevo's HTTP API (HTTPS, so it passes where SMTP ports are blocked). */
+export class BrevoEmailNotifier implements EmailNotifier {
+  constructor(
+    private readonly brevo: BrevoConfig,
+    private readonly post: typeof fetch = fetch,
+  ) {}
+
+  async send({ to, subject, text }: Email): Promise<void> {
+    const res = await this.post(BREVO_URL, {
+      method: 'POST',
+      headers: {
+        'api-key': this.brevo.apiKey,
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'État env - MH', email: this.brevo.sender },
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    // The body names the cause (unverified sender, bad key, quota); never the key itself.
+    if (!res.ok) throw new Error(`Brevo ${res.status}: ${(await res.text()).slice(0, 300)}`);
   }
 }
 

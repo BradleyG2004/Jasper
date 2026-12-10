@@ -7,16 +7,42 @@ L'application envoie des emails pour :
 - signaler une nouvelle demande de réservation et sa décision ;
 - prévenir les valideurs d'une modification du catalogue.
 
-Deux modes, choisis au démarrage de l'API selon le `.env` :
+Trois modes, choisis au démarrage de l'API selon le `.env`, dans cet ordre :
 
-| `SMTP_USER` | Mode                                                                         |
-| ----------- | ---------------------------------------------------------------------------- |
-| vide        | **Console** : le mail s'affiche dans le terminal de `pnpm dev`, rien ne part |
-| une adresse | **SMTP** : vrai envoi, depuis ce compte                                      |
+| Variables          | Mode                                                                         |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `BREVO_API_KEY`    | **Brevo** : vrai envoi par l'API HTTPS de Brevo (hébergeurs sans SMTP)       |
+| `SMTP_USER`        | **SMTP** : vrai envoi, depuis ce compte                                      |
+| ni l'un ni l'autre | **Console** : le mail s'affiche dans le terminal de `pnpm dev`, rien ne part |
 
 Au démarrage, l'API indique le mode retenu. En mode SMTP, elle vérifie aussi tout de suite la
 connexion et les identifiants. Un échec d'envoi est écrit dans les logs et ne bloque jamais
 l'action (inscription, décision…), qui reste enregistrée.
+
+## Envoyer avec Brevo (Render)
+
+L'offre gratuite de Render bloque les ports SMTP : la connexion à Gmail y échoue avec
+`Connection timeout` (`CONNECT_TIMEOUT`). Brevo envoie par HTTPS, qui n'est pas bloqué, et
+reste gratuit jusqu'à 300 mails par jour.
+
+1. Créer un compte sur <https://www.brevo.com>.
+2. **Vérifier l'expéditeur** : « Senders, Domains & Dedicated IPs » → « Senders » → ajouter
+   l'adresse d'envoi (ta Gmail par exemple) et cliquer le lien reçu. Brevo refuse tout envoi
+   depuis une adresse non vérifiée.
+3. **Créer une clé API** : « SMTP & API » → onglet « API Keys » → « Generate a new API key ».
+   Elle commence par `xkeysib-` et ne s'affiche qu'une fois.
+4. Sur Render (ou dans le `.env`) :
+
+   ```dotenv
+   BREVO_API_KEY=xkeysib-…
+   BREVO_SENDER=ton.adresse@gmail.com
+   ```
+
+   Retirer `SMTP_USER` n'est pas nécessaire : Brevo passe avant le SMTP.
+
+Au démarrage, l'API écrit `Mails envoyés par Brevo (API HTTPS) depuis ton.adresse@gmail.com`.
+Un envoi refusé apparaît dans les logs avec la cause donnée par Brevo, par exemple
+`Brevo 400: … sender … not valid` (expéditeur non vérifié) ou `Brevo 401` (clé erronée).
 
 ## Envoyer avec un compte Gmail
 

@@ -166,7 +166,9 @@ Points d'attention :
 - `NODE_ENV=production` est posé dans la commande de démarrage, pas dans les variables :
   au build, il ferait sauter les devDependencies (tsc, vite).
 - Node 26 (`NODE_VERSION`) : il exécute le TypeScript de `packages/shared` sans build.
-- L'offre gratuite de Render bloque les ports SMTP : sans `SMTP_*`, les mails (liens de
+- L'offre gratuite de Render bloque les ports SMTP (`Connection timeout`) : les mails passent
+  par l'API HTTPS de Brevo (`BREVO_API_KEY`, `BREVO_SENDER`, voir
+  [docs/email.md](docs/email.md#envoyer-avec-brevo-render)). Sans elles, les mails (liens de
   vérification, mot de passe oublié) s'affichent dans les logs du service.
 - L'offre gratuite s'endort après 15 min sans visite ; le premier accès prend ~1 min.
 

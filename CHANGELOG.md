@@ -28,6 +28,8 @@
 
 ### Modifié
 
+- Mails par l'API HTTPS de **Brevo** (`BREVO_API_KEY`, `BREVO_SENDER`) quand le SMTP est
+  bloqué, comme sur l'offre gratuite de Render.
 - Déploiement Render + TiDB Cloud : `render.yaml`, `DB_SSL` (TLS vers MySQL), l'API sert le
   front compilé en production.
 

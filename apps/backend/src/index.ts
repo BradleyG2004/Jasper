@@ -5,6 +5,7 @@ import { LocalAuthProvider } from './auth/local-provider.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createPool, isDbReachable } from './db/pool.js';
 import {
+  BrevoEmailNotifier,
   ConsoleEmailNotifier,
   type EmailNotifier,
   loggedNotifier,
@@ -33,8 +34,11 @@ async function main(): Promise<void> {
   }
 
   let sender: EmailNotifier = new ConsoleEmailNotifier(logger);
-  const { smtp } = config;
-  if (smtp) {
+  const { smtp, brevo } = config;
+  if (brevo) {
+    sender = new BrevoEmailNotifier(brevo);
+    logger.info(`Mails envoyés par Brevo (API HTTPS) depuis ${brevo.sender}`);
+  } else if (smtp) {
     const smtpNotifier = new SmtpEmailNotifier(smtp);
     sender = smtpNotifier;
     // A wrong app password shows up at boot, not at the first mail.

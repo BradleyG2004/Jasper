@@ -47,3 +47,14 @@ void describe('loadConfig: DB_SSL', () => {
     assert.equal(loadConfig({ ...BASE, DB_SSL: 'true' }).db.ssl, true);
   });
 });
+
+void describe('loadConfig: Brevo', () => {
+  void it('needs a sender with the key, and is off without the key', () => {
+    assert.equal(loadConfig(BASE).brevo, null);
+    assert.throws(() => loadConfig({ ...BASE, BREVO_API_KEY: 'k' }), ConfigError);
+    assert.deepEqual(loadConfig({ ...BASE, BREVO_API_KEY: 'k', BREVO_SENDER: 'a@b.fr' }).brevo, {
+      apiKey: 'k',
+      sender: 'a@b.fr',
+    });
+  });
+});
