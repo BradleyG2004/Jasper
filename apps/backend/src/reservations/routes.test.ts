@@ -113,6 +113,11 @@ void describe('reservation request workflow', { skip: skipWithoutDb }, () => {
     assert.match(app.mails.sent[0]?.text ?? '', /\/reservations\/[0-9a-f-]{36}/);
   });
 
+  void it('leaves requests to demandeurs: a valideur creates the occupation directly', async () => {
+    const res = await valideur.post('/api/reservation-requests', REQUEST);
+    assert.equal(res.status, 403);
+  });
+
   void it('refuses invalid environments, applications and versions', async () => {
     const [deprecated] = (await versionsOf('PLEIADE-ESRC')).filter((v) => v.isDeprecated);
     const [gd] = await versionsOf('PLEIADE-GD');

@@ -4,7 +4,7 @@ import type { Occupation, ReservationDraftBody } from '@eenv/shared';
 import type { OccupationPatch } from '@eenv/shared/reservations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,6 @@ import { JasperLauncher } from '@/features/jasper/JasperLauncher';
 import { JasperPanel } from '@/features/jasper/JasperPanel';
 import { useJasper } from '@/features/jasper/jasperStore';
 import { useAuth } from '@/features/auth/useAuth';
-import { NewRequestMenu } from '@/features/reservations/NewRequestMenu';
 import { RESERVATIONS_KEY } from '@/features/reservations/reservationKeys';
 import {
   useEnvironments,
@@ -166,12 +165,16 @@ export function CalendarPage() {
             />
           )}
           {isValideur && (
-            <NewRequestMenu
-              onCreateOccupation={() => {
+            <Button
+              size="sm"
+              aria-label="Créer une occupation"
+              onClick={() => {
                 const today = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
                 openCreate(today, today);
               }}
-            />
+            >
+              <Plus aria-hidden />
+            </Button>
           )}
         </div>
       }

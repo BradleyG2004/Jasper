@@ -43,7 +43,7 @@ export function GridEnvRow({
                 role="gridcell"
                 data-empty={empty}
                 {...(empty && {
-                  title: 'Créer une occupation (bientôt)',
+                  title: 'Créer une occupation',
                   onClick: () => {
                     onEmptyCellClick(environment.code, monday);
                   },

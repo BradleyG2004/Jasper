@@ -1,3 +1,4 @@
+import type { Role } from '@eenv/shared';
 import { motion } from 'framer-motion';
 import {
   Boxes,
@@ -27,21 +28,23 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   to: string;
-  valideurOnly?: boolean;
+  /** Shown to this role only. */
+  only?: Role;
 }
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Calendrier', icon: CalendarDays, to: '/' },
-  { label: 'Mes demandes', icon: ClipboardList, to: '/reservations/mine' },
+  // A valideur books directly (occupations), so has no requests of their own.
+  { label: 'Mes demandes', icon: ClipboardList, to: '/reservations/mine', only: 'demandeur' },
   {
     label: 'Demandes à traiter',
     icon: ClipboardCheck,
     to: '/reservations/inbox',
-    valideurOnly: true,
+    only: 'valideur',
   },
-  { label: 'Promotions', icon: Inbox, to: '/promotions', valideurOnly: true },
-  { label: 'Catalogue', icon: Boxes, to: '/catalog', valideurOnly: true },
-  { label: 'Import / export', icon: FileSpreadsheet, to: '/admin/csv-import', valideurOnly: true },
+  { label: 'Promotions', icon: Inbox, to: '/promotions', only: 'valideur' },
+  { label: 'Catalogue', icon: Boxes, to: '/catalog', only: 'valideur' },
+  { label: 'Import / export', icon: FileSpreadsheet, to: '/admin/csv-import', only: 'valideur' },
   { label: 'Profil', icon: UserRound, to: '/profile' },
 ];
 
@@ -68,7 +71,7 @@ export function Sidebar() {
   const { user } = useAuth();
   const [collapsed, setCollapsed] = useStoredFlag('sidebar_collapsed', false);
   const [neon, setNeon] = useStoredFlag(NEON_KEY, true);
-  const items = NAV_ITEMS.filter((item) => !item.valideurOnly || user?.role === 'valideur');
+  const items = NAV_ITEMS.filter((item) => !item.only || item.only === user?.role);
   const ToggleIcon = collapsed ? ChevronsRight : ChevronsLeft;
   return (
     <motion.aside

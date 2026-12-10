@@ -51,6 +51,7 @@ void describe('runJasperTurn', () => {
     await runJasperTurn(deps(provider), {
       session,
       conversationId: 'c1',
+      role: 'demandeur',
       message: 'Boucle infinie ?',
       emit: (event) => void events.push(event),
     });
@@ -75,7 +76,12 @@ void describe('runJasperTurn', () => {
       return round === 2 ? new LLMError('unavailable', 'saturé', true) : toolCall('unknown_tool');
     });
     const session = new JasperSessionStore().get('session-2');
-    const input = { session, conversationId: 'c1', emit: () => undefined };
+    const input = {
+      session,
+      conversationId: 'c1',
+      role: 'demandeur' as const,
+      emit: () => undefined,
+    };
 
     await runJasperTurn(deps(provider), { ...input, message: 'Premier message' });
     const before = session.conversations.get('c1')?.length;
@@ -112,6 +118,7 @@ void describe('runJasperTurn', () => {
       {
         session: new JasperSessionStore().get('session-3'),
         conversationId: 'c1',
+        role: 'demandeur',
         message: 'FORM ?',
         emit: () => undefined,
       },
@@ -166,6 +173,7 @@ void describe('reservation draft through a turn', () => {
       {
         session: new JasperSessionStore().get('session-4'),
         conversationId: 'c1',
+        role: 'demandeur',
         message: 'Fais une demande de réservation pour FORM du 20 au 22 pour le projet Omega',
         emit: (event) => void events.push(event),
       },
