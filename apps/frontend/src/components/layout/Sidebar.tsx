@@ -3,6 +3,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   ClipboardList,
+  FileSpreadsheet,
   Inbox,
   UserRound,
   type LucideIcon,
@@ -31,6 +32,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   { label: 'Promotions', icon: Inbox, to: '/promotions', valideurOnly: true },
   { label: 'Catalogue', icon: Boxes, to: '/catalog', valideurOnly: true },
+  { label: 'Import / export', icon: FileSpreadsheet, to: '/admin/csv-import', valideurOnly: true },
   { label: 'Profil', icon: UserRound, to: '/profile' },
 ];
 

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Inbox } from 'lucide-react';
 import { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { CsvExportButton } from '@/features/csv/CsvExportButton';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/field';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -40,7 +41,10 @@ export function ReservationsInboxPage() {
   };
 
   return (
-    <AppLayout title="Demandes de réservation">
+    <AppLayout
+      title="Demandes de réservation"
+      actions={<CsvExportButton path="/api/csv/export/reservations" label="Exporter" />}
+    >
       <div className="flex max-w-5xl flex-col gap-3">
         <SegmentedControl
           aria-label="Statut"

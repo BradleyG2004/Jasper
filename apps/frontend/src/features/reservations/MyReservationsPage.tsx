@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { CsvExportButton } from '@/features/csv/CsvExportButton';
 import { api } from '@/lib/api';
 import { reservationListKey } from './reservationKeys';
 import { ReservationRow } from './ReservationRow';
@@ -20,11 +21,14 @@ export function MyReservationsPage() {
     <AppLayout
       title="Mes demandes de réservation"
       actions={
-        <Button asChild>
-          <Link to="/reservations/new">
-            <Plus aria-hidden /> Nouvelle demande
-          </Link>
-        </Button>
+        <>
+          <CsvExportButton path="/api/csv/export/reservations" label="Exporter" />
+          <Button asChild>
+            <Link to="/reservations/new">
+              <Plus aria-hidden /> Nouvelle demande
+            </Link>
+          </Button>
+        </>
       }
     >
       <Card className="max-w-4xl p-0">

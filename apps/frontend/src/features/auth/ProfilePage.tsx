@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Modal } from '@/components/ui/modal';
 import { toast } from '@/components/ui/toast';
+import { RecapDownloadCard } from '@/features/csv/RecapDownloadCard';
 import { api } from '@/lib/api';
 import { FormAlert } from './FormAlert';
 import { describeApiError, fieldErrorsOf, type FieldErrors } from './formErrors';
@@ -305,6 +306,7 @@ export function ProfilePage() {
           <h2 className="mb-3 text-[15px] font-semibold text-label">Rôle valideur</h2>
           <PromotionSection user={user} />
         </Card>
+        <RecapDownloadCard />
       </div>
     </AppLayout>
   );
