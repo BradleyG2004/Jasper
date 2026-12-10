@@ -10,6 +10,7 @@ import { rolePromotionsRouter } from './auth/role-promotions/routes.js';
 import { authRouter } from './auth/routes.js';
 import { session } from './auth/session.js';
 import { catalogRouter } from './catalog/routes.js';
+import { csvRouter } from './csv/routes.js';
 import type { EmailNotifier } from './email.js';
 import { errorHandler, notFoundHandler } from './http/errors.js';
 import type { LLMProvider } from './jasper/llm.js';
@@ -58,6 +59,7 @@ export function createApp({
   api.use(rolePromotionsRouter({ pool, notifier }));
   api.use(catalogRouter({ pool, hooks }));
   api.use(reservationsRouter({ pool, hooks }));
+  api.use(csvRouter({ pool }));
   app.use('/api', api);
 
   app.use(notFoundHandler);

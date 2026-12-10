@@ -193,63 +193,80 @@ export async function createReservation(
   if (envCode === null) {
     throw new HttpError(409, 'NO_ENVIRONMENT', 'Aucun environnement actif à proposer.');
   }
+  const id = await withTransaction(pool, (conn) =>
+    insertReservation(conn, { demandeurId: actor.id, auditActor: actor.email, input, envCode }),
+  );
+  return { reservation: await getReservation(pool, actor, id), envSuggestion };
+}
+
+export interface ReservationInsert {
+  demandeurId: string;
+  auditActor: string;
+  input: NewReservation;
+  envCode: string;
+}
+
+/** Inserts a pending request on the caller's connection, so a CSV import can batch it. */
+export async function insertReservation(
+  conn: PoolConnection,
+  { demandeurId, auditActor, input, envCode }: ReservationInsert,
+): Promise<string> {
+  const period = dayPeriod(input.startDate, input.endDate);
   const id = randomUUID();
-  await withTransaction(pool, async (conn) => {
-    const envId = await requireId(
+  const envId = await requireId(
+    conn,
+    'SELECT id FROM eenv_environments WHERE code = ? AND is_active = 1',
+    [envCode],
+    invalid('UNKNOWN_ENVIRONMENT', `Environnement ${envCode} inconnu ou inactif.`),
+  );
+  await conn.execute(
+    `INSERT INTO eenv_reservation_requests
+       (id, demandeur_id, project_name, team_name, environment_id, start_at, end_at, mep_date,
+        apps_versions_free_text, note)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      demandeurId,
+      input.projectName,
+      input.teamName,
+      envId,
+      period.start,
+      period.end,
+      input.mepDate ?? null,
+      input.appsVersionsFreeText ?? null,
+      input.note ?? null,
+    ],
+  );
+  for (const [position, { appCode, versionId }] of input.apps.entries()) {
+    const appId = await requireId(
       conn,
-      'SELECT id FROM eenv_environments WHERE code = ? AND is_active = 1',
-      [envCode],
-      invalid('UNKNOWN_ENVIRONMENT', `Environnement ${envCode} inconnu ou inactif.`),
+      'SELECT id FROM eenv_applications WHERE code = ? AND is_active = 1',
+      [appCode],
+      invalid('UNKNOWN_APPLICATION', `Application ${appCode} inconnue ou inactive.`),
     );
-    await conn.execute(
-      `INSERT INTO eenv_reservation_requests
-         (id, demandeur_id, project_name, team_name, environment_id, start_at, end_at, mep_date,
-          apps_versions_free_text, note)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        actor.id,
-        input.projectName,
-        input.teamName,
-        envId,
-        period.start,
-        period.end,
-        input.mepDate ?? null,
-        input.appsVersionsFreeText ?? null,
-        input.note ?? null,
-      ],
-    );
-    for (const [position, { appCode, versionId }] of input.apps.entries()) {
-      const appId = await requireId(
+    if (versionId !== undefined) {
+      await requireId(
         conn,
-        'SELECT id FROM eenv_applications WHERE code = ? AND is_active = 1',
-        [appCode],
-        invalid('UNKNOWN_APPLICATION', `Application ${appCode} inconnue ou inactive.`),
-      );
-      if (versionId !== undefined) {
-        await requireId(
-          conn,
-          `SELECT id FROM eenv_application_versions
-            WHERE id = ? AND application_id = ? AND is_deprecated = 0`,
-          [versionId, appId],
-          invalid('UNKNOWN_VERSION', `Version inconnue ou dépréciée pour ${appCode}.`),
-        );
-      }
-      await conn.execute(
-        `INSERT INTO eenv_reservation_apps (reservation_id, position, application_id, version_id)
-         VALUES (?, ?, ?, ?)`,
-        [id, position, appId, versionId ?? null],
+        `SELECT id FROM eenv_application_versions
+          WHERE id = ? AND application_id = ? AND is_deprecated = 0`,
+        [versionId, appId],
+        invalid('UNKNOWN_VERSION', `Version inconnue ou dépréciée pour ${appCode}.`),
       );
     }
-    await writeAudit(conn, {
-      entityType: 'reservation_request',
-      entityId: id,
-      action: 'reservation_created',
-      actor: actor.email,
-      after: { ...input, envCode },
-    });
+    await conn.execute(
+      `INSERT INTO eenv_reservation_apps (reservation_id, position, application_id, version_id)
+       VALUES (?, ?, ?, ?)`,
+      [id, position, appId, versionId ?? null],
+    );
+  }
+  await writeAudit(conn, {
+    entityType: 'reservation_request',
+    entityId: id,
+    action: 'reservation_created',
+    actor: auditActor,
+    after: { ...input, envCode, demandeurId },
   });
-  return { reservation: await getReservation(pool, actor, id), envSuggestion };
+  return id;
 }
 
 interface LockedRow extends RowDataPacket {

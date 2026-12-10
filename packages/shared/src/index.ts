@@ -244,3 +244,9 @@ export type JasperEvent =
   | { type: 'highlight_cells'; occupation_ids: string[] }
   | { type: 'done'; model?: string }
   | { type: 'error'; code: JasperErrorCode; message: string; retryable: boolean };
+
+/** POST /api/csv/import/* — lines are numbered as in Excel (header = line 1). */
+export interface ImportResult {
+  successCount: number;
+  failedRows: { rowNumber: number; errors: string[] }[];
+}

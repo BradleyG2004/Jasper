@@ -61,8 +61,9 @@ export async function startTestApp(pool: Pool): Promise<TestApp> {
 
 export interface TestResponse {
   status: number;
-  /** Parsed JSON body, `undefined` when empty. */
+  /** Parsed JSON body, the text for other types, `undefined` when empty. */
   body: unknown;
+  headers: Headers;
   setCookie: string[];
 }
 
@@ -92,14 +93,20 @@ export class TestClient {
     return this.send('PATCH', path, body);
   }
 
+  /** Posts `content` as the raw body (a CSV file). */
+  upload(path: string, content: string | Uint8Array, type = 'text/csv'): Promise<TestResponse> {
+    return this.send('POST', path, content, true, type);
+  }
+
   private async send(
     method: string,
     path: string,
     body?: unknown,
     csrf = true,
+    rawType?: string,
   ): Promise<TestResponse> {
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (body !== undefined) headers['Content-Type'] = rawType ?? 'application/json';
     if (this.jar.size > 0) {
       headers.Cookie = [...this.jar].map(([name, value]) => `${name}=${value}`).join('; ');
     }
@@ -109,12 +116,20 @@ export class TestClient {
     const res = await fetch(`${this.baseUrl}${path}`, {
       method,
       headers,
-      ...(body !== undefined && { body: JSON.stringify(body) }),
+      ...(body !== undefined && {
+        body: rawType ? (body as string | Uint8Array) : JSON.stringify(body),
+      }),
     });
     const setCookie = res.headers.getSetCookie();
     for (const header of setCookie) this.store(header);
     const text = await res.text();
-    return { status: res.status, body: text === '' ? undefined : JSON.parse(text), setCookie };
+    const json = res.headers.get('content-type')?.includes('application/json') ?? false;
+    return {
+      status: res.status,
+      body: text === '' ? undefined : json ? JSON.parse(text) : text,
+      headers: res.headers,
+      setCookie,
+    };
   }
 
   private store(header: string): void {

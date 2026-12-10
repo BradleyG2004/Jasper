@@ -38,6 +38,11 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
     res.status(400).json(body('INVALID_JSON', 'Corps de requête JSON invalide'));
     return;
   }
+  // A body over the parser's `limit` (CSV imports).
+  if (err instanceof Error && 'type' in err && err.type === 'entity.too.large') {
+    res.status(413).json(body('PAYLOAD_TOO_LARGE', 'Fichier trop volumineux.'));
+    return;
+  }
   req.log.error({ err }, 'unhandled error');
   res.status(500).json(body('INTERNAL_ERROR', 'Unexpected server error'));
 };
