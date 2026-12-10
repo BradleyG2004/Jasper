@@ -15,6 +15,7 @@ import type {
   Occupation,
   OccupationType,
   ReservationDraftBody,
+  Role,
 } from '@eenv/shared';
 import { createReservationSchema } from '@eenv/shared/reservations';
 import {
@@ -42,6 +43,8 @@ export interface ToolContext {
   catalog: Catalog;
   /** Start of "today" (UTC midnight), default lower bound of searches. */
   today: string;
+  /** Role of the user talking to Jasper: a valideur creates occupations, not requests. */
+  role: Role;
 }
 
 export interface DraftAction {
@@ -250,12 +253,6 @@ function nextDay(date: string): Date {
   return new Date(dayStart(date).getTime() + DAY_MS);
 }
 
-/** Inclusive last day: all-day occupations store an exclusive end. */
-function lastDay(occupation: Occupation): string {
-  const end = new Date(occupation.endAt).getTime() - (occupation.allDay ? DAY_MS : 0);
-  return new Date(end).toISOString().slice(0, 10);
-}
-
 function failure(error: string, extra: ToolResult = {}): ToolOutcome {
   return { kind: 'error', result: { error, ...extra } };
 }
@@ -291,6 +288,11 @@ function unknownCodes(
     ...(badEnvs.length > 0 && { unknown_env_codes: badEnvs, known_env_codes: [...envs] }),
     ...(badTypes.length > 0 && { unknown_type_codes: badTypes, known_type_codes: [...types] }),
   });
+}
+
+/** Inclusive last day: the day of the instant just before the exclusive end (as the edit form). */
+function lastDay(occupation: Occupation): string {
+  return new Date(Date.parse(occupation.endAt) - 1).toISOString().slice(0, 10);
 }
 
 function fieldsOf(occupation: Occupation): JasperDraftFields {
@@ -480,6 +482,11 @@ async function draftCancel(raw: unknown, ctx: ToolContext): Promise<ToolOutcome>
 }
 
 async function draftReservation(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  if (ctx.role === 'valideur') {
+    return failure(
+      'Un valideur ne fait pas de demande de réservation : propose draft_create_occupation.',
+    );
+  }
   const args = reservationArgs.parse(raw);
   const unknown = unknownCodes(ctx.catalog, args.env_code === undefined ? [] : [args.env_code]);
   if (unknown) return unknown;

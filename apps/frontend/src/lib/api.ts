@@ -5,6 +5,7 @@ import type {
   CreateReservationResponse,
   EnvSuggestion,
   Environment,
+  ImportResult,
   Occupation,
   OccupationQuery,
   OccupationType,
@@ -18,6 +19,8 @@ import type { SignupInput } from '@eenv/shared/auth';
 import type {
   ApplicationInput,
   CreateReservationInput,
+  OccupationCreateInput,
+  OccupationPatch,
   VersionInput,
 } from '@eenv/shared/reservations';
 
@@ -60,15 +63,18 @@ export function csrfHeader(): Record<string, string> {
   return token ? { 'X-CSRF-Token': token } : {};
 }
 
-async function getJson<T>(
-  path: string,
-  params: Record<string, string | undefined> = {},
-): Promise<T> {
+type Params = Record<string, string | undefined>;
+
+function withParams(path: string, params: Params): URL {
   const url = new URL(path, window.location.origin);
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== '') url.searchParams.set(key, value);
   }
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  return url;
+}
+
+async function getJson<T>(path: string, params: Params = {}): Promise<T> {
+  const res = await fetch(withParams(path, params), { headers: { Accept: 'application/json' } });
   if (!res.ok) throw await toApiError(res);
   // The API contract is the shared DTO types; responses are trusted as such.
   return (await res.json()) as T;
@@ -90,6 +96,29 @@ async function send<T>(method: 'POST' | 'PATCH', path: string, body?: unknown): 
   return (text === '' ? undefined : JSON.parse(text)) as T;
 }
 
+/** Posts a CSV file as the raw body (no multipart). */
+async function uploadCsv(path: string, file: Blob): Promise<ImportResult> {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'text/csv', ...csrfHeader() },
+    body: file,
+  });
+  if (!res.ok) throw await toApiError(res);
+  return (await res.json()) as ImportResult;
+}
+
+/** Saves a CSV export under the name the API gives in Content-Disposition. */
+export async function downloadCsv(path: string, params: Params = {}): Promise<void> {
+  const res = await fetch(withParams(path, params));
+  if (!res.ok) throw await toApiError(res);
+  const disposition = res.headers.get('content-disposition') ?? '';
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'export.csv';
+  const href = URL.createObjectURL(await res.blob());
+  const link = Object.assign(document.createElement('a'), { href, download: name });
+  link.click();
+  URL.revokeObjectURL(href);
+}
+
 const post = <T = undefined>(path: string, body?: unknown) => send<T>('POST', path, body);
 const patch = <T>(path: string, body: unknown) => send<T>('PATCH', path, body);
 
@@ -99,6 +128,11 @@ export const api = {
   environments: () => getJson<Environment[]>('/api/environments'),
   occupationTypes: () => getJson<OccupationType[]>('/api/occupation-types'),
   occupations: (query: OccupationQuery) => getJson<Occupation[]>('/api/occupations', { ...query }),
+  createOccupation: (input: OccupationCreateInput) => post<Occupation>('/api/occupations', input),
+  updateOccupation: (id: string, change: OccupationPatch) =>
+    patch<Occupation>(`/api/occupations/${id}`, change),
+  importCsv: (kind: 'occupations' | 'reservation-requests', file: Blob, strict: boolean) =>
+    uploadCsv(`/api/csv/import/${kind}${strict ? '?strict=true' : ''}`, file),
 
   me: () => getJson<User>('/api/auth/me'),
   signup: (input: SignupInput) => post<User>('/api/auth/signup', input),

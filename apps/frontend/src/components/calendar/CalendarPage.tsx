@@ -1,9 +1,10 @@
 import type { DatesSetArg } from '@fullcalendar/core';
 import type FullCalendar from '@fullcalendar/react';
 import type { Occupation, ReservationDraftBody } from '@eenv/shared';
+import type { OccupationPatch } from '@eenv/shared/reservations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
-import { AlertTriangle } from 'lucide-react';
+import { Plus, WarningDiamond } from 'pixelarticons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,6 @@ import { JasperLauncher } from '@/features/jasper/JasperLauncher';
 import { JasperPanel } from '@/features/jasper/JasperPanel';
 import { useJasper } from '@/features/jasper/jasperStore';
 import { useAuth } from '@/features/auth/useAuth';
-import { NewRequestMenu } from '@/features/reservations/NewRequestMenu';
 import { RESERVATIONS_KEY } from '@/features/reservations/reservationKeys';
 import {
   useEnvironments,
@@ -36,16 +36,16 @@ import { api } from '@/lib/api';
 import { capitalize } from '@/lib/format';
 import { CalendarToolbar } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
+import { OccupationCreateModal, type CreateRequest } from './OccupationCreateModal';
 import { OccupationDetailsModal } from './OccupationDetailsModal';
+import { formOfDraft, patchOfDraft } from './occupationEdit';
 
 function dayStartIso(day: string): string {
   return `${day}T00:00:00.000Z`;
 }
 
-function stubCreateOccupation(_envCode: string, _weekStart: string) {
-  // Wired to the occupation form once the CRUD exists.
-  toast('Création d’occupation : disponible dans une prochaine itération');
-}
+/** Type preselected in a new occupation: an intervention, the usual direct booking. */
+const DEFAULT_TYPE = 'intervention';
 
 export function CalendarPage() {
   const calendarRef = useRef<FullCalendar>(null);
@@ -53,6 +53,8 @@ export function CalendarPage() {
   const [periodTitle, setPeriodTitle] = useState('');
   const [range, setRange] = useState<VisibleRange | null>(null);
   const [selected, setSelected] = useState<Occupation | null>(null);
+  // A Jasper creation draft is dismissed once its occupation exists.
+  const [creating, setCreating] = useState<(CreateRequest & { actionId?: string }) | null>(null);
 
   const { state: jasper, dismissDraft } = useJasper();
   const { user } = useAuth();
@@ -69,8 +71,45 @@ export function CalendarPage() {
       toast(`Demande refusée : ${error.message}`, 'error');
     },
   });
+  const applyOccupation = useMutation({
+    mutationFn: ({
+      occupationId,
+      change,
+    }: {
+      actionId: string;
+      occupationId: string;
+      change: OccupationPatch;
+    }) => api.updateOccupation(occupationId, change),
+    onSuccess: (saved, { actionId }) => {
+      toast(saved.status === 'cancelled' ? 'Occupation annulée' : 'Occupation modifiée');
+      dismissDraft(actionId);
+      void queryClient.invalidateQueries({ queryKey: ['occupations'] });
+    },
+    onError: (error) => {
+      toast(`Modification refusée : ${error.message}`, 'error');
+    },
+  });
   const environments = useEnvironments();
   const types = useOccupationTypes();
+  const isValideur = user?.role === 'valideur';
+  /** Blank occupation on `envCode` (first environment by default), from `start` to `end`. */
+  const openCreate = (start: string, end: string, envCode?: string) => {
+    const typeCode = types.data?.some((t) => t.code === DEFAULT_TYPE)
+      ? DEFAULT_TYPE
+      : (types.data?.[0]?.code ?? '');
+    setCreating({
+      source: 'ui',
+      initial: {
+        envCode: envCode ?? environments.data?.[0]?.code ?? '',
+        typeCode,
+        startDate: start,
+        endDate: end,
+        title: '',
+        description: '',
+        requesterUpn: '',
+      },
+    });
+  };
   const isGrid = filters.view === 'grid';
   const gridStart = filters.weekStart;
   const weeksCount = useWeeksCount();
@@ -125,7 +164,18 @@ export function CalendarPage() {
               onToday={() => calendar()?.today()}
             />
           )}
-          {user?.role === 'valideur' && <NewRequestMenu />}
+          {isValideur && (
+            <Button
+              size="sm"
+              aria-label="Créer une occupation"
+              onClick={() => {
+                const today = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
+                openCreate(today, today);
+              }}
+            >
+              <Plus aria-hidden />
+            </Button>
+          )}
         </div>
       }
       banner={
@@ -145,7 +195,7 @@ export function CalendarPage() {
             role="alert"
             className="mx-5 mt-4 flex items-center gap-3 rounded-control bg-humanis/10 px-3 py-2 text-[13px] text-label"
           >
-            <AlertTriangle className="size-4 text-humanis" aria-hidden />
+            <WarningDiamond className="size-4 text-humanis" aria-hidden />
             <span className="flex-1">
               Impossible de charger les occupations : {occupations.error.message}. L’API et MySQL
               sont-ils lancés ?
@@ -181,7 +231,12 @@ export function CalendarPage() {
               weekStart={gridStart}
               weeksCount={weeksCount}
               onOccupationClick={setSelected}
-              onEmptyCellClick={stubCreateOccupation}
+              onEmptyCellClick={(envCode, weekStart) => {
+                // Monday to Friday of the clicked week; demandeurs request instead.
+                if (isValideur) openCreate(weekStart, addDays(weekStart, 4), envCode);
+                else
+                  toast('Pour réserver un environnement : « Mes demandes » → « Nouvelle demande »');
+              }}
               highlight={jasper.highlight}
             />
           ) : (
@@ -200,12 +255,34 @@ export function CalendarPage() {
         onClose={() => {
           setSelected(null);
         }}
+        canEdit={isValideur}
+      />
+      <OccupationCreateModal
+        request={creating}
+        onClose={() => {
+          setCreating(null);
+        }}
+        onCreated={() => {
+          if (creating?.actionId) dismissDraft(creating.actionId);
+          setCreating(null);
+        }}
       />
       <JasperHighlight calendarRef={calendarRef} />
       <JasperLauncher />
       <JasperPanel
         renderDraft={(block) => {
-          const draft = block.preview.reservation;
+          const { actionId, occupationId, preview } = block;
+          const draft = preview.reservation;
+          // Update and cancel drafts go through PATCH /api/occupations/:id.
+          const change: OccupationPatch | null =
+            occupationId === null || preview.before === null
+              ? null
+              : block.draftKind === 'cancel'
+                ? {
+                    status: 'cancelled',
+                    ...(preview.reason !== undefined && { reason: preview.reason }),
+                  }
+                : patchOfDraft(preview.before, preview.after);
           return (
             <AnimatePresence>
               {!block.dismissed && (
@@ -213,14 +290,29 @@ export function CalendarPage() {
                   kind={block.draftKind}
                   preview={block.preview}
                   onApply={
-                    draft &&
-                    (() => {
-                      applyReservation.mutate({ actionId: block.actionId, body: draft });
-                    })
+                    draft
+                      ? () => {
+                          applyReservation.mutate({ actionId, body: draft });
+                        }
+                      : block.draftKind === 'create'
+                        ? () => {
+                            // Opens the form: the user adds a requester or overrides overlaps.
+                            setCreating({
+                              actionId,
+                              source: 'jasper',
+                              initial: formOfDraft(preview.after),
+                            });
+                          }
+                        : change && occupationId !== null
+                          ? () => {
+                              applyOccupation.mutate({ actionId, occupationId, change });
+                            }
+                          : undefined
                   }
                   applying={
-                    applyReservation.isPending &&
-                    applyReservation.variables.actionId === block.actionId
+                    (applyReservation.isPending &&
+                      applyReservation.variables.actionId === actionId) ||
+                    (applyOccupation.isPending && applyOccupation.variables.actionId === actionId)
                   }
                   onReject={() => {
                     dismissDraft(block.actionId);

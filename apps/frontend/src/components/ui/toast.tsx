@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Close } from 'pixelarticons/react';
 import { Toast as ToastPrimitive } from 'radix-ui';
 import { useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
@@ -61,7 +61,7 @@ function Toaster() {
         >
           <ToastPrimitive.Title className="flex-1">{item.title}</ToastPrimitive.Title>
           <ToastPrimitive.Close aria-label="Fermer" className="opacity-70 hover:opacity-100">
-            <X className="size-4" />
+            <Close className="size-4" />
           </ToastPrimitive.Close>
         </ToastPrimitive.Root>
       ))}

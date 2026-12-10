@@ -14,6 +14,34 @@ Monorepo pnpm :
 > **Prototype** : installation locale pour le développement et les démos, pas pour la
 > production.
 
+## Fonctionnalités (V1)
+
+- **Planning** des environnements : grille par semaines, vues Mois et Semaine, filtres
+  (environnement, type, recherche), détail d'une occupation au clic.
+- **Création et édition des occupations** par les valideurs : bouton `+`, clic sur une
+  cellule vide de la grille, « Modifier » dans le détail, ou brouillon de Jasper validé ; les
+  chevauchements sont signalés et peuvent être forcés.
+- **Demandes de réservation** : un demandeur demande un environnement, un valideur approuve
+  (l'occupation est créée) ou rejette ; mails à chaque étape. Un valideur ne fait pas de
+  demande : il crée l'occupation directement.
+- **Catalogue** des applications et versions (valideurs).
+- **Import / export CSV** des occupations et des demandes, et **récapitulatif personnel**
+  téléchargeable depuis le profil ([docs/csv-formats.md](docs/csv-formats.md)).
+- **Jasper**, assistant qui lit le planning et prépare des brouillons (création,
+  modification, annulation d'occupation, demande de réservation) que l'utilisateur valide.
+- **Légende** (bouton `?`), menu latéral repliable, thème clair / sombre, fond animé
+  désactivable (« Fond animé » dans Apparence ; figé si le système réduit les animations).
+
+Rôles : un **demandeur** consulte le planning, fait et suit ses demandes, exporte les siennes.
+Un **valideur** consulte le planning, crée et modifie les occupations directement, décide des
+demandes, administre le catalogue, importe et exporte tout, et valide les promotions. Parcours type :
+le demandeur dépose sa demande → les valideurs reçoivent un mail → l'un d'eux approuve →
+l'occupation apparaît sur le planning et le demandeur est prévenu.
+
+![Planning d'un valideur, thème clair, menu déplié et fond animé](docs/images/v1-light.png)
+
+![Légende ouverte, thème sombre, menu replié](docs/images/v1-dark.png)
+
 ## Prérequis
 
 - Node.js ≥ 24, pnpm (`corepack enable`)
@@ -95,11 +123,27 @@ Pour qu’ils partent vraiment, depuis un compte Gmail :
 
 ## Demandes de réservation
 
-Un utilisateur demande un environnement pour un projet (« Mes demandes » → « Nouvelle
+Un demandeur demande un environnement pour un projet (« Mes demandes » → « Nouvelle
 demande ») ; l’app suggère l’environnement libre le moins chargé. Un valideur approuve ou
 rejette dans « Demandes à traiter », et l’approbation crée l’occupation. Les valideurs gèrent
 aussi le catalogue des applications et de leurs versions. Détails :
 [docs/reservation-workflow.md](docs/reservation-workflow.md).
+
+## Import / export CSV
+
+Page « Import / export » (valideurs) : déposer un fichier « CSV UTF-8 » d'Excel (séparateur
+`;`), vérifier l'aperçu, choisir « tout ou rien » ou tolérant, lire le rapport ligne par
+ligne. Boutons « Exporter » sur « Mes demandes » et « Demandes à traiter », récapitulatif
+personnel dans le profil. Colonnes et règles : [docs/csv-formats.md](docs/csv-formats.md).
+
+Après une mise à jour du code : `pnpm --filter backend db:migrate` (la migration 004 ajoute la
+source `csv` aux occupations).
+
+## Passer à Entra ID
+
+L'authentification locale (email + mot de passe) est isolée derrière `AuthProvider` ; la
+connexion Microsoft Entra ID de l'entreprise la remplacera sans toucher aux rôles ni aux
+pages. Étapes : [docs/auth.md](docs/auth.md#passer-à-entra-id).
 
 ## Scripts racine
 
@@ -128,8 +172,9 @@ ils passent dans un bottom sheet, derrière un bouton « Filtres (n) ».
 
 Assistant en langage naturel, en français. Il **lit** le planning et **prépare des brouillons**,
 sans jamais écrire en base lui-même. Sur un brouillon de demande de réservation, « Appliquer »
-envoie la demande, qui suit le circuit normal de validation. Les brouillons de modification
-d'occupation attendent le CRUD de l'itération 4.
+envoie la demande, qui suit le circuit normal de validation. Pour un valideur, un brouillon
+de création ouvre le formulaire « Nouvelle occupation » prérempli ; ceux de modification et
+d'annulation s'appliquent directement.
 
 ![Panel Jasper ouvert](docs/images/jasper-panel.png)
 

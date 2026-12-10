@@ -5,7 +5,7 @@
  */
 import type { Pool } from 'mysql2/promise';
 import type { Logger } from 'pino';
-import type { JasperEvent } from '@eenv/shared';
+import type { JasperEvent, Role } from '@eenv/shared';
 import { listEnvironments } from '../modules/environments/environments.repository.js';
 import { listOccupationTypes } from '../modules/occupationTypes/occupationTypes.repository.js';
 import type { ChatPart, ChatTurn, GenerateRequest, LLMProvider, ToolCall } from './llm.js';
@@ -62,6 +62,7 @@ export interface TurnInput {
   session: JasperSession;
   conversationId: string;
   message: string;
+  role: Role;
   emit: (event: JasperEvent) => void;
   signal?: AbortSignal;
 }
@@ -139,6 +140,7 @@ async function runTools(
       scrubber: input.session.scrubber,
       catalog: context.catalog,
       today: context.today,
+      role: input.role,
     });
     const count = outcome.kind === 'read' ? outcome.count : outcome.kind === 'draft' ? 1 : 0;
     input.emit({ type: 'tool_result', tool: call.name, count });
@@ -152,6 +154,7 @@ async function runTools(
         type: 'draft_action',
         action_id: draft.id,
         kind: draft.kind,
+        occupation_id: draft.occupationId,
         preview: draft.preview,
       });
     }

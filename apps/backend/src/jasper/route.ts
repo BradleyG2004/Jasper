@@ -156,6 +156,7 @@ export function jasperRouter({
           session: sessions.get(session),
           conversationId,
           message,
+          role: currentUser(req.user).role,
           emit,
           signal: abort.signal,
         },

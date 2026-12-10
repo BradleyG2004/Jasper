@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Inbox, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, Inbox, Logout, User as UserIcon } from 'pixelarticons/react';
 import { DropdownMenu } from 'radix-ui';
 import { Link, useNavigate } from 'react-router';
 import { Badge } from '@/components/ui/badge';
@@ -49,7 +49,7 @@ export function UserMenu() {
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <Button variant="ghost" className="gap-2 px-2">
-            <UserRound aria-hidden />
+            <UserIcon aria-hidden />
             <span className="max-w-40 truncate">{user.displayName}</span>
             <Badge variant={user.role === 'valideur' ? 'brand' : 'neutral'}>{user.role}</Badge>
             <ChevronDown className="size-3.5 text-label-2" aria-hidden />
@@ -65,11 +65,11 @@ export function UserMenu() {
               {user.email}
             </DropdownMenu.Label>
             <DropdownMenu.Item className={menuItemClass} onSelect={() => void navigate('/profile')}>
-              <UserRound className="size-4" aria-hidden /> Profil
+              <UserIcon className="size-4" aria-hidden /> Profil
             </DropdownMenu.Item>
             <DropdownMenu.Separator className="my-1 h-px bg-separator" />
             <DropdownMenu.Item className={menuItemClass} onSelect={() => void logout()}>
-              <LogOut className="size-4" aria-hidden /> Déconnexion
+              <Logout className="size-4" aria-hidden /> Déconnexion
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>

@@ -14,6 +14,7 @@ import { useAuth } from '@/features/auth/useAuth';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { ApplicationsAdminPage } from '@/features/catalog/ApplicationsAdminPage';
 import { VersionsAdminPage } from '@/features/catalog/VersionsAdminPage';
+import { CsvImportPage } from '@/features/csv/CsvImportPage';
 import { JasperProvider } from '@/features/jasper/jasperStore';
 import { MyReservationsPage } from '@/features/reservations/MyReservationsPage';
 import { ReservationDetailPage } from '@/features/reservations/ReservationDetailPage';
@@ -93,6 +94,14 @@ function AppRoutes() {
         element={
           <AuthGuard requiredRole="valideur">
             <VersionsAdminPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/admin/csv-import"
+        element={
+          <AuthGuard requiredRole="valideur">
+            <CsvImportPage />
           </AuthGuard>
         }
       />

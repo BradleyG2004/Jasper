@@ -6,7 +6,8 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 
 - [ ] Table d'alias d'environnements par source (`eenv_environment_aliases(source, alias, environment_id)`) :
       Excel `TST` → `FTPM`, `"PERF "` (espace finale) → `PERF`, CHECKAPP `TPM` / `RECF` / `INT` → à mapper.
-- [ ] Ingestion de la feuille « Occupation des env » (tableau `Tableau6`, 146 lignes) :
+- [ ] Reprise de la feuille « Occupation des env » (tableau `Tableau6`, 146 lignes) par l’import CSV
+      ([docs/csv-formats.md](docs/csv-formats.md)) :
       `Interlocuteur` → `requester_label`, `Utilisation` + `Commentaire` → `description`,
       `Fin` inclusive → `end_at` exclusif (+1 jour).
 - [ ] Entité « release P@ » (4.42 → 4.46…) avec dates d'installation par env (feuille `Param`, tableau `TAB_versions`).
@@ -20,12 +21,13 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Passer à TypeScript 7 dès que `typescript-eslint` le supporte (peer actuel `<6.1`).
 - [ ] Fichier `Inter` variable chargé en local : vérifier le rendu Windows vs Segoe UI.
 - [ ] Bundle front > 500 kB (FullCalendar) : découper en chunks (`build.rolldownOptions.output.codeSplitting`).
-- [ ] Tests automatisés (Vitest côté API : parsing de requête, mapping des lignes ; e2e Playwright du calendrier).
 - [ ] Plusieurs demandeurs dans une même cellule Excel : passer à une table de liaison si besoin.
 - [ ] Famille d'environnement (Recette / Projets / Migrations / Production) : colonne en base au lieu
       d'une déduction par code côté front (`EnvFilter.tsx`).
 - [ ] Charte : valider les codes corail / bleu nuit / sable avec le Brand Portal MH, logo officiel,
-      police propriétaire « mmh » (fallback actuel : SF / Inter).
+      police propriétaire « mmh » (actuel : Panchang pour les titres, SF / Inter pour le texte).
+- [ ] Icônes pixel art : dessinées sur 24 px, elles s'affichent souvent en 16 px et perdent leur
+      netteté ; passer les icônes en 12 ou 24 px si le flou gêne.
 - [ ] Tests e2e Playwright : reprendre le scénario d'audit (filtre, modal, vues, thème).
 - [ ] Sortir le projet de OneDrive : un lint a échoué une fois, sans raison, pendant une synchro.
 
@@ -58,7 +60,6 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Grille : zoom 4 / 8 / 24 semaines, et vue liste de repli sur mobile (hors scope iter 3).
 - [ ] Grille : virtualisation des lignes au-delà d'environ 50 environnements.
 - [ ] Vues Mois / Semaine : réutiliser `weekStart` comme date d'ancrage dans l'URL.
-- [ ] Brancher `onEmptyCellClick(envCode, weekStart)` sur le formulaire de création (CRUD).
 - [ ] Tests front de `filterState` : il importe `../grid/lib/weeks` sans extension, ce que
       `node --test` ne résout pas ; passer par une extension `.ts` ou un loader.
 - [ ] Typecheck du hook pre-commit : échec intermittent de résolution des types `@tanstack`
@@ -88,3 +89,15 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Boîte des valideurs : pagination et filtres côté serveur au-delà de quelques centaines
       de demandes.
 - [ ] Badge « Demandes à traiter (N) » dans la barre latérale, comme les promotions.
+
+## Après la V1 (itération 8)
+
+- [ ] Modifications concurrentes d'une occupation : la dernière écriture gagne, sans
+      avertissement. Ajouter un contrôle de version (`updated_at` renvoyé au PATCH, 409 si
+      l'occupation a changé entre-temps) si deux valideurs se marchent dessus.
+- [ ] Prévenir par mail le demandeur d'une occupation modifiée ou annulée par un valideur.
+- [ ] Import CSV : vérifier les chevauchements quand l'import servira à autre chose que la
+      reprise de l'Excel.
+- [ ] Export des occupations annulées (l'export ne lit que les actives).
+- [ ] Itération 7 : préférences de notification par utilisateur.
+- [ ] Récap en PDF si les utilisateurs le demandent.

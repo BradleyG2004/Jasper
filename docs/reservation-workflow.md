@@ -109,12 +109,13 @@ factice.
 | `/reservations/inbox` | valideur | Onglets En attente (N) / Approuvées / Rejetées / Toutes, filtres |
 | `/catalog`, `/:code`  | valideur | Applications et versions                                         |
 
-Le calendrier gagne un menu `+` réservé aux valideurs. Il propose « Nouvelle demande de
-réservation », et « Créer une intervention (direct) » désactivé jusqu'à l'itération 4.
+Les demandes sont faites par les demandeurs : un valideur crée l'occupation directement
+(bouton `+` du calendrier), et `POST /api/reservation-requests` lui répond 403. « Mes
+demandes » n'apparaît donc que dans le menu d'un demandeur.
 
 ## Jasper
 
 L'outil `draft_create_reservation_request` valide le brouillon avec le même schéma zod que
 l'API et y joint la suggestion d'environnement. Il ne crée rien. « Appliquer » sur la carte
-envoie `POST /api/reservation-requests` au nom de l'utilisateur, quel que soit son rôle, et
-la demande suit ensuite le circuit normal.
+envoie `POST /api/reservation-requests` au nom du demandeur, et la demande suit ensuite le
+circuit normal. Pour un valideur, l'outil refuse et propose `draft_create_occupation`.

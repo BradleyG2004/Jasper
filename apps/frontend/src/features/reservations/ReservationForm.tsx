@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { Close, Plus } from 'pixelarticons/react';
 import { useId, useState } from 'react';
 import type * as React from 'react';
 import { useNavigate } from 'react-router';
@@ -90,7 +90,7 @@ function AppVersionRow({
           ))}
       </select>
       <Button type="button" variant="ghost" size="icon" aria-label="Retirer" onClick={onRemove}>
-        <X />
+        <Close />
       </Button>
     </div>
   );

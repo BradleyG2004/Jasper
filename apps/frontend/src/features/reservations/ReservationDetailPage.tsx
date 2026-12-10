@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarCheck } from 'lucide-react';
+import { ArrowLeft, CalendarText } from 'pixelarticons/react';
 import type * as React from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { ReservationRequest } from '@eenv/shared';
@@ -91,7 +91,7 @@ export function ReservationDetailPage() {
                 {r.status === 'approved' && r.occupationId !== null && (
                   <Button asChild variant="secondary" size="sm">
                     <Link to={calendarLink(r)}>
-                      <CalendarCheck aria-hidden /> Voir l’occupation dans le calendrier
+                      <CalendarText aria-hidden /> Voir l’occupation dans le calendrier
                     </Link>
                   </Button>
                 )}

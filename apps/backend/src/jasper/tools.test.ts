@@ -14,6 +14,7 @@ const context: ToolContext = {
   scrubber: new Scrubber(),
   catalog: { environments: [], types: [] },
   today: '2026-12-08',
+  role: 'demandeur',
 };
 
 void describe('search_occupations date order', () => {
@@ -109,5 +110,14 @@ void describe('draft_create_reservation_request', () => {
       withCatalog,
     );
     assert.deepEqual(unknown.result.unknown_env_codes, ['NOPE']);
+  });
+
+  void it('points a valideur to a direct occupation, before any query', async () => {
+    const outcome = await executeTool('draft_create_reservation_request', ARGS, {
+      ...context,
+      role: 'valideur',
+    });
+    assert.equal(outcome.kind, 'error');
+    assert.match(String(outcome.result.error), /draft_create_occupation/);
   });
 });

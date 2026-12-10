@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle } from 'lucide-react';
+import { WarningDiamond } from 'pixelarticons/react';
 import { useState } from 'react';
 import type { ReservationConflictDetails, ReservationRequest } from '@eenv/shared';
 import { reasonSchema } from '@eenv/shared/auth';
@@ -130,7 +130,7 @@ export function DecisionPanel({ reservation }: { reservation: ReservationRequest
               key={c.id}
               className="flex items-start gap-2 rounded-control bg-fill px-3 py-2 text-[13px]"
             >
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-pending" aria-hidden />
+              <WarningDiamond className="mt-0.5 size-4 shrink-0 text-pending" aria-hidden />
               <span>
                 <span className="block font-medium text-label">{c.title}</span>
                 <span className="text-label-2">

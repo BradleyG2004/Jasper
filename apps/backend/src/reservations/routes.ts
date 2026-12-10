@@ -41,7 +41,8 @@ export function reservationsRouter({ pool, hooks }: ReservationDeps): Router {
   const router = Router();
   const valideurOnly = requireRole('valideur');
 
-  router.post('/reservation-requests', async (req, res) => {
+  // A valideur books directly with POST /occupations: no request to approve themselves.
+  router.post('/reservation-requests', requireRole('demandeur'), async (req, res) => {
     const actor = currentUser(req.user);
     const created = await createReservation(pool, actor, createReservationSchema.parse(req.body));
     await hooks.onReservationCreated(created.reservation);

@@ -1,4 +1,4 @@
-import { LoaderCircle, ShieldAlert } from 'lucide-react';
+import { Loader, Shield } from 'pixelarticons/react';
 import type * as React from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import type { Role } from '@eenv/shared';
@@ -20,7 +20,7 @@ export function AuthGuard({ requiredRole, children }: AuthGuardProps) {
   if (isLoading) {
     return (
       <div className="grid h-full place-items-center bg-app" role="status">
-        <LoaderCircle className="size-6 animate-spin text-label-3" aria-label="Chargement" />
+        <Loader className="size-6 animate-spin text-label-3" aria-label="Chargement" />
       </div>
     );
   }
@@ -30,7 +30,7 @@ export function AuthGuard({ requiredRole, children }: AuthGuardProps) {
   }
   if (requiredRole && user.role !== requiredRole) {
     return (
-      <AuthLayout title="Accès réservé" icon={ShieldAlert}>
+      <AuthLayout title="Accès réservé" icon={Shield}>
         <p className="text-[13px] text-label-2">
           Cette page est réservée aux {requiredRole}s. Tu peux demander à le devenir depuis ton
           profil.

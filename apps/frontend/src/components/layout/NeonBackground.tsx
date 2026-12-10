@@ -1,6 +1,10 @@
 import { useId } from 'react';
+import { useStoredFlag } from '@/hooks/useStoredFlag';
 
-/** Swooping curves across a 1440 × 900 canvas, most of them passing behind the form. */
+/** localStorage flag of the « Fond animé » toggle (sidebar, Apparence). */
+export const NEON_KEY = 'neon_background';
+
+/** Swooping curves across a 1440 × 900 canvas. */
 const CURVES = [
   { d: 'M-80 700 C240 520 420 820 760 600 S1240 300 1540 420', duration: 9, delay: 0 },
   { d: 'M-80 250 C260 110 520 420 820 300 S1280 80 1540 210', duration: 11, delay: -4 },
@@ -10,18 +14,20 @@ const CURVES = [
 ];
 
 /**
- * Decorative background of the signed-out pages: blurred neon tubes in Malakoff red, each
- * crossed by a travelling spark. Purely visual (aria-hidden); the sparks stop when the user
- * asks for reduced motion.
+ * Background of every page: blurred neon tubes in Malakoff red, each crossed by a travelling
+ * spark. Fixed behind everything, ignores the mouse; the sparks stop when the user asks for
+ * reduced motion, and the whole thing goes when « Fond animé » is off.
  */
-export function NeonBackdrop() {
+export function NeonBackground() {
+  const [enabled] = useStoredFlag(NEON_KEY, true);
   const id = useId();
+  if (!enabled) return null;
   const halo = `${id}-halo`;
   const glow = `${id}-glow`;
   return (
     <svg
       aria-hidden
-      className="pointer-events-none absolute inset-0 -z-10 size-full"
+      className="pointer-events-none fixed inset-0 -z-10 size-full"
       viewBox="0 0 1440 900"
       preserveAspectRatio="xMidYMid slice"
       fill="none"

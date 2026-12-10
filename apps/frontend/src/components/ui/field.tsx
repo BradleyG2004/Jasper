@@ -49,4 +49,8 @@ function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
   return <textarea className={cn(controlClass, 'min-h-24 py-2', className)} {...props} />;
 }
 
-export { Field, Input, Textarea };
+function Select({ className, ...props }: React.ComponentProps<'select'>) {
+  return <select className={cn(controlClass, 'h-9', className)} {...props} />;
+}
+
+export { Field, Input, Select, Textarea };

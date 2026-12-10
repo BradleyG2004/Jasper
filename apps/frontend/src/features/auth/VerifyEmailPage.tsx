@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { LoaderCircle } from 'lucide-react';
+import { Loader } from 'pixelarticons/react';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,7 @@ export function VerifyEmailPage() {
         </div>
       ) : (
         <p className="flex items-center gap-2 text-[13px] text-label-2" role="status">
-          <LoaderCircle className="size-4 animate-spin" aria-hidden /> Vérification en cours…
+          <Loader className="size-4 animate-spin" aria-hidden /> Vérification en cours…
         </p>
       )}
     </AuthLayout>

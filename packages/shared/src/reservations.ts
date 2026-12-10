@@ -84,3 +84,74 @@ export const versionInputSchema = z.object({
 export type CreateReservationInput = z.input<typeof createReservationSchema>;
 export type ApplicationInput = z.input<typeof applicationInputSchema>;
 export type VersionInput = z.input<typeof versionInputSchema>;
+
+const typeCodeSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9_]{1,64}$/, 'Type invalide');
+const titleSchema = z
+  .string()
+  .trim()
+  .min(1, 'Titre obligatoire')
+  .max(255, '255 caractères maximum');
+
+/** POST /api/occupations (valideur): whole days, the end day included. */
+export const occupationCreateSchema = z
+  .object({
+    envCode: envCodeSchema,
+    typeCode: typeCodeSchema,
+    startDate: daySchema,
+    endDate: daySchema,
+    title: titleSchema,
+    description: optionalText(5000),
+    /** Blank counts as absent. */
+    requesterUpn: z
+      .union([z.literal(''), z.email('Email invalide').toLowerCase()])
+      .optional()
+      .transform((value) => (value === '' ? undefined : value)),
+    /** Where the occupation was prepared, for the audit and the `source` column. */
+    source: z.enum(['ui', 'jasper']).default('ui'),
+    /** Required to save despite overlapping occupations. */
+    force: z.boolean().default(false),
+  })
+  .refine(endAfterStart, END_BEFORE_START);
+
+export type OccupationCreateInput = z.input<typeof occupationCreateSchema>;
+
+/**
+ * PATCH /api/occupations/:id (valideur). Absent fields are kept. Dates are inclusive days and
+ * go together; giving them makes the occupation all-day.
+ */
+export const occupationPatchSchema = z
+  .object({
+    envCode: envCodeSchema.optional(),
+    typeCode: typeCodeSchema.optional(),
+    startDate: daySchema.optional(),
+    endDate: daySchema.optional(),
+    title: titleSchema.optional(),
+    /** `null` or blank clears it. */
+    description: z
+      .string()
+      .trim()
+      .max(5000, '5000 caractères maximum')
+      .nullable()
+      .optional()
+      .transform((value) => (value === '' ? null : value)),
+    requesterUpn: z.email('Email invalide').toLowerCase().nullable().optional(),
+    status: z.enum(['active', 'cancelled']).optional(),
+    /** Why, for the audit log (a cancellation, an override). */
+    reason: optionalText(500),
+    /** Required to save despite overlapping occupations. */
+    force: z.boolean().default(false),
+  })
+  .refine((value) => (value.startDate === undefined) === (value.endDate === undefined), {
+    path: ['endDate'],
+    error: 'Début et fin vont ensemble',
+  })
+  .refine(
+    (value) => !value.startDate || !value.endDate || value.endDate >= value.startDate,
+    END_BEFORE_START,
+  );
+
+export type OccupationPatch = z.input<typeof occupationPatchSchema>;

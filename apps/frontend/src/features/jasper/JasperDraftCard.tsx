@@ -1,15 +1,16 @@
 import type { JasperDraftFields, JasperDraftKind, JasperDraftPreview } from '@eenv/shared';
 import { motion } from 'framer-motion';
-import { CalendarPlus, CalendarX, ClipboardList, Pencil, type LucideIcon } from 'lucide-react';
+import type { ComponentType, SVGProps } from 'react';
+import { Clipboard, Close, Pencil, PlusBox } from 'pixelarticons/react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 
-const KIND_ICONS: Record<JasperDraftKind, LucideIcon> = {
+const KIND_ICONS: Record<JasperDraftKind, ComponentType<SVGProps<SVGSVGElement>>> = {
   update: Pencil,
-  create: CalendarPlus,
-  cancel: CalendarX,
-  reservation: ClipboardList,
+  create: PlusBox,
+  cancel: Close,
+  reservation: Clipboard,
 };
 
 const KIND_LABELS: Record<JasperDraftKind, string> = {
@@ -62,7 +63,7 @@ interface JasperDraftCardProps {
   kind: JasperDraftKind;
   preview: JasperDraftPreview;
   onReject: () => void;
-  /** Wired for reservation drafts; the occupation CRUD drafts wait for iteration 4. */
+  /** Absent when the draft cannot be applied (no occupation behind an update). */
   onApply?: (() => void) | undefined;
   applying?: boolean;
 }
@@ -133,7 +134,7 @@ export function JasperDraftCard({
           disabled={applying}
           onClick={() => {
             if (onApply) onApply();
-            else toast('Modification d’occupation : disponible avec l’itération 4');
+            else toast('Ce brouillon ne peut pas être appliqué.');
           }}
         >
           Appliquer

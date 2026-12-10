@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { Sparkles } from 'pixelarticons/react';
 import { spring } from '@/lib/motion';
 import { useJasper } from './jasperStore';
 
