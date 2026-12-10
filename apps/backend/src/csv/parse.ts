@@ -47,9 +47,15 @@ export function parseCsv(text: string, required: readonly string[]): CsvRow[] {
       found: header,
     });
   }
-  // Without quoted line breaks, data row i sits on line i + 2; papaparse keeps no line numbers.
+  // Papaparse keeps no line numbers: a row starts one line after the previous one, plus the
+  // line breaks inside its quoted cells (multi-line descriptions).
+  let line = 2;
   return result.data
-    .map((values, index) => ({ line: index + 2, values }))
+    .map((values) => {
+      const row = { line, values };
+      line += 1 + (Object.values(values).flat().join('').match(/\n/g)?.length ?? 0);
+      return row;
+    })
     .filter(({ values }) =>
       Object.values(values).some((value) => typeof value === 'string' && value.trim() !== ''),
     );

@@ -11,7 +11,11 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const cell = z
   .unknown()
   .optional() // a column left out of the file is a missing key
-  .transform((raw) => (typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : undefined));
+  .transform((raw) => {
+    // Drops the apostrophe our export puts before = + - @, so an export imports back as is.
+    const text = typeof raw === 'string' ? raw.trim().replace(/^'(?=[=+\-@])/, '') : '';
+    return text === '' ? undefined : text;
+  });
 const required = (column: string) =>
   cell.pipe(z.string({ error: `${column} : valeur obligatoire` }));
 const optional = cell.pipe(z.string().optional());

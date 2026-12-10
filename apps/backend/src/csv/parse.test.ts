@@ -37,6 +37,14 @@ void describe('csv parsing', () => {
     );
   });
 
+  void it('counts the line breaks of quoted cells', () => {
+    const rows = parseCsv('a;b\r\n1;"deux\r\nlignes"\r\n2;y\r\n', ['a']);
+    assert.deepEqual(
+      rows.map((r) => r.line),
+      [2, 4],
+    );
+  });
+
   void it('names missing columns and hints at the separator', () => {
     assert.equal(
       httpCode(() => parseCsv('a;b\n1;2', ['a', 'c'])),
@@ -83,6 +91,11 @@ void describe('occupation row schema', () => {
     assert.equal(row.status, 'active');
     assert.equal(row.start.toISOString(), '2026-12-15T00:00:00.000Z');
     assert.equal(row.end.toISOString(), '2026-12-17T00:00:00.000Z');
+  });
+
+  void it('drops the apostrophe the export puts before a formula-like cell', () => {
+    assert.equal(occupationRowSchema.parse({ ...base, title: "'- étape 1" }).title, '- étape 1');
+    assert.equal(occupationRowSchema.parse({ ...base, title: "l'appli" }).title, "l'appli");
   });
 
   void it('reports problems in CSV terms', () => {

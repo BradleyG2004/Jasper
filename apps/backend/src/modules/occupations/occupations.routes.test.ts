@@ -85,6 +85,50 @@ void describe('occupation editing', { skip: skipWithoutDb }, () => {
     assert.equal((await patch('Recette B', { title: 'Renamed' })).status, 200);
   });
 
+  void it('keeps legacy free-text requesters editable, and re-checks a type change', async () => {
+    await pool.execute(
+      "UPDATE eenv_occupations SET requester_upn = NULL, requester_label = 'Équipe TPM' WHERE id = ?",
+      [ids.get('Recette A') ?? ''],
+    );
+    assert.equal((await patch('Recette A', { title: 'Recette A2' })).status, 200);
+    const replaced = await patch('Recette A', { requesterUpn: 'dev@example.com' });
+    assert.equal((replaced.body as Occupation).requesterLabel, null);
+
+    await patch('Refresh', { startDate: '2027-03-02', endDate: '2027-03-02' });
+    const retyped = await patch('Refresh', {
+      typeCode: 'utilisation',
+      requesterUpn: 'dev@example.com',
+    });
+    assert.equal(errorCode(retyped.body), 'OCCUPATION_CONFLICTS');
+  });
+
+  void it('moves the approved request along with its occupation', async () => {
+    const created = await demandeur.post('/api/reservation-requests', {
+      projectName: 'Projet suivi',
+      teamName: 'Équipe suivi',
+      envCode: 'PROJ3',
+      startDate: '2027-05-03',
+      endDate: '2027-05-04',
+    });
+    const requestId = (created.body as { reservation: { id: string } }).reservation.id;
+    const approved = await valideur.post(`/api/reservation-requests/${requestId}/approve`, {});
+    const occupationId = (approved.body as { occupationId: string }).occupationId;
+    await valideur.patch(`/api/occupations/${occupationId}`, {
+      envCode: 'PROJ4',
+      startDate: '2027-05-10',
+      endDate: '2027-05-12',
+    });
+    const after = (await demandeur.get(`/api/reservation-requests/${requestId}`)).body as {
+      environment: { code: string };
+      startAt: string;
+      endAt: string;
+    };
+    assert.deepEqual(
+      [after.environment.code, after.startAt, after.endAt],
+      ['PROJ4', '2027-05-10T00:00:00.000Z', '2027-05-13T00:00:00.000Z'],
+    );
+  });
+
   void it('cancels, and checks the requester rule and the input', async () => {
     const cancelled = await patch('Recette A', { status: 'cancelled', reason: 'Projet arrêté' });
     assert.equal((cancelled.body as Occupation).status, 'cancelled');

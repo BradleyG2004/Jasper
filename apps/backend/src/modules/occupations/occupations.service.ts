@@ -35,6 +35,8 @@ interface CurrentRow extends RowDataPacket {
   title: string;
   description: string | null;
   requester_upn: string | null;
+  requester_label: string | null;
+  reservation_request_id: string | null;
   status: 'active' | 'cancelled';
 }
 
@@ -59,7 +61,8 @@ export async function updateOccupation(
   await withTransaction(pool, async (conn) => {
     const [rows] = await conn.query<CurrentRow[]>(
       `SELECT o.environment_id, e.code AS env_code, o.type_id, t.code AS type_code, o.start_at,
-              o.end_at, o.all_day, o.title, o.description, o.requester_upn, o.status
+              o.end_at, o.all_day, o.title, o.description, o.requester_upn, o.requester_label,
+              o.reservation_request_id, o.status
          FROM eenv_occupations o
          JOIN eenv_environments e ON e.id = o.environment_id
          JOIN eenv_occupation_types t ON t.id = o.type_id
@@ -88,13 +91,16 @@ export async function updateOccupation(
         : { start: before.start_at, end: before.end_at, allDay: before.all_day === 1 };
     const requesterUpn =
       change.requesterUpn === undefined ? before.requester_upn : change.requesterUpn;
-    if (type.requires_requester === 1 && requesterUpn === null) {
+    // A new email replaces the free-text requester of the legacy Excel rows, which still counts.
+    const requesterLabel = change.requesterUpn === undefined ? before.requester_label : null;
+    if (type.requires_requester === 1 && requesterUpn === null && requesterLabel === null) {
       throw invalid('REQUESTER_REQUIRED', `Le type ${typeCode} demande un demandeur.`);
     }
     const status = change.status ?? before.status;
 
     const moved =
       envCode !== before.env_code ||
+      typeCode !== before.type_code ||
       period.start.getTime() !== before.start_at.getTime() ||
       period.end.getTime() !== before.end_at.getTime() ||
       (status === 'active' && before.status === 'cancelled');
@@ -128,7 +134,7 @@ export async function updateOccupation(
     await conn.execute(
       `UPDATE eenv_occupations
           SET environment_id = ?, type_id = ?, start_at = ?, end_at = ?, all_day = ?, title = ?,
-              description = ?, requester_upn = ?, status = ?
+              description = ?, requester_upn = ?, requester_label = ?, status = ?
         WHERE id = ?`,
       [
         env.id,
@@ -139,10 +145,19 @@ export async function updateOccupation(
         after.title,
         after.description,
         after.requesterUpn,
+        requesterLabel,
         after.status,
         id,
       ],
     );
+    // An approved request follows its occupation, so « Mes demandes » shows the same period.
+    if (before.reservation_request_id !== null) {
+      await conn.execute(
+        `UPDATE eenv_reservation_requests SET environment_id = ?, start_at = ?, end_at = ?
+          WHERE id = ?`,
+        [env.id, after.startAt, after.endAt, before.reservation_request_id],
+      );
+    }
     await writeAudit(conn, {
       entityType: 'occupation',
       entityId: id,

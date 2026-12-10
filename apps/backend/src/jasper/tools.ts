@@ -250,12 +250,6 @@ function nextDay(date: string): Date {
   return new Date(dayStart(date).getTime() + DAY_MS);
 }
 
-/** Inclusive last day: all-day occupations store an exclusive end. */
-function lastDay(occupation: Occupation): string {
-  const end = new Date(occupation.endAt).getTime() - (occupation.allDay ? DAY_MS : 0);
-  return new Date(end).toISOString().slice(0, 10);
-}
-
 function failure(error: string, extra: ToolResult = {}): ToolOutcome {
   return { kind: 'error', result: { error, ...extra } };
 }
@@ -291,6 +285,11 @@ function unknownCodes(
     ...(badEnvs.length > 0 && { unknown_env_codes: badEnvs, known_env_codes: [...envs] }),
     ...(badTypes.length > 0 && { unknown_type_codes: badTypes, known_type_codes: [...types] }),
   });
+}
+
+/** Inclusive last day: the day of the instant just before the exclusive end (as the edit form). */
+function lastDay(occupation: Occupation): string {
+  return new Date(Date.parse(occupation.endAt) - 1).toISOString().slice(0, 10);
 }
 
 function fieldsOf(occupation: Occupation): JasperDraftFields {

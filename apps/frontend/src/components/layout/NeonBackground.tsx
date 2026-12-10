@@ -68,6 +68,8 @@ function start(canvas: HTMLCanvasElement, still: boolean): (() => void) | null {
   const uRes = gl.getUniformLocation(program, 'uRes');
   const uTime = gl.getUniformLocation(program, 'uTime');
 
+  // Each page mounts its own layout: release the GPU context instead of piling them up.
+  const release = () => gl.getExtension('WEBGL_lose_context')?.loseContext();
   const draw = (ms: number) => {
     const width = Math.max(1, Math.round(window.innerWidth * SCALE));
     const height = Math.max(1, Math.round(window.innerHeight * SCALE));
@@ -89,6 +91,7 @@ function start(canvas: HTMLCanvasElement, still: boolean): (() => void) | null {
     window.addEventListener('resize', redraw);
     return () => {
       window.removeEventListener('resize', redraw);
+      release();
     };
   }
   let frame = 0;
@@ -102,6 +105,7 @@ function start(canvas: HTMLCanvasElement, still: boolean): (() => void) | null {
   frame = requestAnimationFrame(loop);
   return () => {
     cancelAnimationFrame(frame);
+    release();
   };
 }
 
