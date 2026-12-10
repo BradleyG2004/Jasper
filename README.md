@@ -14,6 +14,30 @@ Monorepo pnpm :
 > **Prototype** : installation locale pour le développement et les démos, pas pour la
 > production.
 
+## Fonctionnalités (V1)
+
+- **Planning** des environnements : grille par semaines, vues Mois et Semaine, filtres
+  (environnement, type, recherche), détail d'une occupation au clic.
+- **Édition des occupations** par les valideurs : depuis le détail (« Modifier ») ou en
+  validant un brouillon de Jasper ; les chevauchements sont signalés.
+- **Demandes de réservation** : un demandeur demande un environnement, un valideur approuve
+  (l'occupation est créée) ou rejette ; mails à chaque étape.
+- **Catalogue** des applications et versions (valideurs).
+- **Import / export CSV** des occupations et des demandes, et **récapitulatif personnel**
+  téléchargeable depuis le profil ([docs/csv-formats.md](docs/csv-formats.md)).
+- **Jasper**, assistant qui lit le planning et prépare des brouillons (modification,
+  annulation, demande de réservation) que l'utilisateur valide.
+- **Légende** (bouton `?`), menu latéral repliable, thème clair / sombre, fond animé
+  désactivable (« Fond animé » dans Apparence ; figé si le système réduit les animations).
+
+Rôles : un **demandeur** consulte le planning, fait et suit ses demandes, exporte les siennes.
+Un **valideur** fait tout cela, et en plus décide des demandes, modifie les occupations,
+administre le catalogue, importe et exporte tout, et valide les promotions. Parcours type :
+le demandeur dépose sa demande → les valideurs reçoivent un mail → l'un d'eux approuve →
+l'occupation apparaît sur le planning et le demandeur est prévenu.
+
+<!-- Captures à ajouter : clair avec menu déplié et fond animé ; sombre avec menu replié et légende ouverte. -->
+
 ## Prérequis
 
 - Node.js ≥ 24, pnpm (`corepack enable`)
@@ -100,6 +124,22 @@ demande ») ; l’app suggère l’environnement libre le moins chargé. Un vali
 rejette dans « Demandes à traiter », et l’approbation crée l’occupation. Les valideurs gèrent
 aussi le catalogue des applications et de leurs versions. Détails :
 [docs/reservation-workflow.md](docs/reservation-workflow.md).
+
+## Import / export CSV
+
+Page « Import / export » (valideurs) : déposer un fichier « CSV UTF-8 » d'Excel (séparateur
+`;`), vérifier l'aperçu, choisir « tout ou rien » ou tolérant, lire le rapport ligne par
+ligne. Boutons « Exporter » sur « Mes demandes » et « Demandes à traiter », récapitulatif
+personnel dans le profil. Colonnes et règles : [docs/csv-formats.md](docs/csv-formats.md).
+
+Après une mise à jour du code : `pnpm --filter backend db:migrate` (la migration 004 ajoute la
+source `csv` aux occupations).
+
+## Passer à Entra ID
+
+L'authentification locale (email + mot de passe) est isolée derrière `AuthProvider` ; la
+connexion Microsoft Entra ID de l'entreprise la remplacera sans toucher aux rôles ni aux
+pages. Étapes : [docs/auth.md](docs/auth.md#passer-à-entra-id).
 
 ## Scripts racine
 

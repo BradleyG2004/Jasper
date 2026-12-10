@@ -88,3 +88,15 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Boîte des valideurs : pagination et filtres côté serveur au-delà de quelques centaines
       de demandes.
 - [ ] Badge « Demandes à traiter (N) » dans la barre latérale, comme les promotions.
+
+## Après la V1 (itération 8)
+
+- [ ] Captures du README : clair avec menu déplié et fond animé ; sombre avec menu replié et
+      légende ouverte.
+- [ ] Création d'occupation depuis le calendrier et par les brouillons Jasper « création »
+      (seules la modification et l'annulation existent).
+- [ ] Import CSV : vérifier les chevauchements quand l'import servira à autre chose que la
+      reprise de l'Excel.
+- [ ] Export des occupations annulées (l'export ne lit que les actives).
+- [ ] Itération 7 : préférences de notification par utilisateur.
+- [ ] Récap en PDF si les utilisateurs le demandent.

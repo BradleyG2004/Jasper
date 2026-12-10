@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.8.0] — 2026-12-10 — Itération 8 : CSV, récap, édition et finitions
+
+### Ajouté
+
+- **Import CSV** des occupations et des demandes de réservation (valideurs), page « Import /
+  export » : dépôt du fichier, aperçu, mode tout ou rien ou tolérant, rapport par ligne.
+  UTF-8 strict, séparateur `;`, numéros de ligne d'Excel ([docs/csv-formats.md](docs/csv-formats.md)).
+- **Export CSV** dans les mêmes colonnes (réimportable) : occupations (valideurs), demandes
+  (un demandeur n'obtient que les siennes). BOM, formules neutralisées.
+- **Récapitulatif personnel** `GET /api/me/recap` et carte « Mon récapitulatif » du profil.
+- **Édition des occupations** par les valideurs : `PATCH /api/occupations/:id` (dates,
+  environnement, type, titre, demandeur, description, annulation), conflits signalés et
+  forçables, audit. Formulaire « Modifier » dans le détail d'une occupation ; les brouillons
+  Jasper de modification et d'annulation s'appliquent.
+- **Légende** (bouton `?`) générée depuis le catalogue des types.
+- **Menu latéral repliable** (56 px, infobulles), mémorisé dans le navigateur.
+- **Fond animé** WebGL (courbes néon bleu → magenta), désactivable, figé si le système réduit
+  les animations, dégradé CSS sans WebGL.
+
+### Modifié
+
+- Migration 004 : `eenv_occupations.source` accepte `csv`.
+- Les événements `draft_action` de Jasper portent `occupation_id`.
+- Un corps de requête trop gros répond 413 `PAYLOAD_TOO_LARGE`.
+
+L'itération 7 (préférences de notification) est reportée : les mails restent envoyés par
+SMTP Gmail comme en 0.6.
+
 ## [0.6.0] — 2026-12-09 — Itération 6 : demandes de réservation et catalogue
 
 ### Ajouté
