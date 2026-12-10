@@ -28,6 +28,9 @@
 
 ### Modifié
 
+- Déploiement Render + TiDB Cloud : `render.yaml`, `DB_SSL` (TLS vers MySQL), l'API sert le
+  front compilé en production.
+
 - Migration 004 : `eenv_occupations.source` accepte `csv`.
 - Les événements `draft_action` de Jasper portent `occupation_id`.
 - Un corps de requête trop gros répond 413 `PAYLOAD_TOO_LARGE`.

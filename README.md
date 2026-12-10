@@ -139,6 +139,37 @@ personnel dans le profil. Colonnes et règles : [docs/csv-formats.md](docs/csv-f
 Après une mise à jour du code : `pnpm --filter backend db:migrate` (la migration 004 ajoute la
 source `csv` aux occupations).
 
+## Déployer (Render + TiDB Cloud)
+
+Un seul service web Render : l'API sert aussi le front compilé (même origine, donc cookies de
+session et CSRF sans configuration). Le fichier [render.yaml](render.yaml) décrit le service.
+
+1. **TiDB Cloud** : créer le cluster, puis la base (`CREATE DATABASE etat_env_mh`). Dans
+   « Connect », noter l'hôte, le port (4000), l'utilisateur (`xxxx.root`) et le mot de passe.
+   Le certificat de TiDB est signé par une autorité publique : pas de fichier CA à fournir.
+2. **Render** : « New » → « Blueprint », choisir ce dépôt et la branche. Render lit
+   `render.yaml` et demande les secrets : `DB_HOST`, `DB_USER`, `DB_PASSWORD`,
+   `APP_BASE_URL` (l'URL du service, `https://….onrender.com`), `BOOTSTRAP_VALIDEURS`,
+   `GEMINI_API_KEY` (facultatif). `SESSION_SECRET` et `ARGON2_PEPPER` sont générés.
+3. Au démarrage, le service applique les migrations (`dist/db/migrate.js`), puis lance l'API.
+   Les tables sont créées dans la base vide.
+4. **Données de référence** (environnements, types d'occupation) : elles viennent du seed.
+   Depuis un poste autorisé dans TiDB (« IP Access List »), avec les variables `DB_*` de
+   TiDB, `DB_SSL=true` et `NODE_ENV=development` : `pnpm --filter @eenv/backend db:seed`.
+   Le seed ajoute aussi les occupations de démo. Autre voie : importer un export de la base
+   locale avec DBeaver.
+
+Points d'attention :
+
+- La commande de build passe par `npx pnpm` : sur Render, `corepack enable` échoue
+  (`EROFS: read-only file system, unlink '/usr/bin/pnpm'`).
+- `NODE_ENV=production` est posé dans la commande de démarrage, pas dans les variables :
+  au build, il ferait sauter les devDependencies (tsc, vite).
+- Node 26 (`NODE_VERSION`) : il exécute le TypeScript de `packages/shared` sans build.
+- L'offre gratuite de Render bloque les ports SMTP : sans `SMTP_*`, les mails (liens de
+  vérification, mot de passe oublié) s'affichent dans les logs du service.
+- L'offre gratuite s'endort après 15 min sans visite ; le premier accès prend ~1 min.
+
 ## Passer à Entra ID
 
 L'authentification locale (email + mot de passe) est isolée derrière `AuthProvider` ; la

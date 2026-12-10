@@ -1,6 +1,6 @@
 import knexFactory, { type Knex } from 'knex';
 import type { DbConfig } from '../config.js';
-import { UTC_SESSION } from './pool.js';
+import { tlsOptions, UTC_SESSION } from './pool.js';
 import * as init from './migrations/20261127_001_init.js';
 import * as auth from './migrations/20261208_002_auth.js';
 import * as reservations from './migrations/20261210_003_reservations.js';
@@ -41,6 +41,7 @@ export function createKnex(db: DbConfig): Knex {
       database: db.database,
       charset: 'utf8mb4',
       timezone: 'Z',
+      ...tlsOptions(db),
     },
     pool: {
       min: 0,

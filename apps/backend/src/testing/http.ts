@@ -23,7 +23,7 @@ export interface TestApp {
   close: () => Promise<void>;
 }
 
-export async function startTestApp(pool: Pool): Promise<TestApp> {
+export async function startTestApp(pool: Pool, staticDir?: string): Promise<TestApp> {
   const mails = new MailBox();
   const authProvider = new LocalAuthProvider({
     pool,
@@ -43,6 +43,7 @@ export async function startTestApp(pool: Pool): Promise<TestApp> {
       logger: pino({ level: 'silent' }),
     }),
     sessionSecret: 'test-session-secret-0123456789abcdef',
+    staticDir,
   });
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', resolve));

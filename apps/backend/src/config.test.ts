@@ -39,3 +39,11 @@ void describe('loadConfig: SMTP', () => {
     assert.throws(() => loadConfig({ ...BASE, SMTP_USER: 'moi@gmail.com' }), ConfigError);
   });
 });
+
+void describe('loadConfig: DB_SSL', () => {
+  void it('is off when unset or blank, on with "true" (TiDB Cloud)', () => {
+    assert.equal(loadConfig(BASE).db.ssl, false);
+    assert.equal(loadConfig({ ...BASE, DB_SSL: '' }).db.ssl, false);
+    assert.equal(loadConfig({ ...BASE, DB_SSL: 'true' }).db.ssl, true);
+  });
+});

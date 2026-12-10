@@ -155,7 +155,10 @@ void describe('auth routes', { skip: skipWithoutDb }, () => {
   void it('drops a session cookie whose signature was tampered with', async () => {
     const client = await signedInClient(app, pool, EMAIL);
     const signed = client.cookie('eenv_session') ?? '';
-    client.setCookie('eenv_session', `${signed.slice(0, -2)}xx`);
+    // Flip the first character of the session id (cutting the end could break a %2F escape).
+    const at = signed.indexOf('%3A') + 3;
+    const flipped = signed[at] === 'a' ? 'b' : 'a';
+    client.setCookie('eenv_session', signed.slice(0, at) + flipped + signed.slice(at + 1));
     assert.equal((await client.get('/api/auth/me')).status, 401);
     assert.equal(client.cookie('eenv_session'), undefined);
   });
