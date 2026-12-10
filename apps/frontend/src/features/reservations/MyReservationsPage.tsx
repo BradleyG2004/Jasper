@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, Plus } from 'lucide-react';
+import { Clipboard, Plus } from 'pixelarticons/react';
 import { Link } from 'react-router';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,7 @@ export function MyReservationsPage() {
         )}
         {reservations.data?.length === 0 && (
           <p className="flex items-center gap-3 p-5 text-[13px] text-label-2">
-            <ClipboardList className="size-5" aria-hidden /> Aucune demande pour l’instant.
+            <Clipboard className="size-5" aria-hidden /> Aucune demande pour l’instant.
           </p>
         )}
         <ul className="divide-y divide-separator">

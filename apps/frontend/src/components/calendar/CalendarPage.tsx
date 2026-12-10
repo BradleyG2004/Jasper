@@ -4,7 +4,7 @@ import type { Occupation, ReservationDraftBody } from '@eenv/shared';
 import type { OccupationPatch } from '@eenv/shared/reservations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Plus } from 'lucide-react';
+import { Plus, WarningDiamond } from 'pixelarticons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -195,7 +195,7 @@ export function CalendarPage() {
             role="alert"
             className="mx-5 mt-4 flex items-center gap-3 rounded-control bg-humanis/10 px-3 py-2 text-[13px] text-label"
           >
-            <AlertTriangle className="size-4 text-humanis" aria-hidden />
+            <WarningDiamond className="size-4 text-humanis" aria-hidden />
             <span className="flex-1">
               Impossible de charger les occupations : {occupations.error.message}. L’API et MySQL
               sont-ils lancés ?

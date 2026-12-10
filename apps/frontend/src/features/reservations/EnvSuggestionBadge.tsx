@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { Sparkles } from 'pixelarticons/react';
 import { useState } from 'react';
 import type { EnvSuggestion } from '@eenv/shared';
 import { Badge } from '@/components/ui/badge';

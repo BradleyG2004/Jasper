@@ -1,4 +1,4 @@
-import { Check, Circle } from 'lucide-react';
+import { Check, Circle } from 'pixelarticons/react';
 import { PASSWORD_RULES } from '@eenv/shared/auth';
 import { cn } from '@/lib/utils';
 

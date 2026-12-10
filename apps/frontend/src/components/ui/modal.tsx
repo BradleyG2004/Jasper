@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { Close } from 'pixelarticons/react';
 import { Dialog } from 'radix-ui';
 import type * as React from 'react';
 import { fade, spring } from '@/lib/motion';
@@ -74,7 +74,7 @@ function Modal({
                         aria-label="Fermer"
                         className="-mr-2 -mt-1"
                       >
-                        <X />
+                        <Close />
                       </Button>
                     </Dialog.Close>
                   </header>

@@ -1,4 +1,4 @@
-import { CalendarSearch, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight } from 'pixelarticons/react';
 import { Button } from '@/components/ui/button';
 import { addDays, DAYS_PER_WEEK, isDay, startOfWeek, todayDay } from './lib/weeks';
 
@@ -46,7 +46,7 @@ export function WeekNavigator({ weekStart, onChange }: WeekNavigatorProps) {
         <ChevronRight />
       </Button>
       <label className="ml-1 flex h-7 items-center gap-1.5 rounded-control bg-fill pr-1 pl-2 text-[13px] text-label-2 focus-within:ring-4 focus-within:ring-ring">
-        <CalendarSearch className="size-3.5" aria-hidden />
+        <Calendar className="size-3.5" aria-hidden />
         <span className="hidden md:inline">Aller à</span>
         <input
           type="date"

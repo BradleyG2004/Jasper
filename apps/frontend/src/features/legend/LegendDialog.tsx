@@ -1,4 +1,4 @@
-import { CircleHelp, Sparkles } from 'lucide-react';
+import { CircleQuestion, Sparkles } from 'pixelarticons/react';
 import { useState } from 'react';
 import type * as React from 'react';
 import type { ReservationStatus } from '@eenv/shared';
@@ -43,7 +43,7 @@ export function LegendButton() {
           setOpen(true);
         }}
       >
-        <CircleHelp aria-hidden />
+        <CircleQuestion aria-hidden />
       </Button>
       <Modal open={open} onOpenChange={setOpen} title="Légende">
         <div className="flex max-h-[70vh] flex-col gap-5 overflow-y-auto pr-1">

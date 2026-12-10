@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { FileUp } from 'lucide-react';
+import { Upload } from 'pixelarticons/react';
 import { useState } from 'react';
 import type * as React from 'react';
 import type { ImportResult } from '@eenv/shared';
@@ -123,7 +123,7 @@ export function CsvImportPage() {
               dragging && 'border-brand bg-brand-soft',
             )}
           >
-            <FileUp className="size-6" aria-hidden />
+            <Upload className="size-6" aria-hidden />
             <span>
               {file ? file.name : 'Dépose un fichier .csv ici, ou clique pour le choisir'}
             </span>

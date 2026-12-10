@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Search } from 'pixelarticons/react';
 import type * as React from 'react';
 import { cn } from '@/lib/utils';
 import { resultLabel, toolLabel } from './format';

@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { Download } from 'pixelarticons/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';

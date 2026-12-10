@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Inbox } from 'lucide-react';
+import { Inbox } from 'pixelarticons/react';
 import { useState } from 'react';
 import type * as React from 'react';
 import type { RolePromotionRequest } from '@eenv/shared';

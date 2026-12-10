@@ -19,6 +19,10 @@
   brouillon Jasper « création » qui ouvre le formulaire prérempli.
 - **Légende** (bouton `?`) générée depuis le catalogue des types.
 - **Menu latéral repliable** (56 px, infobulles), mémorisé dans le navigateur.
+- **Icônes pixel art** ([pixelarticons](https://pixelarticons.com/), MIT) à la place de
+  lucide-react, et police **Panchang** ([Fontshare](https://www.fontshare.com/fonts/panchang),
+  ITF Free Font License, auto-hébergée) pour les titres et la marque ; le texte courant reste
+  en Inter.
 - **Fond animé** sur toutes les pages : les tubes néon des pages de connexion, désactivable
   (« Fond animé »), étincelles arrêtées si le système réduit les animations.
 

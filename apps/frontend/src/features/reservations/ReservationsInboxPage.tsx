@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Inbox } from 'lucide-react';
+import { Inbox } from 'pixelarticons/react';
 import { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { CsvExportButton } from '@/features/csv/CsvExportButton';

@@ -25,7 +25,9 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Famille d'environnement (Recette / Projets / Migrations / Production) : colonne en base au lieu
       d'une déduction par code côté front (`EnvFilter.tsx`).
 - [ ] Charte : valider les codes corail / bleu nuit / sable avec le Brand Portal MH, logo officiel,
-      police propriétaire « mmh » (fallback actuel : SF / Inter).
+      police propriétaire « mmh » (actuel : Panchang pour les titres, SF / Inter pour le texte).
+- [ ] Icônes pixel art : dessinées sur 24 px, elles s'affichent souvent en 16 px et perdent leur
+      netteté ; passer les icônes en 12 ou 24 px si le flou gêne.
 - [ ] Tests e2e Playwright : reprendre le scénario d'audit (filtre, modal, vues, thème).
 - [ ] Sortir le projet de OneDrive : un lint a échoué une fois, sans raison, pendant une synchro.
 

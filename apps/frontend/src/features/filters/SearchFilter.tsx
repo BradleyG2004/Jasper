@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react';
+import { Close, Search } from 'pixelarticons/react';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -58,7 +58,7 @@ export function SearchFilter({ value, onChange, className }: SearchFilterProps) 
           aria-label="Effacer la recherche"
           className="absolute right-1.5 text-label-3 hover:text-label"
         >
-          <X className="size-3.5" />
+          <Close className="size-3.5" />
         </button>
       )}
     </label>

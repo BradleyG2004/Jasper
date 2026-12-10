@@ -1,5 +1,5 @@
 import type { Occupation, OccupationCategory } from '@eenv/shared';
-import { Pencil } from 'lucide-react';
+import { Pencil } from 'pixelarticons/react';
 import { useState } from 'react';
 import type * as React from 'react';
 import { Link } from 'react-router';

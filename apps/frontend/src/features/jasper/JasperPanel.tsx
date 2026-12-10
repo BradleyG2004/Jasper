@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Sparkles, X } from 'lucide-react';
+import { Close, Sparkles } from 'pixelarticons/react';
 import { useEffect, useRef } from 'react';
 import type * as React from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -79,7 +79,7 @@ export function JasperPanel({ renderDraft = () => null }: JasperPanelProps) {
             </Badge>
             <span className="flex-1" />
             <Button variant="ghost" size="icon" onClick={close} aria-label="Fermer Jasper">
-              <X />
+              <Close />
             </Button>
           </header>
 

@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType, SVGProps } from 'react';
 import type * as React from 'react';
 import logoUrl from '@/assets/mh-logo-placeholder.svg';
 import { Card } from '@/components/ui/card';
@@ -7,7 +7,7 @@ import { NeonBackground } from '@/components/layout/NeonBackground';
 interface AuthLayoutProps {
   title: string;
   description?: React.ReactNode;
-  icon?: LucideIcon;
+  icon?: ComponentType<SVGProps<SVGSVGElement>>;
   /** Links under the card. */
   footer?: React.ReactNode;
   children: React.ReactNode;
@@ -21,7 +21,7 @@ export function AuthLayout({ title, description, icon: Icon, footer, children }:
       <div className="flex items-center gap-2.5">
         <img src={logoUrl} alt="" className="size-9" />
         <div className="leading-tight">
-          <p className="text-[15px] font-semibold tracking-tight text-label">État env</p>
+          <p className="font-display text-[15px] font-semibold text-label">État env</p>
           <p className="text-xs text-label-2">Malakoff Humanis</p>
         </div>
       </div>

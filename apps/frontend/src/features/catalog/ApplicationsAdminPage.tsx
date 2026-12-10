@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus } from 'pixelarticons/react';
 import { useState } from 'react';
 import type * as React from 'react';
 import { Link } from 'react-router';

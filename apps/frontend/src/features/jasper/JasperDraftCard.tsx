@@ -1,15 +1,16 @@
 import type { JasperDraftFields, JasperDraftKind, JasperDraftPreview } from '@eenv/shared';
 import { motion } from 'framer-motion';
-import { CalendarPlus, CalendarX, ClipboardList, Pencil, type LucideIcon } from 'lucide-react';
+import type { ComponentType, SVGProps } from 'react';
+import { Clipboard, Close, Pencil, PlusBox } from 'pixelarticons/react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 
-const KIND_ICONS: Record<JasperDraftKind, LucideIcon> = {
+const KIND_ICONS: Record<JasperDraftKind, ComponentType<SVGProps<SVGSVGElement>>> = {
   update: Pencil,
-  create: CalendarPlus,
-  cancel: CalendarX,
-  reservation: ClipboardList,
+  create: PlusBox,
+  cancel: Close,
+  reservation: Clipboard,
 };
 
 const KIND_LABELS: Record<JasperDraftKind, string> = {

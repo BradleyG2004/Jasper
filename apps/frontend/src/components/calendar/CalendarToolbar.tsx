@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, LocateFixed } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Target } from 'pixelarticons/react';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
 
@@ -19,7 +19,7 @@ export function CalendarToolbar({ onPrev, onNext, onToday }: CalendarToolbarProp
       </Tooltip>
       <Tooltip label="Revenir à aujourd’hui">
         <Button variant="ghost" size="icon" onClick={onToday} aria-label="Revenir à aujourd’hui">
-          <LocateFixed />
+          <Target />
         </Button>
       </Tooltip>
       <Tooltip label="Suivant">

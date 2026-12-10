@@ -1,6 +1,6 @@
 import type { Environment, OccupationType } from '@eenv/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Loader2, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Loader, SlidersHorizontal, Undo } from 'pixelarticons/react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CodeMultiSelect } from './CodeMultiSelect';
@@ -59,7 +59,7 @@ function ResetButton({ visible, onReset }: { visible: boolean; onReset: () => vo
           className="shrink-0"
         >
           <Button variant="ghost" size="sm" onClick={onReset} className="text-brand-text">
-            <RotateCcw />
+            <Undo />
             Réinitialiser
           </Button>
         </motion.div>
@@ -70,7 +70,7 @@ function ResetButton({ visible, onReset }: { visible: boolean; onReset: () => vo
 
 function Spinner({ visible }: { visible: boolean }) {
   return visible ? (
-    <Loader2 className="size-4 shrink-0 animate-spin text-label-3" aria-label="Chargement" />
+    <Loader className="size-4 shrink-0 animate-spin text-label-3" aria-label="Chargement" />
   ) : null;
 }
 

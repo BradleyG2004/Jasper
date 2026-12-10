@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import type * as React from 'react';
-import { MailCheck } from 'lucide-react';
+import { MailOpen } from 'pixelarticons/react';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { ALLOWED_EMAIL_DOMAIN, signupSchema, type SignupInput } from '@eenv/shared/auth';
@@ -34,7 +34,7 @@ export function SignupPage() {
 
   if (signup.isSuccess) {
     return (
-      <AuthLayout title="Vérifie ta boîte mail" icon={MailCheck} footer={loginLink}>
+      <AuthLayout title="Vérifie ta boîte mail" icon={MailOpen} footer={loginLink}>
         <p className="text-[13px] text-label-2">
           Un email de vérification t’a été envoyé à <strong>{signup.data.email}</strong>. Ouvre le
           lien (valable 24 h) pour activer ton compte, puis connecte-toi.

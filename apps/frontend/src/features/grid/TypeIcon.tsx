@@ -1,26 +1,26 @@
+import type { ComponentType, SVGProps } from 'react';
 import {
+  ArrowUpBox,
   Circle,
-  CircleArrowUp,
   Clock,
   Hourglass,
-  KeyRound,
-  RefreshCw,
-  Wrench,
+  Key,
+  Refresh,
+  Tools,
   Zap,
-  type LucideIcon,
-} from 'lucide-react';
+} from 'pixelarticons/react';
 import type * as React from 'react';
 
 /** One icon per occupation type; unknown types fall back to a plain circle. */
-const TYPE_ICONS: Partial<Record<string, LucideIcon>> = {
-  preparation: KeyRound,
+const TYPE_ICONS: Partial<Record<string, ComponentType<SVGProps<SVGSVGElement>>>> = {
+  preparation: Key,
   derogation: Hourglass,
   intervention: Zap,
   vacation: Clock,
   utilisation: Circle,
-  refresh: RefreshCw,
-  version_upgrade: CircleArrowUp,
-  update: Wrench,
+  refresh: Refresh,
+  version_upgrade: ArrowUpBox,
+  update: Tools,
 };
 
 interface TypeIconProps {
