@@ -51,6 +51,51 @@ void describe('occupation editing', { skip: skipWithoutDb }, () => {
   const patch = (title: string, body: unknown, client = valideur) =>
     client.patch(`/api/occupations/${ids.get(title) ?? ''}`, body);
 
+  void it('lets valideurs create whole-day occupations, checking overlaps and the requester', async () => {
+    const body = {
+      envCode: 'proj2',
+      typeCode: 'utilisation',
+      startDate: '2027-03-04',
+      endDate: '2027-03-06',
+      title: 'Recette C',
+      requesterUpn: 'dev@example.com',
+    };
+    assert.equal((await demandeur.post('/api/occupations', body)).status, 403);
+    const refused = await valideur.post('/api/occupations', body);
+    assert.equal(errorCode(refused.body), 'OCCUPATION_CONFLICTS');
+    const noRequester = await valideur.post('/api/occupations', { ...body, requesterUpn: '' });
+    assert.equal(errorCode(noRequester.body), 'REQUESTER_REQUIRED');
+
+    const created = await valideur.post('/api/occupations', {
+      ...body,
+      force: true,
+      source: 'jasper',
+    });
+    assert.equal(created.status, 201);
+    const occupation = created.body as Occupation;
+    assert.deepEqual(
+      [occupation.environment.code, occupation.allDay, occupation.startAt, occupation.endAt],
+      ['PROJ2', true, '2027-03-04T00:00:00.000Z', '2027-03-07T00:00:00.000Z'],
+    );
+    assert.equal(occupation.authorUpn, VALIDEUR);
+    const [rows] = await pool.query<RowDataPacket[]>(
+      'SELECT source FROM eenv_occupations WHERE id = ?',
+      [occupation.id],
+    );
+    assert.equal(rows[0]?.source, 'jasper');
+    // A refresh may overlap: no conflict check, no requester needed.
+    const refresh = await valideur.post('/api/occupations', {
+      ...body,
+      typeCode: 'refresh',
+      requesterUpn: undefined,
+      title: 'Refresh bis',
+    });
+    assert.equal(refresh.status, 201);
+    await pool.query('DELETE FROM eenv_occupations WHERE id IN (?)', [
+      [occupation.id, (refresh.body as Occupation).id],
+    ]);
+  });
+
   void it('lets valideurs edit and audits the change', async () => {
     assert.equal((await patch('Recette A', { title: 'X' }, demandeur)).status, 403);
     const res = await patch('Recette A', { title: 'Recette A bis', description: 'note' });

@@ -1,7 +1,8 @@
-import type { Pool, RowDataPacket } from 'mysql2/promise';
+import { randomUUID } from 'node:crypto';
+import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
 import type { z } from 'zod';
 import type { Occupation, ReservationConflictDetails, User } from '@eenv/shared';
-import type { occupationPatchSchema } from '@eenv/shared/reservations';
+import type { occupationCreateSchema, occupationPatchSchema } from '@eenv/shared/reservations';
 import { writeAudit } from '../../audit.js';
 import { withTransaction } from '../../db/transaction.js';
 import { HttpError } from '../../http/errors.js';
@@ -9,6 +10,7 @@ import { dayPeriod } from '../../reservations/suggest.js';
 import { getOccupationById, listOccupations } from './occupations.repository.js';
 
 export type OccupationChange = z.output<typeof occupationPatchSchema>;
+export type NewOccupation = z.output<typeof occupationCreateSchema>;
 
 /** The 409 body listing overlapping occupations, as the UI shows it. */
 export function conflictDetails(conflicts: Occupation[]): ReservationConflictDetails {
@@ -48,6 +50,104 @@ interface RefRow extends RowDataPacket {
 
 const invalid = (code: string, message: string) => new HttpError(400, code, message);
 
+/** The active environment and the type behind two codes (400 when unknown). */
+async function resolveRefs(conn: PoolConnection, envCode: string, typeCode: string) {
+  const [[env]] = await conn.query<RefRow[]>(
+    'SELECT id FROM eenv_environments WHERE code = ? AND is_active = 1',
+    [envCode],
+  );
+  const [[type]] = await conn.query<RefRow[]>(
+    'SELECT id, requires_requester, allows_conflict FROM eenv_occupation_types WHERE code = ?',
+    [typeCode],
+  );
+  if (!env) throw invalid('UNKNOWN_ENVIRONMENT', `Environnement ${envCode} inconnu ou inactif.`);
+  if (!type) throw invalid('UNKNOWN_TYPE', `Type d’occupation ${typeCode} inconnu.`);
+  return { env, type };
+}
+
+/**
+ * Active occupations overlapping the period on that environment, other than `exceptId`:
+ * 409 with the list unless `force`; returns the ids overridden, for the audit.
+ */
+async function checkOverlaps(
+  conn: PoolConnection,
+  {
+    envCode,
+    start,
+    end,
+    exceptId,
+    force,
+  }: {
+    envCode: string;
+    start: Date;
+    end: Date;
+    exceptId?: string;
+    force: boolean;
+  },
+): Promise<string[]> {
+  const conflicts = (
+    await listOccupations(conn, { from: start, to: end, envCodes: [envCode] })
+  ).filter((o) => o.id !== exceptId);
+  if (conflicts.length > 0 && !force) {
+    throw new HttpError(
+      409,
+      'OCCUPATION_CONFLICTS',
+      'La période chevauche des occupations existantes.',
+      conflictDetails(conflicts),
+    );
+  }
+  return conflicts.map((o) => o.id);
+}
+
+/** A valideur's new occupation (calendar or Jasper draft), whole days, audited. */
+export async function createOccupation(
+  pool: Pool,
+  actor: User,
+  input: NewOccupation,
+): Promise<Occupation> {
+  const id = randomUUID();
+  await withTransaction(pool, async (conn) => {
+    const { env, type } = await resolveRefs(conn, input.envCode, input.typeCode);
+    if (type.requires_requester === 1 && input.requesterUpn === undefined) {
+      throw invalid('REQUESTER_REQUIRED', `Le type ${input.typeCode} demande un demandeur.`);
+    }
+    const period = dayPeriod(input.startDate, input.endDate);
+    const overridden =
+      type.allows_conflict === 1
+        ? []
+        : await checkOverlaps(conn, { ...period, envCode: input.envCode, force: input.force });
+    await conn.execute(
+      `INSERT INTO eenv_occupations
+         (id, environment_id, type_id, start_at, end_at, all_day, title, description, author_upn,
+          requester_upn, source)
+       VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        env.id,
+        type.id,
+        period.start,
+        period.end,
+        input.title,
+        input.description ?? null,
+        actor.email,
+        input.requesterUpn ?? null,
+        input.source,
+      ],
+    );
+    await writeAudit(conn, {
+      entityType: 'occupation',
+      entityId: id,
+      action: 'create',
+      actor: actor.email,
+      after: { ...input, overriddenConflicts: overridden },
+    });
+  });
+  const occupation = await getOccupationById(pool, id);
+  if (!occupation)
+    throw new HttpError(500, 'NOT_CREATED', 'Occupation introuvable après création.');
+  return occupation;
+}
+
 /**
  * Applies a valideur's change. A new period, environment or a reactivation is checked for
  * overlaps (409 with the list) unless `force` or the type allows overlaps.
@@ -74,16 +174,7 @@ export async function updateOccupation(
 
     const envCode = change.envCode ?? before.env_code;
     const typeCode = change.typeCode ?? before.type_code;
-    const [[env]] = await conn.query<RefRow[]>(
-      'SELECT id FROM eenv_environments WHERE code = ? AND is_active = 1',
-      [envCode],
-    );
-    const [[type]] = await conn.query<RefRow[]>(
-      'SELECT id, requires_requester, allows_conflict FROM eenv_occupation_types WHERE code = ?',
-      [typeCode],
-    );
-    if (!env) throw invalid('UNKNOWN_ENVIRONMENT', `Environnement ${envCode} inconnu ou inactif.`);
-    if (!type) throw invalid('UNKNOWN_TYPE', `Type d’occupation ${typeCode} inconnu.`);
+    const { env, type } = await resolveRefs(conn, envCode, typeCode);
 
     const period =
       change.startDate !== undefined && change.endDate !== undefined
@@ -104,21 +195,16 @@ export async function updateOccupation(
       period.start.getTime() !== before.start_at.getTime() ||
       period.end.getTime() !== before.end_at.getTime() ||
       (status === 'active' && before.status === 'cancelled');
-    let overridden: string[] = [];
-    if (moved && status === 'active' && type.allows_conflict !== 1) {
-      const conflicts = (
-        await listOccupations(conn, { from: period.start, to: period.end, envCodes: [envCode] })
-      ).filter((o) => o.id !== id);
-      if (conflicts.length > 0 && !change.force) {
-        throw new HttpError(
-          409,
-          'OCCUPATION_CONFLICTS',
-          'La période chevauche des occupations existantes.',
-          conflictDetails(conflicts),
-        );
-      }
-      overridden = conflicts.map((o) => o.id);
-    }
+    const overridden =
+      moved && status === 'active' && type.allows_conflict !== 1
+        ? await checkOverlaps(conn, {
+            envCode,
+            start: period.start,
+            end: period.end,
+            exceptId: id,
+            force: change.force,
+          })
+        : [];
 
     const after = {
       envCode,
