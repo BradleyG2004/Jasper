@@ -14,7 +14,7 @@ interface AppLayoutProps {
 /** App shell: sidebar on the left, translucent top bar + scrollable content on the right. */
 export function AppLayout({ title, actions, banner, children }: AppLayoutProps) {
   return (
-    // isolate: the background canvas (-z-10) paints above this bg-app, below the content.
+    // isolate: the neon background (-z-10) paints above this bg-app, below the content.
     <div className="isolate flex h-full bg-app">
       <NeonBackground />
       <Sidebar />
