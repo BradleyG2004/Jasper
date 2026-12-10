@@ -127,6 +127,16 @@ void describe('occupation editing', { skip: skipWithoutDb }, () => {
       [after.environment.code, after.startAt, after.endAt],
       ['PROJ4', '2027-05-10T00:00:00.000Z', '2027-05-13T00:00:00.000Z'],
     );
+
+    await valideur.patch(`/api/occupations/${occupationId}`, {
+      status: 'cancelled',
+      reason: 'Projet arrêté',
+    });
+    const cancelled = (await demandeur.get(`/api/reservation-requests/${requestId}`)).body as {
+      status: string;
+      decisionReason: string | null;
+    };
+    assert.deepEqual([cancelled.status, cancelled.decisionReason], ['cancelled', 'Projet arrêté']);
   });
 
   void it('cancels, and checks the requester rule and the input', async () => {

@@ -150,13 +150,34 @@ export async function updateOccupation(
         id,
       ],
     );
-    // An approved request follows its occupation, so « Mes demandes » shows the same period.
-    if (before.reservation_request_id !== null) {
+    // An approved request follows its occupation, so « Mes demandes » shows the same thing.
+    const requestId = before.reservation_request_id;
+    if (requestId !== null) {
+      const cancelling = status === 'cancelled' && before.status === 'active';
       await conn.execute(
-        `UPDATE eenv_reservation_requests SET environment_id = ?, start_at = ?, end_at = ?
+        `UPDATE eenv_reservation_requests
+            SET environment_id = ?, start_at = ?, end_at = ?,
+                status = IF(?, 'cancelled', status), decision_reason = IF(?, ?, decision_reason)
           WHERE id = ?`,
-        [env.id, after.startAt, after.endAt, before.reservation_request_id],
+        [
+          env.id,
+          after.startAt,
+          after.endAt,
+          cancelling,
+          cancelling,
+          change.reason ?? null,
+          requestId,
+        ],
       );
+      if (cancelling) {
+        await writeAudit(conn, {
+          entityType: 'reservation_request',
+          entityId: requestId,
+          action: 'reservation_cancelled',
+          actor: actor.email,
+          after: { occupationId: id, reason: change.reason },
+        });
+      }
     }
     await writeAudit(conn, {
       entityType: 'occupation',

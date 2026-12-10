@@ -67,7 +67,9 @@ export const occupationRowSchema = z
     start_at: instant('start_at'),
     end_at: instant('end_at'),
     title: required('title').pipe(z.string().max(255, 'title : 255 caractères maximum')),
-    description: optional,
+    description: cell.pipe(
+      z.string().max(5000, 'description : 5000 caractères maximum').optional(),
+    ),
     author_email: email('author_email').transform((value) => value.toLowerCase()),
     requester_email: cell.pipe(z.email('requester_email : email invalide').optional()),
     application_code: cell.transform((code) => code?.toUpperCase()),

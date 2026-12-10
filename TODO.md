@@ -6,7 +6,8 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 
 - [ ] Table d'alias d'environnements par source (`eenv_environment_aliases(source, alias, environment_id)`) :
       Excel `TST` → `FTPM`, `"PERF "` (espace finale) → `PERF`, CHECKAPP `TPM` / `RECF` / `INT` → à mapper.
-- [ ] Ingestion de la feuille « Occupation des env » (tableau `Tableau6`, 146 lignes) :
+- [ ] Reprise de la feuille « Occupation des env » (tableau `Tableau6`, 146 lignes) par l’import CSV
+      ([docs/csv-formats.md](docs/csv-formats.md)) :
       `Interlocuteur` → `requester_label`, `Utilisation` + `Commentaire` → `description`,
       `Fin` inclusive → `end_at` exclusif (+1 jour).
 - [ ] Entité « release P@ » (4.42 → 4.46…) avec dates d'installation par env (feuille `Param`, tableau `TAB_versions`).
@@ -20,7 +21,6 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Passer à TypeScript 7 dès que `typescript-eslint` le supporte (peer actuel `<6.1`).
 - [ ] Fichier `Inter` variable chargé en local : vérifier le rendu Windows vs Segoe UI.
 - [ ] Bundle front > 500 kB (FullCalendar) : découper en chunks (`build.rolldownOptions.output.codeSplitting`).
-- [ ] Tests automatisés (Vitest côté API : parsing de requête, mapping des lignes ; e2e Playwright du calendrier).
 - [ ] Plusieurs demandeurs dans une même cellule Excel : passer à une table de liaison si besoin.
 - [ ] Famille d'environnement (Recette / Projets / Migrations / Production) : colonne en base au lieu
       d'une déduction par code côté front (`EnvFilter.tsx`).
