@@ -149,11 +149,21 @@ export async function getReservation(
   return reservation;
 }
 
+export interface ReservationFilter {
+  status?: ReservationStatus | undefined;
+  mine?: boolean | undefined;
+  /** Requests overlapping [from, to). */
+  from?: Date | undefined;
+  to?: Date | undefined;
+  envCodes?: string[] | undefined;
+  demandeurEmail?: string | undefined;
+}
+
 /** A demandeur only ever lists their own requests, whatever `mine` says. */
 export function listReservations(
   pool: Pool,
   actor: User,
-  filters: { status?: ReservationStatus | undefined; mine?: boolean | undefined },
+  filters: ReservationFilter,
 ): Promise<ReservationRequest[]> {
   const conditions = ['1 = 1'];
   const params: unknown[] = [];
@@ -164,6 +174,22 @@ export function listReservations(
   if (filters.status !== undefined) {
     conditions.push('r.status = ?');
     params.push(filters.status);
+  }
+  if (filters.from) {
+    conditions.push('r.end_at > ?');
+    params.push(filters.from);
+  }
+  if (filters.to) {
+    conditions.push('r.start_at < ?');
+    params.push(filters.to);
+  }
+  if (filters.envCodes && filters.envCodes.length > 0) {
+    conditions.push('e.code IN (?)');
+    params.push(filters.envCodes);
+  }
+  if (filters.demandeurEmail !== undefined) {
+    conditions.push('d.email = ?');
+    params.push(filters.demandeurEmail);
   }
   return loadReservations(pool, conditions.join(' AND '), params);
 }

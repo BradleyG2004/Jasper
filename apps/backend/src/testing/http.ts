@@ -122,7 +122,8 @@ export class TestClient {
     });
     const setCookie = res.headers.getSetCookie();
     for (const header of setCookie) this.store(header);
-    const text = await res.text();
+    // ignoreBOM keeps a leading BOM in the text, so CSV tests can check it.
+    const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await res.arrayBuffer());
     const json = res.headers.get('content-type')?.includes('application/json') ?? false;
     return {
       status: res.status,

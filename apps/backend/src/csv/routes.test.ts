@@ -114,6 +114,65 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
     assert.equal(app.mails.sent.length, 0);
   });
 
+  void it('exports occupations to valideurs, in a file the import reads back', async () => {
+    assert.equal((await demandeur.get('/api/csv/export/occupations')).status, 403);
+    await valideur.upload('/api/csv/import/occupations', OCCUPATIONS);
+    const res = await valideur.get(
+      '/api/csv/export/occupations?from=2027-03-01&to=2027-03-31&env=PERF',
+    );
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type') ?? '', /^text\/csv; charset=utf-8/);
+    assert.match(
+      res.headers.get('content-disposition') ?? '',
+      /occupations-\d{4}-\d{2}-\d{2}\.csv/,
+    );
+    const text = res.body as string;
+    assert.ok(text.startsWith('\uFEFFenvironment_code;type_code;start_at;end_at;'), text);
+    assert.ok(text.includes('PERF;refresh;2027-03-01;2027-03-01;Refresh import;'), text);
+    assert.ok(text.includes('2027-03-05T08:00:00.000Z;2027-03-05T12:00:00.000Z;Matin'), text);
+
+    await pool.query("DELETE FROM eenv_occupations WHERE source = 'csv'");
+    const back = await valideur.upload('/api/csv/import/occupations?strict=true', text);
+    assert.deepEqual(back.body, { successCount: 2, failedRows: [] });
+  });
+
+  void it('limits a demandeur to their own requests, and recaps their period', async () => {
+    const csv = [
+      'demandeur_email;project_name;team_name;environment_code;start_at;end_at',
+      `${DEMANDEUR};Projet A;Équipe A;PERF;2027-04-01;2027-04-03`,
+      `${VALIDEUR};Projet V;Équipe V;PERF;2027-04-01;2027-04-03`,
+    ].join('\n');
+    await valideur.upload('/api/csv/import/reservation-requests', csv);
+
+    const mine = await demandeur.get('/api/csv/export/reservations?demandeur=' + VALIDEUR);
+    assert.match(mine.headers.get('content-disposition') ?? '', /reservations-mine-/);
+    const lines = (mine.body as string).trim().split('\r\n');
+    assert.ok(
+      lines.slice(1).every((line) => line.startsWith(DEMANDEUR)),
+      mine.body as string,
+    );
+    assert.ok(
+      lines.some((line) => line.includes('Projet A;Équipe A;PERF;2027-04-01;2027-04-03')),
+      lines.join('|'),
+    );
+
+    const all = await valideur.get('/api/csv/export/reservations?from=2027-04-01&to=2027-04-30');
+    assert.ok((all.body as string).includes('Projet V'));
+
+    const recap = await demandeur.get(
+      '/api/me/recap?format=csv&period_start=2027-04-01&period_end=2027-04-30',
+    );
+    assert.equal(recap.status, 200);
+    assert.match(
+      recap.headers.get('content-disposition') ?? '',
+      /recap-moi-2027-04-01-au-2027-04-30\.csv/,
+    );
+    assert.deepEqual((recap.body as string).trim().split('\r\n').slice(1), [
+      'demande;PERF;2027-04-01;2027-04-03;Projet A — Équipe A;;pending',
+    ]);
+    assert.equal((await demandeur.get('/api/me/recap?period_start=2027-04-01')).status, 400);
+  });
+
   void it('rejects a file that is not UTF-8', async () => {
     const latin1 = new Uint8Array([...new TextEncoder().encode('title\n'), 0x52, 0xe9]);
     const res = await valideur.upload('/api/csv/import/occupations', latin1);

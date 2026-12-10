@@ -8,6 +8,8 @@ export interface OccupationFilter {
   to?: Date;
   envCodes?: string[];
   typeCodes?: string[];
+  /** Occupations this person asked for or wrote. */
+  personUpn?: string;
   /** Maximum number of rows (no limit when omitted). */
   limit?: number;
 }
@@ -105,6 +107,11 @@ export async function listOccupations(
   if (filter.typeCodes && filter.typeCodes.length > 0) {
     conditions.push('t.code IN (?)');
     params.push(filter.typeCodes);
+  }
+
+  if (filter.personUpn !== undefined) {
+    conditions.push('(o.requester_upn = ? OR o.author_upn = ?)');
+    params.push(filter.personUpn, filter.personUpn);
   }
 
   let sql = `${BASE_SELECT} WHERE ${conditions.join(' AND ')} ORDER BY o.start_at, e.sort_order`;

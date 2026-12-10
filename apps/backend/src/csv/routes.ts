@@ -1,12 +1,17 @@
 /**
- * /api/csv — imports (valideur only). The file is the raw request body (Content-Type: text/csv),
- * so no multipart parser is needed. Mounted behind requireAuth.
+ * /api/csv — imports (valideur only) and exports; /api/me/recap. An imported file is the raw
+ * request body (Content-Type: text/csv), so no multipart parser is needed. Behind requireAuth.
  */
-import express, { Router, type Request } from 'express';
+import express, { Router, type Request, type Response } from 'express';
 import type { Pool } from 'mysql2/promise';
 import { z } from 'zod';
 import { currentUser, requireRole } from '../auth/rbac.js';
 import { HttpError } from '../http/errors.js';
+import { parisDate } from '../jasper/prompts.js';
+import { parseOccupationQuery } from '../modules/occupations/occupations.query.js';
+import { listOccupations } from '../modules/occupations/occupations.repository.js';
+import { listReservations } from '../reservations/service.js';
+import { occupationsCsv, recapCsv, reservationsCsv } from './export.js';
 import { importOccupations, importReservations } from './import.service.js';
 import { decodeUtf8, parseCsv } from './parse.js';
 import { OCCUPATION_REQUIRED, RESERVATION_REQUIRED } from './schemas.js';
@@ -19,6 +24,20 @@ const importQuery = z.object({
     .optional()
     .transform((value) => value === 'true'),
 });
+
+const demandeurQuery = z.object({ demandeur: z.email().toLowerCase().optional() });
+const recapQuery = z.object({
+  format: z.literal('csv').default('csv'),
+  period_start: z.iso.date(),
+  period_end: z.iso.date(),
+});
+
+/** The period and environment filters, parsed as for GET /api/occupations. */
+const periodOf = ({ from, to, env }: Request['query']) => parseOccupationQuery({ from, to, env });
+
+function sendCsv(res: Response, filename: string, text: string): void {
+  res.attachment(filename).send(text); // text/csv; charset=utf-8, Content-Disposition
+}
 
 function csvRows(req: Request, required: readonly string[]) {
   if (!Buffer.isBuffer(req.body)) {
@@ -42,6 +61,39 @@ export function csvRouter({ pool }: { pool: Pool }): Router {
     const { strict } = importQuery.parse(req.query);
     const rows = csvRows(req, RESERVATION_REQUIRED);
     res.json(await importReservations(pool, currentUser(req.user), rows, strict));
+  });
+
+  router.get('/csv/export/occupations', valideurOnly, async (req, res) => {
+    const occupations = await listOccupations(pool, parseOccupationQuery(req.query));
+    sendCsv(res, `occupations-${parisDate(new Date())}.csv`, occupationsCsv(occupations));
+  });
+
+  /** A demandeur gets their own requests only (listReservations enforces it). */
+  router.get('/csv/export/reservations', async (req, res) => {
+    const actor = currentUser(req.user);
+    const { demandeur } = demandeurQuery.parse(req.query);
+    const reservations = await listReservations(pool, actor, {
+      ...periodOf(req.query),
+      // Ignored for a demandeur, whose own requests are the only ones listed.
+      demandeurEmail: actor.role === 'valideur' ? demandeur : undefined,
+    });
+    const scope = actor.role === 'valideur' ? 'reservations' : 'reservations-mine';
+    sendCsv(res, `${scope}-${parisDate(new Date())}.csv`, reservationsCsv(reservations));
+  });
+
+  router.get('/me/recap', async (req, res) => {
+    const actor = currentUser(req.user);
+    const q = recapQuery.parse(req.query);
+    const period = parseOccupationQuery({ from: q.period_start, to: q.period_end });
+    const [reservations, occupations] = await Promise.all([
+      listReservations(pool, actor, { ...period, mine: true }),
+      listOccupations(pool, { ...period, personUpn: actor.email }),
+    ]);
+    sendCsv(
+      res,
+      `recap-moi-${q.period_start}-au-${q.period_end}.csv`,
+      recapCsv(reservations, occupations),
+    );
   });
 
   return router;
