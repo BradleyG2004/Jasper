@@ -3,8 +3,10 @@
 Jasper répond en français aux questions sur le planning d'occupation des environnements.
 Il **lit** la base pour de vrai et **prépare des brouillons** de modification, mais n'écrit
 jamais rien lui-même : chaque mutation passe par une carte « avant / après » que l'utilisateur
-valide. En itération 2, le bouton « Appliquer » de cette carte affiche seulement un toast,
-car le CRUD arrive en itération 3.
+valide. « Appliquer » envoie une demande de réservation (demandeur), ouvre le formulaire
+« Nouvelle occupation » prérempli (création, valideur) ou applique directement la
+modification ou l'annulation (valideur). Un valideur qui demande une réservation se voit
+proposer une occupation directe.
 
 ![Panel Jasper ouvert](images/jasper-panel.png)
 
@@ -41,7 +43,7 @@ JasperPanel ─ send() ── POST /api/jasper/chat ─▶ route.ts
 | `features/jasper/jasperStore.ts` | Store `useReducer` + contexte : conversations, `isOpen`, `isStreaming`, modèle, cellules à mettre en évidence. |
 | `features/jasper/sseClient.ts`   | Lecture du flux SSE depuis `fetch` (EventSource ne sait pas faire de POST).                                    |
 | `JasperLauncher` / `JasperPanel` | Pill flottante, panel latéral (spring), transcript, suggestions, saisie.                                       |
-| `JasperDraftCard`                | Diff avant / après, boutons Appliquer (toast iter 3) / Rejeter.                                                |
+| `JasperDraftCard`                | Diff avant / après, boutons Appliquer / Rejeter.                                                               |
 | `JasperHighlight`                | Fait pulser 2 s les occupations lues, via l'API d'événements de FullCalendar.                                  |
 
 En vue Grille, `GridView` reçoit la même mise en évidence et fait pulser ses blocs (voir
@@ -141,9 +143,8 @@ Les cas qui échouent avant l'ouverture du flux répondent en JSON (`ApiErrorBod
 
 ## Limites actuelles (v1)
 
-- Lecture seule et brouillons : « Appliquer » n'est pas branché. Les brouillons ne sont pas
-  conservés côté serveur ; il faudra les garder (par session) quand le bouton sera relié au
-  CRUD.
+- Les brouillons ne sont pas conservés côté serveur : « Appliquer » renvoie les champs du
+  brouillon à l'API, qui les revalide comme une saisie du formulaire.
 - Pas de mémoire durable : les conversations vivent en RAM, sont perdues au redémarrage de
   l'API et sont purgées après 2 h d'inactivité.
 - Le rate limit compte par utilisateur connecté (identifiant du compte, voir

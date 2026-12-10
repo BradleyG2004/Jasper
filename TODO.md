@@ -58,7 +58,6 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Grille : zoom 4 / 8 / 24 semaines, et vue liste de repli sur mobile (hors scope iter 3).
 - [ ] Grille : virtualisation des lignes au-delà d'environ 50 environnements.
 - [ ] Vues Mois / Semaine : réutiliser `weekStart` comme date d'ancrage dans l'URL.
-- [ ] Brancher `onEmptyCellClick(envCode, weekStart)` sur le formulaire de création (CRUD).
 - [ ] Tests front de `filterState` : il importe `../grid/lib/weeks` sans extension, ce que
       `node --test` ne résout pas ; passer par une extension `.ts` ou un loader.
 - [ ] Typecheck du hook pre-commit : échec intermittent de résolution des types `@tanstack`
@@ -91,10 +90,10 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 
 ## Après la V1 (itération 8)
 
-- [ ] Captures du README : clair avec menu déplié et fond animé ; sombre avec menu replié et
-      légende ouverte.
-- [ ] Création d'occupation depuis le calendrier et par les brouillons Jasper « création »
-      (seules la modification et l'annulation existent).
+- [ ] Modifications concurrentes d'une occupation : la dernière écriture gagne, sans
+      avertissement. Ajouter un contrôle de version (`updated_at` renvoyé au PATCH, 409 si
+      l'occupation a changé entre-temps) si deux valideurs se marchent dessus.
+- [ ] Prévenir par mail le demandeur d'une occupation modifiée ou annulée par un valideur.
 - [ ] Import CSV : vérifier les chevauchements quand l'import servira à autre chose que la
       reprise de l'Excel.
 - [ ] Export des occupations annulées (l'export ne lit que les actives).

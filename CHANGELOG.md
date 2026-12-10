@@ -14,16 +14,22 @@
   environnement, type, titre, demandeur, description, annulation), conflits signalés et
   forçables, audit. Formulaire « Modifier » dans le détail d'une occupation ; les brouillons
   Jasper de modification et d'annulation s'appliquent.
+- **Création d'occupation** par les valideurs : `POST /api/occupations`, bouton `+` du
+  calendrier, clic sur une cellule vide de la grille (environnement et semaine préremplis),
+  brouillon Jasper « création » qui ouvre le formulaire prérempli.
 - **Légende** (bouton `?`) générée depuis le catalogue des types.
 - **Menu latéral repliable** (56 px, infobulles), mémorisé dans le navigateur.
-- **Fond animé** WebGL (courbes néon bleu → magenta), désactivable, figé si le système réduit
-  les animations, dégradé CSS sans WebGL.
+- **Fond animé** sur toutes les pages : les tubes néon des pages de connexion, désactivable
+  (« Fond animé »), étincelles arrêtées si le système réduit les animations.
 
 ### Modifié
 
 - Migration 004 : `eenv_occupations.source` accepte `csv`.
 - Les événements `draft_action` de Jasper portent `occupation_id`.
 - Un corps de requête trop gros répond 413 `PAYLOAD_TOO_LARGE`.
+- Un valideur ne fait plus de demande de réservation : `POST /api/reservation-requests` lui
+  répond 403, Jasper lui propose une occupation directe, « Mes demandes » disparaît de son
+  menu et le `+` du calendrier ouvre directement « Nouvelle occupation ».
 
 L'itération 7 (préférences de notification) est reportée : les mails restent envoyés par
 SMTP Gmail comme en 0.6.

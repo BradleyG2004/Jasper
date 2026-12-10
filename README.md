@@ -18,25 +18,29 @@ Monorepo pnpm :
 
 - **Planning** des environnements : grille par semaines, vues Mois et Semaine, filtres
   (environnement, type, recherche), détail d'une occupation au clic.
-- **Édition des occupations** par les valideurs : depuis le détail (« Modifier ») ou en
-  validant un brouillon de Jasper ; les chevauchements sont signalés.
+- **Création et édition des occupations** par les valideurs : bouton `+`, clic sur une
+  cellule vide de la grille, « Modifier » dans le détail, ou brouillon de Jasper validé ; les
+  chevauchements sont signalés et peuvent être forcés.
 - **Demandes de réservation** : un demandeur demande un environnement, un valideur approuve
-  (l'occupation est créée) ou rejette ; mails à chaque étape.
+  (l'occupation est créée) ou rejette ; mails à chaque étape. Un valideur ne fait pas de
+  demande : il crée l'occupation directement.
 - **Catalogue** des applications et versions (valideurs).
 - **Import / export CSV** des occupations et des demandes, et **récapitulatif personnel**
   téléchargeable depuis le profil ([docs/csv-formats.md](docs/csv-formats.md)).
-- **Jasper**, assistant qui lit le planning et prépare des brouillons (modification,
-  annulation, demande de réservation) que l'utilisateur valide.
+- **Jasper**, assistant qui lit le planning et prépare des brouillons (création,
+  modification, annulation d'occupation, demande de réservation) que l'utilisateur valide.
 - **Légende** (bouton `?`), menu latéral repliable, thème clair / sombre, fond animé
   désactivable (« Fond animé » dans Apparence ; figé si le système réduit les animations).
 
 Rôles : un **demandeur** consulte le planning, fait et suit ses demandes, exporte les siennes.
-Un **valideur** fait tout cela, et en plus décide des demandes, modifie les occupations,
-administre le catalogue, importe et exporte tout, et valide les promotions. Parcours type :
+Un **valideur** consulte le planning, crée et modifie les occupations directement, décide des
+demandes, administre le catalogue, importe et exporte tout, et valide les promotions. Parcours type :
 le demandeur dépose sa demande → les valideurs reçoivent un mail → l'un d'eux approuve →
 l'occupation apparaît sur le planning et le demandeur est prévenu.
 
-<!-- Captures à ajouter : clair avec menu déplié et fond animé ; sombre avec menu replié et légende ouverte. -->
+![Planning d'un valideur, thème clair, menu déplié et fond animé](docs/images/v1-light.png)
+
+![Légende ouverte, thème sombre, menu replié](docs/images/v1-dark.png)
 
 ## Prérequis
 
@@ -119,7 +123,7 @@ Pour qu’ils partent vraiment, depuis un compte Gmail :
 
 ## Demandes de réservation
 
-Un utilisateur demande un environnement pour un projet (« Mes demandes » → « Nouvelle
+Un demandeur demande un environnement pour un projet (« Mes demandes » → « Nouvelle
 demande ») ; l’app suggère l’environnement libre le moins chargé. Un valideur approuve ou
 rejette dans « Demandes à traiter », et l’approbation crée l’occupation. Les valideurs gèrent
 aussi le catalogue des applications et de leurs versions. Détails :
@@ -168,8 +172,9 @@ ils passent dans un bottom sheet, derrière un bouton « Filtres (n) ».
 
 Assistant en langage naturel, en français. Il **lit** le planning et **prépare des brouillons**,
 sans jamais écrire en base lui-même. Sur un brouillon de demande de réservation, « Appliquer »
-envoie la demande, qui suit le circuit normal de validation. Les brouillons de modification
-d'occupation attendent le CRUD de l'itération 4.
+envoie la demande, qui suit le circuit normal de validation. Pour un valideur, un brouillon
+de création ouvre le formulaire « Nouvelle occupation » prérempli ; ceux de modification et
+d'annulation s'appliquent directement.
 
 ![Panel Jasper ouvert](docs/images/jasper-panel.png)
 
