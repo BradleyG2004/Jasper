@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
 import type { ImportResult, User } from '@eenv/shared';
-import { createReservationSchema } from '@eenv/shared/reservations';
+import { createReservationSchema, PROD_ENV_CODE } from '@eenv/shared/reservations';
 import { writeAudit } from '../audit.js';
 import { withTransaction } from '../db/transaction.js';
 import { HttpError } from '../http/errors.js';
@@ -80,6 +80,7 @@ interface CodeRow extends RowDataPacket {
   id: string;
   code: string;
   requires_requester?: number;
+  category?: 'utilisation' | 'intervention';
 }
 
 async function codeMap(pool: Pool, sql: string): Promise<Map<string, CodeRow>> {
@@ -98,7 +99,7 @@ export async function importOccupations(
   // Reference tables are small: loaded once rather than looked up per row.
   const [envs, types, apps] = await Promise.all([
     codeMap(pool, 'SELECT id, code FROM eenv_environments WHERE is_active = 1'),
-    codeMap(pool, 'SELECT id, code, requires_requester FROM eenv_occupation_types'),
+    codeMap(pool, 'SELECT id, code, requires_requester, category FROM eenv_occupation_types'),
     codeMap(pool, 'SELECT id, code FROM eenv_applications WHERE is_active = 1'),
   ]);
 
@@ -114,6 +115,9 @@ export async function importOccupations(
     if (!type) errors.push(`type_code : ${row.type_code} inconnu`);
     else if (type.requires_requester === 1 && row.requester_email === undefined) {
       errors.push(`requester_email : obligatoire pour le type ${row.type_code}`);
+    }
+    if (row.environment_code === PROD_ENV_CODE && type?.category === 'utilisation') {
+      errors.push('environment_code : la production n’est pas réservable');
     }
     if (app === undefined) {
       errors.push(`application_code : ${row.application_code ?? ''} inconnue ou inactive`);

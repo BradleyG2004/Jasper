@@ -12,7 +12,10 @@ import { authRouter } from './auth/routes.js';
 import { session } from './auth/session.js';
 import { catalogRouter } from './catalog/routes.js';
 import { csvRouter } from './csv/routes.js';
+import { dashboardRouter } from './dashboard/routes.js';
 import type { EmailNotifier } from './email.js';
+import { environmentsRouter } from './environments/routes.js';
+import { historyRouter } from './history/routes.js';
 import { errorHandler, notFoundHandler } from './http/errors.js';
 import type { LLMProvider } from './jasper/llm.js';
 import { jasperRouter } from './jasper/route.js';
@@ -66,6 +69,9 @@ export function createApp({
   api.use(catalogRouter({ pool, hooks }));
   api.use(reservationsRouter({ pool, hooks }));
   api.use(csvRouter({ pool }));
+  api.use(environmentsRouter({ pool }));
+  api.use(dashboardRouter({ pool }));
+  api.use(historyRouter({ pool }));
   app.use('/api', api);
 
   // Same origin as the API: the session and CSRF cookies stay first-party.

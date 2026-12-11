@@ -4,7 +4,11 @@ import { useId, useState } from 'react';
 import type * as React from 'react';
 import { useNavigate } from 'react-router';
 import type { Application } from '@eenv/shared';
-import { createReservationSchema, type CreateReservationInput } from '@eenv/shared/reservations';
+import {
+  createReservationSchema,
+  PROD_ENV_CODE,
+  type CreateReservationInput,
+} from '@eenv/shared/reservations';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -180,7 +184,7 @@ export function ReservationForm() {
   const formError = create.error ? describeApiError(create.error).message : undefined;
 
   return (
-    <AppLayout title="Nouvelle demande de réservation">
+    <AppLayout title="Nouvelle demande">
       <Card className="max-w-2xl">
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           {formError !== undefined && <FormAlert>{formError}</FormAlert>}
@@ -261,7 +265,7 @@ export function ReservationForm() {
                     : 'Suggestion automatique'}
                 </option>
                 {environments.data
-                  ?.filter((env) => env.isActive)
+                  ?.filter((env) => env.isActive && env.code !== PROD_ENV_CODE)
                   .map((env) => (
                     <option key={env.id} value={env.code}>
                       {env.code === env.label ? env.code : `${env.code} — ${env.label}`}

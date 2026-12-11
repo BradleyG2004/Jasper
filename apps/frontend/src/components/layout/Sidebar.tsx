@@ -6,10 +6,13 @@ import {
   ArrowBarRight,
   Blocks,
   CalendarWeeks,
+  ChartBarBig,
   Clipboard,
+  Clock,
   ClipboardNote,
   FileText,
   Inbox,
+  Server,
   Sparkles,
   User as UserIcon,
 } from 'pixelarticons/react';
@@ -33,7 +36,9 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { label: 'Tableau de bord', icon: ChartBarBig, to: '/dashboard' },
   { label: 'Calendrier', icon: CalendarWeeks, to: '/' },
+  { label: 'Environnements', icon: Server, to: '/environments' },
   // A valideur books directly (occupations), so has no requests of their own.
   { label: 'Mes demandes', icon: Clipboard, to: '/reservations/mine', only: 'demandeur' },
   {
@@ -42,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
     to: '/reservations/inbox',
     only: 'valideur',
   },
+  { label: 'Historique', icon: Clock, to: '/history', only: 'valideur' },
   { label: 'Promotions', icon: Inbox, to: '/promotions', only: 'valideur' },
   { label: 'Catalogue', icon: Blocks, to: '/catalog', only: 'valideur' },
   { label: 'Import / export', icon: FileText, to: '/admin/csv-import', only: 'valideur' },

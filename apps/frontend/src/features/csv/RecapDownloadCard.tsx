@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/field';
+import { todayDay } from '@/features/grid/lib/weeks';
 import { CsvExportButton } from './CsvExportButton';
 
-const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local day
+const today = todayDay;
 const monthStart = () => `${today().slice(0, 8)}01`;
 
 /** The signed-in user's requests and occupations over a period, as CSV. */
@@ -15,7 +16,7 @@ export function RecapDownloadCard() {
     <Card>
       <h2 className="mb-1 text-[15px] font-semibold text-label">Mon récapitulatif</h2>
       <p className="mb-4 text-[13px] text-label-2">
-        Tes demandes et occupations sur la période, en CSV (Excel).
+        Tes demandes et campagnes sur la période, en CSV (Excel).
       </p>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Du">

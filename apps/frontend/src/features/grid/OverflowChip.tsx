@@ -77,7 +77,7 @@ export function OverflowChip({
           data-overflow-chip
           className="eenv-overflow-chip"
           style={style}
-          aria-label={`${String(occupations.length)} occupations masquées, voir la liste`}
+          aria-label={`${String(occupations.length)} campagnes masquées, voir la liste`}
         >
           +{occupations.length}
         </button>

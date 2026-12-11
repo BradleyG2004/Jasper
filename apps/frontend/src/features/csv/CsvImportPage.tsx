@@ -17,7 +17,7 @@ import { previewRows } from './csvPreview';
 type Kind = 'occupations' | 'reservation-requests';
 
 const KINDS = [
-  { value: 'occupations', label: 'Occupations' },
+  { value: 'occupations', label: 'Campagnes' },
   { value: 'reservation-requests', label: 'Demandes' },
 ] as const;
 
@@ -196,8 +196,8 @@ export function CsvImportPage() {
             Mêmes colonnes que l’import : un export modifié dans Excel se réimporte tel quel.
           </p>
           <div className="flex flex-wrap gap-3">
-            <CsvExportButton path="/api/csv/export/occupations" label="Occupations actives" />
-            <CsvExportButton path="/api/csv/export/reservations" label="Demandes de réservation" />
+            <CsvExportButton path="/api/csv/export/occupations" label="Campagnes actives" />
+            <CsvExportButton path="/api/csv/export/reservations" label="Demandes" />
           </div>
         </Card>
       </div>

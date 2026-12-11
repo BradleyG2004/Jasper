@@ -17,7 +17,7 @@ const KIND_LABELS: Record<JasperDraftKind, string> = {
   update: 'Brouillon de modification',
   create: 'Brouillon de création',
   cancel: 'Brouillon d’annulation',
-  reservation: 'Brouillon de demande de réservation',
+  reservation: 'Brouillon de demande',
 };
 
 function longDate(value: string): string {

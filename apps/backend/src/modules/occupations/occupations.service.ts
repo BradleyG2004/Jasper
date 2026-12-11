@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
 import type { z } from 'zod';
 import type { Occupation, ReservationConflictDetails, User } from '@eenv/shared';
-import type { occupationCreateSchema, occupationPatchSchema } from '@eenv/shared/reservations';
+import {
+  PROD_ENV_CODE,
+  type occupationCreateSchema,
+  type occupationPatchSchema,
+} from '@eenv/shared/reservations';
 import { writeAudit } from '../../audit.js';
 import { withTransaction } from '../../db/transaction.js';
 import { HttpError } from '../../http/errors.js';
@@ -44,24 +48,41 @@ interface CurrentRow extends RowDataPacket {
 
 interface RefRow extends RowDataPacket {
   id: string;
+  is_active?: number;
   requires_requester?: number;
   allows_conflict?: number;
+  category?: 'utilisation' | 'intervention';
 }
 
 const invalid = (code: string, message: string) => new HttpError(400, code, message);
 
-/** The active environment and the type behind two codes (400 when unknown). */
-async function resolveRefs(conn: PoolConnection, envCode: string, typeCode: string) {
+/**
+ * The environment and the type behind two codes (400 when unknown). `placed` means the
+ * campaign lands there: the environment must be active and PROD takes no utilisation. A
+ * campaign that stays on a deactivated environment can still be edited or cancelled.
+ */
+async function resolveRefs(
+  conn: PoolConnection,
+  envCode: string,
+  typeCode: string,
+  placed: { env: boolean; type: boolean },
+) {
   const [[env]] = await conn.query<RefRow[]>(
-    'SELECT id FROM eenv_environments WHERE code = ? AND is_active = 1',
+    'SELECT id, is_active FROM eenv_environments WHERE code = ?',
     [envCode],
   );
   const [[type]] = await conn.query<RefRow[]>(
-    'SELECT id, requires_requester, allows_conflict FROM eenv_occupation_types WHERE code = ?',
+    `SELECT id, requires_requester, allows_conflict, category
+       FROM eenv_occupation_types WHERE code = ?`,
     [typeCode],
   );
-  if (!env) throw invalid('UNKNOWN_ENVIRONMENT', `Environnement ${envCode} inconnu ou inactif.`);
-  if (!type) throw invalid('UNKNOWN_TYPE', `Type d’occupation ${typeCode} inconnu.`);
+  if (!env || (placed.env && env.is_active !== 1)) {
+    throw invalid('UNKNOWN_ENVIRONMENT', `Environnement ${envCode} inconnu ou inactif.`);
+  }
+  if (!type) throw invalid('UNKNOWN_TYPE', `Type de campagne ${typeCode} inconnu.`);
+  if ((placed.env || placed.type) && envCode === PROD_ENV_CODE && type.category === 'utilisation') {
+    throw invalid('PROD_NOT_BOOKABLE', 'La production n’est pas réservable.');
+  }
   return { env, type };
 }
 
@@ -92,7 +113,7 @@ async function checkOverlaps(
     throw new HttpError(
       409,
       'OCCUPATION_CONFLICTS',
-      'La période chevauche des occupations existantes.',
+      'La période chevauche des campagnes existantes.',
       conflictDetails(conflicts),
     );
   }
@@ -107,7 +128,10 @@ export async function createOccupation(
 ): Promise<Occupation> {
   const id = randomUUID();
   await withTransaction(pool, async (conn) => {
-    const { env, type } = await resolveRefs(conn, input.envCode, input.typeCode);
+    const { env, type } = await resolveRefs(conn, input.envCode, input.typeCode, {
+      env: true,
+      type: true,
+    });
     if (type.requires_requester === 1 && input.requesterUpn === undefined) {
       throw invalid('REQUESTER_REQUIRED', `Le type ${input.typeCode} demande un demandeur.`);
     }
@@ -143,8 +167,7 @@ export async function createOccupation(
     });
   });
   const occupation = await getOccupationById(pool, id);
-  if (!occupation)
-    throw new HttpError(500, 'NOT_CREATED', 'Occupation introuvable après création.');
+  if (!occupation) throw new HttpError(500, 'NOT_CREATED', 'Campagne introuvable après création.');
   return occupation;
 }
 
@@ -170,11 +193,16 @@ export async function updateOccupation(
       [id],
     );
     const before = rows[0];
-    if (!before) throw new HttpError(404, 'NOT_FOUND', 'Occupation introuvable.');
+    if (!before) throw new HttpError(404, 'NOT_FOUND', 'Campagne introuvable.');
 
     const envCode = change.envCode ?? before.env_code;
     const typeCode = change.typeCode ?? before.type_code;
-    const { env, type } = await resolveRefs(conn, envCode, typeCode);
+    const { env, type } = await resolveRefs(conn, envCode, typeCode, {
+      env:
+        envCode !== before.env_code ||
+        (change.status === 'active' && before.status === 'cancelled'),
+      type: typeCode !== before.type_code,
+    });
 
     const period =
       change.startDate !== undefined && change.endDate !== undefined
@@ -284,6 +312,6 @@ export async function updateOccupation(
     });
   });
   const occupation = await getOccupationById(pool, id);
-  if (!occupation) throw new HttpError(404, 'NOT_FOUND', 'Occupation introuvable.');
+  if (!occupation) throw new HttpError(404, 'NOT_FOUND', 'Campagne introuvable.');
   return occupation;
 }

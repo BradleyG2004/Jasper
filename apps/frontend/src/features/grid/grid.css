@@ -86,6 +86,19 @@
   background: var(--grid-halo);
 }
 
+/* Today: a thin corail line across every track, under the blocks. */
+.eenv-grid-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--mh-corail);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 /*
  * Occupation block. Fill = type colour at 85 % over --block-shade: navy in light mode,
  * the surface in dark mode, so white text keeps WCAG AA (≥ 5.3:1) for every MH type

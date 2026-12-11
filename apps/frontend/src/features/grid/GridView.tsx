@@ -124,6 +124,11 @@ export function GridView({
   );
   const allEmpty = useMemo(() => weeks.map(() => true), [weeks]);
   const today = todayDay();
+  const windowDays = weeksCount * DAYS_PER_WEEK;
+  const todayOffset = toDayNumber(today) - toDayNumber(weekStart);
+  // Middle of today's column, so the line reads as "today" rather than a day boundary.
+  const todayPct =
+    todayOffset >= 0 && todayOffset < windowDays ? ((todayOffset + 0.5) / windowDays) * 100 : null;
   // CSS custom properties are not part of React's CSSProperties type.
   const style = { '--weeks-count': weeksCount } as React.CSSProperties;
 
@@ -144,6 +149,7 @@ export function GridView({
             weeks={weeks}
             emptyWeeks={row?.emptyWeeks ?? allEmpty}
             height={row?.height ?? rowHeight(0)}
+            todayPct={todayPct}
             onEmptyCellClick={onEmptyCellClick}
           >
             {row?.blocks.map(({ occupation, placement, band }) => (

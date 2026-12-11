@@ -20,7 +20,9 @@ export interface AuditEntry {
     | 'reservation_request'
     | 'occupation'
     | 'application'
-    | 'application_version';
+    | 'application_version'
+    | 'environment'
+    | 'env_release';
   entityId: string;
   action: AuditAction;
   /** Email of the user who acted. */

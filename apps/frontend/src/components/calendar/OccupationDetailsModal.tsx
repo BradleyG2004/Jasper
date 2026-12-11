@@ -63,7 +63,7 @@ export function OccupationDetailsModal({
         <>
           {occupation.reservationRequestId && (
             <p className="mb-3 rounded-control bg-approved/10 px-3 py-2.5 text-[13px] text-label">
-              Issue d’une demande de réservation :{' '}
+              Issue d’une demande :{' '}
               <Link
                 to={`/reservations/${occupation.reservationRequestId}`}
                 className="font-medium text-brand underline-offset-2 hover:underline"
@@ -103,7 +103,7 @@ export function OccupationDetailsModal({
                 )}
               </span>
             </Row>
-            <Row label="Demandeur">
+            <Row label="Interlocuteur">
               {occupation.requesterLabel ?? occupation.requesterUpn ?? (
                 <span className="text-label-3">—</span>
               )}

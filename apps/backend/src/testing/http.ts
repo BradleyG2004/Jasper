@@ -94,6 +94,10 @@ export class TestClient {
     return this.send('PATCH', path, body);
   }
 
+  delete(path: string): Promise<TestResponse> {
+    return this.send('DELETE', path);
+  }
+
   /** Posts `content` as the raw body (a CSV file). */
   upload(path: string, content: string | Uint8Array, type = 'text/csv'): Promise<TestResponse> {
     return this.send('POST', path, content, true, type);

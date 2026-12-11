@@ -19,7 +19,7 @@ export function MyReservationsPage() {
 
   return (
     <AppLayout
-      title="Mes demandes de réservation"
+      title="Mes demandes"
       actions={
         <>
           <CsvExportButton path="/api/csv/export/reservations" label="Exporter" />

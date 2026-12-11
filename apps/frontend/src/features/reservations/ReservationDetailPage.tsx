@@ -60,7 +60,7 @@ export function ReservationDetailPage() {
   const r = query.data;
 
   return (
-    <AppLayout title={r ? r.projectName : 'Demande de réservation'}>
+    <AppLayout title={r ? r.projectName : 'Demande'}>
       <div className="flex max-w-3xl flex-col gap-3">
         <Button
           variant="ghost"
@@ -91,7 +91,7 @@ export function ReservationDetailPage() {
                 {r.status === 'approved' && r.occupationId !== null && (
                   <Button asChild variant="secondary" size="sm">
                     <Link to={calendarLink(r)}>
-                      <CalendarText aria-hidden /> Voir l’occupation dans le calendrier
+                      <CalendarText aria-hidden /> Voir la campagne dans le calendrier
                     </Link>
                   </Button>
                 )}

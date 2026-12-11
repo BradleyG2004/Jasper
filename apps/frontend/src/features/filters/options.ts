@@ -3,7 +3,9 @@ import type { CodeOption } from './CodeMultiSelect';
 import { envFamilyOf } from './envFamilies';
 
 export function envOptions(environments: readonly Environment[]): CodeOption[] {
-  return environments.map((e) => ({ code: e.code, label: e.label, group: envFamilyOf(e.code) }));
+  return environments
+    .filter((e) => e.isActive)
+    .map((e) => ({ code: e.code, label: e.label, group: envFamilyOf(e.code) }));
 }
 
 export function typeOptions(types: readonly OccupationType[]): CodeOption[] {

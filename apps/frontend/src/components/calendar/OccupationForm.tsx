@@ -46,10 +46,10 @@ export function OccupationForm({ target, onDone, onBack }: OccupationFormProps) 
       await queryClient.invalidateQueries({ queryKey: ['occupations'] });
       toast(
         target.kind === 'create'
-          ? 'Occupation créée'
+          ? 'Campagne créée'
           : saved.status === 'cancelled'
-            ? 'Occupation annulée'
-            : 'Occupation modifiée',
+            ? 'Campagne annulée'
+            : 'Campagne modifiée',
       );
       onDone();
     },
@@ -99,11 +99,14 @@ export function OccupationForm({ target, onDone, onBack }: OccupationFormProps) 
         <Field label="Environnement" error={fields.envCode}>
           {(aria) => (
             <Select {...aria} {...control('envCode')}>
-              {environments.data?.map((env) => (
-                <option key={env.code} value={env.code}>
-                  {env.code}
-                </option>
-              ))}
+              {environments.data
+                // A campaign already on a deactivated environment keeps it as an option.
+                ?.filter((env) => env.isActive || env.code === initial.envCode)
+                .map((env) => (
+                  <option key={env.code} value={env.code}>
+                    {env.code}
+                  </option>
+                ))}
             </Select>
           )}
         </Field>
@@ -128,7 +131,7 @@ export function OccupationForm({ target, onDone, onBack }: OccupationFormProps) 
       <Field label="Titre" error={fields.title}>
         {(aria) => <Input {...aria} {...control('title')} />}
       </Field>
-      <Field label="Demandeur (email)" error={fields.requesterUpn}>
+      <Field label="Interlocuteur (email)" error={fields.requesterUpn}>
         {(aria) => <Input type="email" {...aria} {...control('requesterUpn')} />}
       </Field>
       <Field label="Description" error={fields.description}>

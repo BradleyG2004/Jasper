@@ -29,6 +29,13 @@ Monorepo pnpm :
   téléchargeable depuis le profil ([docs/csv-formats.md](docs/csv-formats.md)).
 - **Jasper**, assistant qui lit le planning et prépare des brouillons (création,
   modification, annulation d'occupation, demande de réservation) que l'utilisateur valide.
+- **Tableau de bord** : campagnes en cours, demandes en attente, alertes de capacité et de
+  montée de version, environnements libres, taux d'occupation par environnement.
+- **Environnements** : capacité (partagé / exclusif), version P@ déployée et prochaine MEP,
+  historique des versions repris de l'Excel ; ajout, modification et désactivation par les
+  valideurs.
+- **Vue Liste** des occupations et **historique des actions** (valideurs) : qui a fait quoi,
+  quand ([docs/pilotage.md](docs/pilotage.md)).
 - **Légende** (bouton `?`), menu latéral repliable, thème clair / sombre, fond animé
   désactivable (« Fond animé » dans Apparence ; figé si le système réduit les animations).
 
@@ -186,12 +193,26 @@ pages. Étapes : [docs/auth.md](docs/auth.md#passer-à-entra-id).
 
 `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format`
 
-## Vues : Grille, Mois, Semaine
+## Tableau de bord, environnements, historique (v0.9)
+
+| Tableau de bord                                     | Environnements                                  |
+| --------------------------------------------------- | ----------------------------------------------- |
+| ![Tableau de bord](docs/images/dashboard-light.png) | ![Environnements](docs/images/environments.png) |
+| ![Vue Liste](docs/images/list-view.png)             | ![Historique](docs/images/history.png)          |
+
+La capacité d'un environnement est le nombre d'utilisations simultanées : 5 par défaut, en
+attendant les valeurs de l'équipe environnement. PROD n'est pas réservable. Les versions P@
+viennent de l'onglet `Param` (deux dates corrigées, confirmées). Détails, règles et limites :
+[docs/pilotage.md](docs/pilotage.md). Version unifiée Jasper + ResENV et ses itérations :
+[docs/unification.md](docs/unification.md).
+
+## Vues : Grille, Liste, Mois, Semaine
 
 La **Grille** (par défaut) montre les environnements en lignes et 12 semaines en colonnes,
 chaque semaine graduée en jours. Les occupations y sont des blocs colorés au jour près,
-3 couches au plus, puis un chip « +N ». Le sélecteur **Grille | Mois | Semaine** bascule vers
-le FullCalendar existant. Le choix est gardé dans l'URL (`?view=grid&weekStart=2026-W50`) et
+3 couches au plus, puis un chip « +N ». Le sélecteur **Grille | Liste | Mois | Semaine** bascule vers
+la liste triable (même fenêtre que la grille) ou le FullCalendar existant. Une ligne corail
+marque aujourd'hui. Le choix est gardé dans l'URL (`?view=grid&weekStart=2026-W50`) et
 dans le navigateur. Architecture et calculs : [docs/grid-view.md](docs/grid-view.md).
 
 | Clair                                              | Sombre                                             |

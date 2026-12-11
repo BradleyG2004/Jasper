@@ -1,7 +1,7 @@
 import type { DatesSetArg } from '@fullcalendar/core';
 import type FullCalendar from '@fullcalendar/react';
 import type { Occupation, ReservationDraftBody } from '@eenv/shared';
-import type { OccupationPatch } from '@eenv/shared/reservations';
+import { PROD_ENV_CODE, type OccupationPatch } from '@eenv/shared/reservations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
 import { Plus, WarningDiamond } from 'pixelarticons/react';
@@ -13,10 +13,12 @@ import { toast } from '@/components/ui/toast';
 import { FilterBanner } from '@/features/filters/FilterBanner';
 import { matchesQuery } from '@/features/filters/filterState';
 import { applyCalendarView, fullCalendarView } from '@/features/filters/calendarView';
+import { usesGridWindow } from '@/features/filters/filterState';
 import { useFilterState } from '@/features/filters/useFilterState';
 import { GridView } from '@/features/grid/GridView';
+import { ListView } from '@/features/grid/ListView';
 import { ViewSwitcher } from '@/features/grid/ViewSwitcher';
-import { addDays, DAYS_PER_WEEK, windowTitle } from '@/features/grid/lib/weeks';
+import { addDays, DAYS_PER_WEEK, todayDay, windowTitle } from '@/features/grid/lib/weeks';
 import { useWeeksCount } from '@/features/grid/useWeeksCount';
 import { WeekNavigator } from '@/features/grid/WeekNavigator';
 import { JasperDraftCard } from '@/features/jasper/JasperDraftCard';
@@ -81,7 +83,7 @@ export function CalendarPage() {
       change: OccupationPatch;
     }) => api.updateOccupation(occupationId, change),
     onSuccess: (saved, { actionId }) => {
-      toast(saved.status === 'cancelled' ? 'Occupation annulée' : 'Occupation modifiée');
+      toast(saved.status === 'cancelled' ? 'Campagne annulée' : 'Campagne modifiée');
       dismissDraft(actionId);
       void queryClient.invalidateQueries({ queryKey: ['occupations'] });
     },
@@ -92,7 +94,7 @@ export function CalendarPage() {
   const environments = useEnvironments();
   const types = useOccupationTypes();
   const isValideur = user?.role === 'valideur';
-  /** Blank occupation on `envCode` (first environment by default), from `start` to `end`. */
+  /** Blank campaign on `envCode` (first bookable environment by default), `start` to `end`. */
   const openCreate = (start: string, end: string, envCode?: string) => {
     const typeCode = types.data?.some((t) => t.code === DEFAULT_TYPE)
       ? DEFAULT_TYPE
@@ -100,7 +102,10 @@ export function CalendarPage() {
     setCreating({
       source: 'ui',
       initial: {
-        envCode: envCode ?? environments.data?.[0]?.code ?? '',
+        envCode:
+          envCode ??
+          environments.data?.find((e) => e.isActive && e.code !== PROD_ENV_CODE)?.code ??
+          '',
         typeCode,
         startDate: start,
         endDate: end,
@@ -110,7 +115,7 @@ export function CalendarPage() {
       },
     });
   };
-  const isGrid = filters.view === 'grid';
+  const isGrid = usesGridWindow(filters.view);
   const gridStart = filters.weekStart;
   const weeksCount = useWeeksCount();
   const gridRange = useMemo<VisibleRange>(
@@ -121,20 +126,23 @@ export function CalendarPage() {
     [gridStart, weeksCount],
   );
   const gridEnvironments = useMemo(() => {
-    const all = environments.data ?? [];
+    // Deactivated environments leave the planning; their campaigns stay in the history.
+    const all = (environments.data ?? []).filter((e) => e.isActive);
     return filters.envs.length === 0 ? all : all.filter((e) => filters.envs.includes(e.code));
   }, [environments.data, filters.envs]);
   const occupations = useOccupations(isGrid ? gridRange : range, filters.envs, filters.types);
-  const visible = useMemo(
-    () => (occupations.data ?? []).filter((o) => matchesQuery(o, filters.q)),
-    [occupations.data, filters.q],
-  );
+  const visible = useMemo(() => {
+    const active = new Set(environments.data?.filter((e) => e.isActive).map((e) => e.code));
+    return (occupations.data ?? []).filter(
+      (o) => active.has(o.environment.code) && matchesQuery(o, filters.q),
+    );
+  }, [environments.data, occupations.data, filters.q]);
 
   // Month <-> week while FullCalendar stays mounted (an external widget, hence an effect).
   // Deferred to a microtask: changeView flushes React synchronously, not allowed in a commit.
   const { view } = filters;
   useEffect(() => {
-    if (view === 'grid') return;
+    if (usesGridWindow(view)) return;
     let cancelled = false;
     queueMicrotask(() => {
       const api = calendarRef.current?.getApi();
@@ -167,9 +175,9 @@ export function CalendarPage() {
           {isValideur && (
             <Button
               size="sm"
-              aria-label="Créer une occupation"
+              aria-label="Créer une campagne"
               onClick={() => {
-                const today = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
+                const today = todayDay();
                 openCreate(today, today);
               }}
             >
@@ -197,7 +205,7 @@ export function CalendarPage() {
           >
             <WarningDiamond className="size-4 text-humanis" aria-hidden />
             <span className="flex-1">
-              Impossible de charger les occupations : {occupations.error.message}. L’API et MySQL
+              Impossible de charger les campagnes : {occupations.error.message}. L’API et MySQL
               sont-ils lancés ?
             </span>
             <Button variant="secondary" size="sm" onClick={() => void occupations.refetch()}>
@@ -212,7 +220,7 @@ export function CalendarPage() {
               update({ view: next });
             }}
           />
-          {view === 'grid' && (
+          {usesGridWindow(view) && (
             <div className="ml-auto">
               <WeekNavigator
                 weekStart={gridStart}
@@ -235,10 +243,12 @@ export function CalendarPage() {
                 // Monday to Friday of the clicked week; demandeurs request instead.
                 if (isValideur) openCreate(weekStart, addDays(weekStart, 4), envCode);
                 else
-                  toast('Pour réserver un environnement : « Mes demandes » → « Nouvelle demande »');
+                  toast('Pour demander un environnement : « Mes demandes » → « Nouvelle demande »');
               }}
               highlight={jasper.highlight}
             />
+          ) : view === 'list' ? (
+            <ListView occupations={visible} onOccupationClick={setSelected} />
           ) : (
             <CalendarView
               ref={calendarRef}

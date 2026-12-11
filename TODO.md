@@ -10,7 +10,7 @@ Idées repérées pendant l'itération, volontairement non implémentées.
       ([docs/csv-formats.md](docs/csv-formats.md)) :
       `Interlocuteur` → `requester_label`, `Utilisation` + `Commentaire` → `description`,
       `Fin` inclusive → `end_at` exclusif (+1 jour).
-- [ ] Entité « release P@ » (4.42 → 4.46…) avec dates d'installation par env (feuille `Param`, tableau `TAB_versions`).
+- [x] Entité « release P@ » (4.42 → 4.46…) avec dates d'installation par env (feuille `Param`, tableau `TAB_versions`) — v0.9.
 - [ ] Jours fériés (feuille `Param`, tableau `Jours_Feries`) : griser dans le calendrier.
 - [ ] Croisement applications via le **trigramme** : CHECKENV `/api/last` (`name` = `(ENV) LIBELLÉ (TRI)`),
       CHECKAPP `/api/data` (`rows[].trigramme`, `lastByEnv`) et `/api/libelles` (trigramme → libellé).
@@ -54,7 +54,7 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 
 ## Itération 3 — idées notées
 
-- [ ] Grille : ligne verticale « aujourd'hui » dans le corps (seule la graduation le marque).
+- [x] Grille : ligne verticale « aujourd'hui » dans le corps — v0.9.
 - [ ] Grille : quand le panel Jasper est ouvert, il recouvre les dernières semaines ; décaler
       la grille ou réduire la fenêtre.
 - [ ] Grille : zoom 4 / 8 / 24 semaines, et vue liste de repli sur mobile (hors scope iter 3).
@@ -83,8 +83,9 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 
 - [ ] Itération 4 : brancher « Créer une intervention (direct) » du menu `+`.
 - [ ] Réactiver une application désactivée depuis le catalogue (seule la désactivation existe).
-- [ ] Suggestion : exclure PROD (et les environnements de migration ?) des candidats, et tenir
-      compte de la compatibilité applications / versions.
+- [x] Suggestion : exclure PROD des candidats — version unifiée, itération 1.
+- [ ] Suggestion : tenir compte de la compatibilité applications / versions (itération 4 de
+      [docs/unification.md](docs/unification.md)).
 - [ ] Modifier une demande `pending` (aujourd’hui : annuler et recréer).
 - [ ] Boîte des valideurs : pagination et filtres côté serveur au-delà de quelques centaines
       de demandes.
@@ -101,3 +102,15 @@ Idées repérées pendant l'itération, volontairement non implémentées.
 - [ ] Export des occupations annulées (l'export ne lit que les actives).
 - [ ] Itération 7 : préférences de notification par utilisateur.
 - [ ] Récap en PDF si les utilisateurs le demandent.
+
+## Après la v0.9 (pilotage)
+
+- [ ] Capacités réelles par environnement (partagé / exclusif, max) : à fournir par l'équipe
+      environnement. Provisoire : partagé, 5 au plus. Dates P@ corrigées et jours ouvrés :
+      confirmés le 11/12/2026 (voir [docs/unification.md](docs/unification.md)).
+- [ ] Jours ouvrés : exclure week-ends et `Jours_Feries` du taux d'occupation (itération 2).
+- [ ] Suggestion d'environnement (demandes) : tenir compte de la capacité (itération 4). Les
+      environnements désactivés en sont déjà exclus.
+- [ ] Jasper : outil de lecture des versions P@ et des capacités.
+- [ ] Historique : export CSV, et vue « historique de cette occupation » depuis son détail.
+- [ ] Tableau de bord : badge « Demandes à traiter (N) » dans la barre latérale.

@@ -63,7 +63,7 @@ function PromotionRequestModal({ open, onOpenChange }: ModalState) {
       open={open}
       onOpenChange={onOpenChange}
       title="Devenir valideur"
-      description="Les valideurs peuvent créer et modifier les occupations. Explique ton besoin."
+      description="Les valideurs peuvent créer et modifier les campagnes. Explique ton besoin."
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field label="Raison" error={error} hint={`${reason.trim().length} / 500 caractères`}>
@@ -158,7 +158,7 @@ function PromotionSection({ user }: { user: User }) {
         </FormAlert>
       )}
       <p className="text-[13px] text-label-2">
-        Les demandeurs consultent le calendrier. Pour créer et modifier les occupations, demande le
+        Les demandeurs consultent le calendrier. Pour créer et modifier les campagnes, demande le
         rôle valideur.
       </p>
       <Button

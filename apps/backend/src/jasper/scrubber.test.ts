@@ -145,6 +145,10 @@ void describe('Scrubber.scrubEnv and dropSensitiveKeys', () => {
       description: 'Serveur ftpm.intra.mh.fr, admin ops@mh.fr',
       isActive: true,
       sortOrder: 10,
+      capacityMode: null,
+      maxConcurrent: null,
+      currentRelease: null,
+      nextRelease: null,
       url: 'http://ftpm.intra.mh.fr',
     };
     const json = JSON.stringify(new Scrubber().scrubEnv(env));

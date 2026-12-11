@@ -42,7 +42,7 @@ export function ReservationsInboxPage() {
 
   return (
     <AppLayout
-      title="Demandes de réservation"
+      title="Demandes"
       actions={<CsvExportButton path="/api/csv/export/reservations" label="Exporter" />}
     >
       <div className="flex max-w-5xl flex-col gap-3">

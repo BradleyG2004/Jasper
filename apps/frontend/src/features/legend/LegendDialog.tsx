@@ -90,17 +90,17 @@ export function LegendButton() {
                   </span>
                 }
               >
-                Occupations superposées : elles s’empilent en couches sur la même ligne.
+                Campagnes superposées : elles s’empilent en couches sur la même ligne.
               </Item>
               <Item
                 sample={
                   <span className="rounded-full bg-fill px-1.5 text-[11px] font-semibold">+2</span>
                 }
               >
-                Occupations masquées faute de place : clique pour les voir.
+                Campagnes masquées faute de place : clique pour les voir.
               </Item>
               <Item sample={<Sparkles className="size-4 text-humanis" aria-hidden />}>
-                Environnement suggéré, ou occupation mise en avant par Jasper (pulsation).
+                Environnement suggéré, ou campagne mise en avant par Jasper (pulsation).
               </Item>
             </ul>
           </Section>

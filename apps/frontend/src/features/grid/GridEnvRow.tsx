@@ -1,5 +1,7 @@
 import type { Environment } from '@eenv/shared';
 import type * as React from 'react';
+import { capacityLabel, capacityShort } from '@/features/environments/envDisplay';
+import { ReleaseChip } from '@/features/environments/ReleaseChip';
 
 interface GridEnvRowProps {
   environment: Environment;
@@ -8,6 +10,8 @@ interface GridEnvRowProps {
   /** Per visible week: true when no occupation of this row touches it. */
   emptyWeeks: readonly boolean[];
   height: number;
+  /** Left offset of today's line in the track, or null when today is outside the window. */
+  todayPct: number | null;
   onEmptyCellClick: (envCode: string, weekStart: string) => void;
   children?: React.ReactNode;
 }
@@ -18,9 +22,11 @@ export function GridEnvRow({
   weeks,
   emptyWeeks,
   height,
+  todayPct,
   onEmptyCellClick,
   children,
 }: GridEnvRowProps) {
+  const capacity = capacityLabel(environment);
   return (
     <div role="row" className="contents">
       <div
@@ -31,6 +37,16 @@ export function GridEnvRow({
         <span className="text-[13px] font-semibold text-label">{environment.code}</span>
         {environment.label !== environment.code && (
           <span className="truncate text-[11px] text-grid-text-2">{environment.label}</span>
+        )}
+        {(environment.currentRelease !== null || capacity !== null) && (
+          <span className="mt-0.5 flex items-center gap-1">
+            <ReleaseChip release={environment.currentRelease} />
+            {capacity !== null && (
+              <span className="truncate text-[10px] text-grid-text-2" title={capacity}>
+                {capacityShort(environment)}
+              </span>
+            )}
+          </span>
         )}
       </div>
       <div className="eenv-grid-track" style={{ height }}>
@@ -43,7 +59,7 @@ export function GridEnvRow({
                 role="gridcell"
                 data-empty={empty}
                 {...(empty && {
-                  title: 'Créer une occupation',
+                  title: 'Créer une campagne',
                   onClick: () => {
                     onEmptyCellClick(environment.code, monday);
                   },
@@ -53,6 +69,9 @@ export function GridEnvRow({
             );
           })}
         </div>
+        {todayPct !== null && (
+          <div className="eenv-grid-today" style={{ left: `${String(todayPct)}%` }} aria-hidden />
+        )}
         {children}
       </div>
     </div>

@@ -15,6 +15,9 @@ import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { ApplicationsAdminPage } from '@/features/catalog/ApplicationsAdminPage';
 import { VersionsAdminPage } from '@/features/catalog/VersionsAdminPage';
 import { CsvImportPage } from '@/features/csv/CsvImportPage';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { EnvironmentsPage } from '@/features/environments/EnvironmentsPage';
+import { HistoryPage } from '@/features/history/HistoryPage';
 import { JasperProvider } from '@/features/jasper/jasperStore';
 import { MyReservationsPage } from '@/features/reservations/MyReservationsPage';
 import { ReservationDetailPage } from '@/features/reservations/ReservationDetailPage';
@@ -94,6 +97,30 @@ function AppRoutes() {
         element={
           <AuthGuard requiredRole="valideur">
             <VersionsAdminPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/dashboard"
+        element={
+          <AuthGuard>
+            <DashboardPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/environments"
+        element={
+          <AuthGuard>
+            <EnvironmentsPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/history"
+        element={
+          <AuthGuard requiredRole="valideur">
+            <HistoryPage />
           </AuthGuard>
         }
       />

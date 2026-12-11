@@ -34,6 +34,29 @@ void describe('search_occupations date order', () => {
   });
 });
 
+void describe('search_occupations environments', () => {
+  void it('searches the catalog (active) environments only when none is given', async () => {
+    const params: unknown[] = [];
+    const pool = {
+      query: (_sql: string, values: unknown[]) => {
+        params.push(...values);
+        return Promise.resolve([[]]);
+      },
+    } as unknown as Pool;
+    const catalog = { environments: [{ code: 'FORM', label: 'Formation' }], types: [] };
+    await executeTool('search_occupations', {}, {
+      ...context,
+      pool,
+      catalog,
+    } as unknown as ToolContext);
+    assert.deepEqual(
+      params.find((p) => Array.isArray(p)),
+      ['FORM'],
+      'a deactivated environment is not in the catalog, so not searched',
+    );
+  });
+});
+
 void describe('draft_create_reservation_request', () => {
   const FORM = {
     id: 'env-form',
@@ -42,6 +65,10 @@ void describe('draft_create_reservation_request', () => {
     description: null,
     isActive: true,
     sortOrder: 40,
+    capacityMode: null,
+    maxConcurrent: null,
+    currentRelease: null,
+    nextRelease: null,
   };
   const ARGS = {
     project_name: 'Omega',

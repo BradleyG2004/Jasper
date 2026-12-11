@@ -8,7 +8,12 @@
 import type { Occupation } from '@eenv/shared';
 import { fromWeekParam, isDay, startOfWeek, todayDay, toWeekParam } from '../grid/lib/weeks';
 
-export type ViewMode = 'grid' | 'month' | 'week';
+export type ViewMode = 'grid' | 'list' | 'month' | 'week';
+
+/** Views that read the grid window (`weekStart` + weeks count) rather than FullCalendar's. */
+export function usesGridWindow(view: ViewMode): view is 'grid' | 'list' {
+  return view === 'grid' || view === 'list';
+}
 
 export interface CalendarFilters {
   view: ViewMode;
@@ -23,7 +28,7 @@ export const DEFAULT_VIEW: ViewMode = 'grid';
 
 const EMPTY_FILTERS = { envs: [], types: [], q: '' } satisfies Partial<CalendarFilters>;
 
-const VIEWS: readonly ViewMode[] = ['grid', 'month', 'week'];
+const VIEWS: readonly ViewMode[] = ['grid', 'list', 'month', 'week'];
 /** Iteration 2 period filter → view (the day view is gone; a custom range opens the grid). */
 const LEGACY_PERIODS: Record<string, ViewMode> = {
   month: 'month',
@@ -82,7 +87,9 @@ export function parseFilters(
 /** Query string, always starting with the view. */
 export function serializeFilters(filters: CalendarFilters): string {
   const entries: [string, string][] = [['view', filters.view]];
-  if (filters.view === 'grid') entries.push(['weekStart', toWeekParam(filters.weekStart)]);
+  if (usesGridWindow(filters.view)) {
+    entries.push(['weekStart', toWeekParam(filters.weekStart)]);
+  }
   if (filters.envs.length > 0) entries.push(['envs', filters.envs.join(',')]);
   if (filters.types.length > 0) entries.push(['types', filters.types.join(',')]);
   if (filters.q.trim() !== '') entries.push(['q', filters.q.trim()]);

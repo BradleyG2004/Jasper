@@ -35,7 +35,7 @@ export function DecisionPanel({ reservation }: { reservation: ReservationRequest
         force,
         ...(reason.trim() !== '' && { reason: reason.trim() }),
       }),
-    onSuccess: () => done('Demande approuvée : l’occupation est au calendrier'),
+    onSuccess: () => done('Demande approuvée : la campagne est au calendrier'),
     onError: (err) => {
       if (err instanceof ApiError && err.code === 'RESERVATION_CONFLICTS') {
         setConflicts((err.details as ReservationConflictDetails).conflicts);

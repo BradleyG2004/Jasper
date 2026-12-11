@@ -32,3 +32,20 @@ export function formatPeriod(occupation: Pick<Occupation, 'startAt' | 'endAt' | 
 export function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase('fr-FR') + text.slice(1);
 }
+
+const shortDayFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** `2027-01-28` → `28 janv. 2027`. */
+export function formatDay(day: string): string {
+  return shortDayFormat.format(new Date(`${day}T00:00:00Z`));
+}
+
+/** 0.437 → `44 %` (French spacing). */
+export function formatPercent(rate: number): string {
+  return `${String(Math.round(rate * 100))}\u202F%`;
+}

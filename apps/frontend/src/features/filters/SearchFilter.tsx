@@ -46,7 +46,7 @@ export function SearchFilter({ value, onChange, className }: SearchFilterProps) 
           setText(event.target.value);
         }}
         placeholder="Rechercher titre, description, demandeur…"
-        aria-label="Rechercher dans les occupations"
+        aria-label="Rechercher dans les campagnes"
         className="h-full w-full min-w-0 bg-transparent pr-6 pl-7 text-[13px] text-label outline-none placeholder:text-label-3 [&::-webkit-search-cancel-button]:hidden"
       />
       {text !== '' && (

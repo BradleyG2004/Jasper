@@ -6,6 +6,7 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
 import type { EnvSuggestion } from '@eenv/shared';
+import { PROD_ENV_CODE } from '@eenv/shared/reservations';
 
 const DAY_MS = 86_400_000;
 export const LOOKAHEAD_DAYS = 30;
@@ -62,14 +63,15 @@ export function rankEnvironments(
   };
 }
 
-/** Loads active environments and the occupations around `period`, then ranks them. */
+/** Loads active environments (never PROD) and the occupations around `period`, then ranks them. */
 export async function suggestEnvironments(
   db: Pool | PoolConnection,
   period: Period,
 ): Promise<EnvSuggestion> {
   const lookaheadEnd = new Date(period.end.getTime() + LOOKAHEAD_DAYS * DAY_MS);
   const [envs] = await db.query<(RowDataPacket & { code: string })[]>(
-    'SELECT code FROM eenv_environments WHERE is_active = 1 ORDER BY sort_order, code',
+    'SELECT code FROM eenv_environments WHERE is_active = 1 AND code <> ? ORDER BY sort_order, code',
+    [PROD_ENV_CODE],
   );
   const [spans] = await db.query<
     (RowDataPacket & { code: string; start_at: Date; end_at: Date })[]

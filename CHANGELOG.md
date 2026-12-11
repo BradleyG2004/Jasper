@@ -1,5 +1,62 @@
 # Changelog
 
+## [0.10.0] — 2026-12-11 — Version unifiée Jasper + ResENV, itération 1
+
+Report de la v0.9 (pilotage) dans Jasper, corrigée selon [docs/unification.md](docs/unification.md).
+
+### Modifié
+
+- **Désactivation d'un environnement** : refusée tant qu'il a des demandes en attente (409) ;
+  la confirmation donne le nombre de campagnes en cours ou à venir, gardées. Il disparaît
+  aussi des vues Mois / Semaine / Liste, du formulaire de campagne et des chiffres du tableau
+  de bord. Ses campagnes restent modifiables et annulables ; une demande dessus ne peut plus
+  être approuvée (409).
+- **PROD non réservable** : demande et utilisation refusées (400 `PROD_NOT_BOOKABLE`), jamais
+  suggérée, absente des taux d'occupation et des environnements libres.
+- **Capacité** = nombre d'utilisations simultanées, **5 par défaut** (provisoire) ; les
+  interventions ne comptent plus dans les alertes ni dans le taux d'occupation.
+- **Vocabulaire de l'Excel** : « campagne » au lieu d'« occupation », « demande » au lieu de
+  « demande de réservation », « Interlocuteur » pour la personne concernée, KPI
+  « Utilisations en cours ».
+- « Aujourd'hui » est le jour à Paris (tableau de bord, versions courantes, page
+  Environnements), plus le jour UTC.
+- `PATCH /api/environments/:code` n'accepte plus `sortOrder` (aucun écran ne s'en servait).
+- [docs/pilotage.md](docs/pilotage.md) : provenance corrigée (capacité, versions P@ et
+  historique ne viennent pas de ResENV).
+
+## [0.9.0] — 2026-12-11 — Itération 9 : pilotage (tableau de bord, environnements, historique)
+
+Fusion des apports de ResENV, des prototypes 1 à 4 et du TODO ([docs/pilotage.md](docs/pilotage.md)).
+
+### Ajouté
+
+- **Tableau de bord** (`/dashboard`, `GET /api/dashboard`) : campagnes en cours, demandes en
+  attente, alertes à 14 jours (dépassements de capacité, montées de version P@),
+  environnements libres, taux d'occupation par environnement sur 30 ou 90 jours (jours
+  calendaires), répartition utilisations / interventions.
+- **Page Environnements** (`/environments`) : capacité, version P@ courante et prochaine,
+  campagnes en cours, historique des versions. Les valideurs ajoutent, modifient, désactivent
+  et réactivent un environnement, ajoutent ou retirent une version
+  (`POST|PATCH /api/environments…`, `GET /api/env-releases`, `DELETE /api/env-releases/:id`).
+- **Versions P@** : table `eenv_env_releases`, seed repris de l'onglet `Param` (TAB_versions)
+  de l'Excel. Bandeau « PROD P@ … → prochaine MEP » dans la barre du haut.
+- **Capacité** d'un environnement : partagé (avec un maximum facultatif) ou exclusif, vide par
+  défaut (aucune valeur supposée).
+- **Vue Liste** dans le calendrier (`?view=list`) : tableau triable, situation calculée.
+- **Historique des actions** (`/history`, valideurs, `GET /api/audit`) : qui, quoi, quand,
+  champs modifiés, recherche et filtre par objet, pagination.
+- Grille : **ligne « aujourd'hui »** sur toutes les lignes, version P@ et capacité sous le nom
+  de l'environnement.
+
+### Modifié
+
+- Migration 005 : `eenv_environments.capacity_mode`, `max_concurrent`, `updated_at`.
+- Le DTO `Environment` porte `capacityMode`, `maxConcurrent`, `currentRelease`, `nextRelease`.
+- Les environnements désactivés sortent de la grille, des filtres et du tableau de bord.
+
+Après mise à jour : `pnpm --filter backend db:migrate` puis `db:seed` (le seed écrase les
+données de démo, pas les comptes).
+
 ## [0.8.0] — 2026-12-10 — Itération 8 : CSV, récap, édition et finitions
 
 ### Ajouté

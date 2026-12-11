@@ -22,6 +22,9 @@ export const envCodeSchema = z
   .toUpperCase()
   .regex(/^[A-Z0-9_-]{1,32}$/, 'Code d’environnement invalide');
 
+/** Production: the reference for go-lives, never booked (no request, no utilisation). */
+export const PROD_ENV_CODE = 'PROD';
+
 export const applicationCodeSchema = z
   .string()
   .trim()
@@ -155,3 +158,86 @@ export const occupationPatchSchema = z
   );
 
 export type OccupationPatch = z.input<typeof occupationPatchSchema>;
+
+// ---------------------------------------------------------------------------
+// Environments and P@ releases (valideurs)
+// ---------------------------------------------------------------------------
+
+/** Optional free text where blank or absent becomes `null` (PATCH replaces every field). */
+const nullableText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${max} caractères maximum`)
+    .optional()
+    .transform((value) => (value === '' || value === undefined ? null : value));
+
+/** Blank (`''`) or absent: not set. */
+const capacityModeSchema = z
+  .enum(['shared', 'exclusive', ''])
+  .optional()
+  .transform((value) => (value === '' || value === undefined ? null : value));
+
+/** A form sends `''` or a number; absent or blank means no limit. */
+const maxConcurrentSchema = z
+  .union([
+    z.literal('').transform(() => null),
+    z.null(),
+    z.coerce
+      .number('Nombre attendu')
+      .int('Nombre entier attendu')
+      .min(1, '1 minimum')
+      .max(99, '99 maximum'),
+  ])
+  .optional()
+  .transform((value) => value ?? null);
+
+const environmentFields = {
+  label: z.string().trim().min(2, '2 caractères minimum').max(255, '255 caractères maximum'),
+  description: nullableText(2000),
+  capacityMode: capacityModeSchema,
+  maxConcurrent: maxConcurrentSchema,
+};
+
+/** An exclusive environment holds one campaign: a separate limit makes no sense. */
+const capacityConsistent = (value: { capacityMode: string | null; maxConcurrent: number | null }) =>
+  value.capacityMode !== 'exclusive' || value.maxConcurrent === null || value.maxConcurrent === 1;
+const CAPACITY_MESSAGE = {
+  path: ['maxConcurrent'],
+  message: 'Un environnement exclusif accueille une seule campagne',
+};
+
+/** POST /api/environments (valideur). */
+export const environmentInputSchema = z
+  .object({ code: envCodeSchema, ...environmentFields })
+  .refine(capacityConsistent, CAPACITY_MESSAGE);
+
+/** PATCH /api/environments/:code replaces every editable field (blank clears it). */
+export const environmentUpdateSchema = z
+  .object(environmentFields)
+  .refine(capacityConsistent, CAPACITY_MESSAGE);
+
+/** POST /api/environments/:code/releases (valideur). */
+export const releaseInputSchema = z.object({
+  releaseLabel: z
+    .string()
+    .trim()
+    .min(1, 'Version requise')
+    .max(30, '30 caractères maximum')
+    .regex(/^[A-Za-z0-9 ._-]+$/, 'Lettres, chiffres, espace, point, - ou _'),
+  installedOn: daySchema,
+});
+
+export type EnvironmentInput = z.input<typeof environmentInputSchema>;
+export type EnvironmentUpdate = z.input<typeof environmentUpdateSchema>;
+export type ReleaseInput = z.input<typeof releaseInputSchema>;
+
+/** Effective limit: 1 for an exclusive environment, `maxConcurrent` for a shared one. */
+export function capacityLimit(env: {
+  capacityMode: 'shared' | 'exclusive' | null;
+  maxConcurrent: number | null;
+}): number | null {
+  if (env.capacityMode === 'exclusive') return 1;
+  if (env.capacityMode === 'shared') return env.maxConcurrent;
+  return null;
+}

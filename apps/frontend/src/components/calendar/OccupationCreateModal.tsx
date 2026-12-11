@@ -21,7 +21,7 @@ export function OccupationCreateModal({ request, onClose, onCreated }: Occupatio
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Nouvelle occupation"
+      title="Nouvelle campagne"
       description="Journées entières, le dernier jour inclus."
     >
       {request && (

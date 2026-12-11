@@ -369,7 +369,8 @@ async function searchOccupations(raw: unknown, ctx: ToolContext): Promise<ToolOu
   const filter: OccupationFilter = {
     from: dayStart(args.start_date ?? ctx.today),
     ...(args.end_date !== undefined && { to: nextDay(args.end_date) }),
-    ...(args.env_codes !== undefined && { envCodes: args.env_codes }),
+    // The catalog holds active environments only: a deactivated one stays out of Jasper.
+    envCodes: args.env_codes ?? ctx.catalog.environments.map((e) => e.code),
     ...(args.type_codes !== undefined && { typeCodes: args.type_codes }),
     limit: limit + 1,
   };
@@ -419,7 +420,7 @@ async function draftUpdate(raw: unknown, ctx: ToolContext): Promise<ToolOutcome>
   );
   if (unknown) return unknown;
   const occupation = await activeOccupation(ctx, id);
-  if (!occupation) return failure(`Aucune occupation active avec l’id ${id}.`);
+  if (!occupation) return failure(`Aucune campagne active avec l’id ${id}.`);
 
   const before = fieldsOf(occupation);
   const restore = (text: string) => ctx.scrubber.restore(text);
@@ -471,7 +472,7 @@ function draftCreate(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
 async function draftCancel(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
   const args = cancelArgs.parse(raw);
   const occupation = await activeOccupation(ctx, args.occupation_id);
-  if (!occupation) return failure(`Aucune occupation active avec l’id ${args.occupation_id}.`);
+  if (!occupation) return failure(`Aucune campagne active avec l’id ${args.occupation_id}.`);
   const before = fieldsOf(occupation);
   return draftOutcome(ctx, 'cancel', occupation.id, {
     before,
@@ -525,7 +526,7 @@ async function draftReservation(raw: unknown, ctx: ToolContext): Promise<ToolOut
     after: {
       envCode: envCodeValue,
       typeCode: APPROVED_OCCUPATION_TYPE,
-      typeLabel: 'Demande de réservation',
+      typeLabel: 'Demande',
       startDate: input.startDate,
       endDate: input.endDate,
       title: `${input.projectName} — ${input.teamName}`,

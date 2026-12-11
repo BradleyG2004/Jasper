@@ -2,9 +2,13 @@ import type {
   ApiErrorBody,
   Application,
   ApplicationVersion,
+  AuditEntityType,
+  AuditPage,
   CreateReservationResponse,
+  DashboardResponse,
   EnvSuggestion,
   Environment,
+  EnvRelease,
   ImportResult,
   Occupation,
   OccupationQuery,
@@ -19,8 +23,11 @@ import type { SignupInput } from '@eenv/shared/auth';
 import type {
   ApplicationInput,
   CreateReservationInput,
+  EnvironmentInput,
+  EnvironmentUpdate,
   OccupationCreateInput,
   OccupationPatch,
+  ReleaseInput,
   VersionInput,
 } from '@eenv/shared/reservations';
 
@@ -81,7 +88,11 @@ async function getJson<T>(path: string, params: Params = {}): Promise<T> {
 }
 
 /** Mutation with the CSRF header; resolves to the JSON body, or undefined when empty. */
-async function send<T>(method: 'POST' | 'PATCH', path: string, body?: unknown): Promise<T> {
+async function send<T>(
+  method: 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<T> {
   const res = await fetch(path, {
     method,
     headers: {
@@ -123,9 +134,22 @@ const post = <T = undefined>(path: string, body?: unknown) => send<T>('POST', pa
 const patch = <T>(path: string, body: unknown) => send<T>('PATCH', path, body);
 
 const appPath = (code: string) => `/api/applications/${encodeURIComponent(code)}`;
+const envPath = (code: string) => `/api/environments/${encodeURIComponent(code)}`;
 
 export const api = {
   environments: () => getJson<Environment[]>('/api/environments'),
+  createEnvironment: (input: EnvironmentInput) => post<Environment>('/api/environments', input),
+  updateEnvironment: (code: string, input: EnvironmentUpdate) =>
+    patch<Environment>(envPath(code), input),
+  setEnvironmentActive: (code: string, active: boolean) =>
+    post<Environment>(`${envPath(code)}/${active ? 'reactivate' : 'deactivate'}`),
+  releases: () => getJson<EnvRelease[]>('/api/env-releases'),
+  addRelease: (code: string, input: ReleaseInput) =>
+    post<EnvRelease>(`${envPath(code)}/releases`, input),
+  deleteRelease: (id: string) => send<undefined>('DELETE', `/api/env-releases/${id}`),
+  dashboard: (days: number) => getJson<DashboardResponse>('/api/dashboard', { days: String(days) }),
+  audit: (query: { entity?: AuditEntityType; q?: string; before?: string }) =>
+    getJson<AuditPage>('/api/audit', { ...query, limit: '50' }),
   occupationTypes: () => getJson<OccupationType[]>('/api/occupation-types'),
   occupations: (query: OccupationQuery) => getJson<Occupation[]>('/api/occupations', { ...query }),
   createOccupation: (input: OccupationCreateInput) => post<Occupation>('/api/occupations', input),

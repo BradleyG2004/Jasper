@@ -36,6 +36,22 @@ export interface LoginLockDetails {
 export type OccupationCategory = 'utilisation' | 'intervention';
 export type OccupationStatus = 'active' | 'cancelled';
 
+/**
+ * `shared`: several campaigns at once; `exclusive`: one at a time. `null` = not set yet
+ * (no business rule assumed: the Excel has no such column).
+ */
+export type CapacityMode = 'shared' | 'exclusive';
+
+/** A P@ release installed (or planned) on an environment, from the Excel's TAB_versions. */
+export interface EnvRelease {
+  id: string;
+  envCode: string;
+  /** `4.46`, `LIC 4.37.1`... */
+  releaseLabel: string;
+  /** `YYYY-MM-DD`. */
+  installedOn: string;
+}
+
 export interface Environment {
   id: string;
   code: string;
@@ -43,6 +59,13 @@ export interface Environment {
   description: string | null;
   isActive: boolean;
   sortOrder: number;
+  capacityMode: CapacityMode | null;
+  /** Max campaigns at once for a `shared` environment; `null` = no limit set. */
+  maxConcurrent: number | null;
+  /** Latest release installed on or before today. */
+  currentRelease: EnvRelease | null;
+  /** First release planned after today. */
+  nextRelease: EnvRelease | null;
 }
 
 export interface Application {
@@ -256,4 +279,94 @@ export type JasperEvent =
 export interface ImportResult {
   successCount: number;
   failedRows: { rowNumber: number; errors: string[] }[];
+}
+
+// ---------------------------------------------------------------------------
+// Pilotage: dashboard (GET /api/dashboard) and history (GET /api/audit)
+// ---------------------------------------------------------------------------
+
+/** Days where an environment holds more campaigns than its capacity allows. */
+export interface CapacityAlert {
+  envCode: string;
+  /** Inclusive `YYYY-MM-DD` days. */
+  from: string;
+  to: string;
+  /** Most campaigns at once over the range. */
+  peak: number;
+  limit: number;
+}
+
+export interface EnvOccupancy {
+  envCode: string;
+  label: string;
+  /** Days of the window with at least one active campaign. */
+  occupiedDays: number;
+  /** occupiedDays / window days, 0 to 1 (calendar days). */
+  rate: number;
+  /** Most campaigns at once over the window. */
+  peak: number;
+  /** Capacity limit when set (`exclusive` = 1). */
+  limit: number | null;
+  currentRelease: string | null;
+}
+
+export interface DashboardResponse {
+  /** `YYYY-MM-DD`, first day of the window. */
+  today: string;
+  /** Window length in calendar days (occupancy). */
+  days: number;
+  /** Look-ahead of alerts and free environments, in days. */
+  horizonDays: number;
+  activeToday: number;
+  /** Pending reservation requests: all of them for a valideur, one's own for a demandeur. */
+  pendingReservations: number;
+  /** Active environments with no campaign over the horizon. */
+  freeEnvironments: string[];
+  capacityAlerts: CapacityAlert[];
+  /** Releases installed within the horizon. */
+  upcomingReleases: EnvRelease[];
+  /** Campaigns overlapping the window, by category. */
+  byCategory: Record<OccupationCategory, number>;
+  /** Every active environment, in display order. */
+  occupancy: EnvOccupancy[];
+  /** Mean of the environments' rates. */
+  overallRate: number;
+  prodRelease: { current: EnvRelease | null; next: EnvRelease | null };
+}
+
+export type AuditEntityType =
+  | 'user'
+  | 'role_promotion_request'
+  | 'reservation_request'
+  | 'occupation'
+  | 'application'
+  | 'application_version'
+  | 'environment'
+  | 'env_release';
+
+export interface AuditChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+}
+
+/** One line of the history page (valideurs). */
+export interface AuditLogEntry {
+  id: string;
+  at: string;
+  actor: string;
+  action: string;
+  entityType: AuditEntityType;
+  entityId: string;
+  /** Human name of the entity (occupation title, application code...), when it still exists. */
+  entityLabel: string | null;
+  /** Environment code, for occupations and reservation requests. */
+  envCode: string | null;
+  changes: AuditChange[];
+}
+
+export interface AuditPage {
+  entries: AuditLogEntry[];
+  /** Pass as `before` to read older entries; `null` at the end. */
+  nextCursor: string | null;
 }

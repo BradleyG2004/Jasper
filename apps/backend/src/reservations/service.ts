@@ -11,7 +11,11 @@ import type {
   ReservationStatus,
   User,
 } from '@eenv/shared';
-import type { approveReservationSchema, createReservationSchema } from '@eenv/shared/reservations';
+import {
+  PROD_ENV_CODE,
+  type approveReservationSchema,
+  type createReservationSchema,
+} from '@eenv/shared/reservations';
 import { writeAudit } from '../audit.js';
 import { withTransaction } from '../db/transaction.js';
 import { HttpError } from '../http/errors.js';
@@ -239,6 +243,9 @@ export async function insertReservation(
 ): Promise<string> {
   const period = dayPeriod(input.startDate, input.endDate);
   const id = randomUUID();
+  if (envCode === PROD_ENV_CODE) {
+    throw invalid('PROD_NOT_BOOKABLE', 'La production n’est pas réservable.')();
+  }
   const envId = await requireId(
     conn,
     'SELECT id FROM eenv_environments WHERE code = ? AND is_active = 1',
@@ -301,6 +308,7 @@ interface LockedRow extends RowDataPacket {
   demandeur_name: string;
   environment_id: string;
   env_code: string;
+  env_active: number;
   start_at: Date;
   end_at: Date;
   project_name: string;
@@ -316,7 +324,7 @@ interface LockedRow extends RowDataPacket {
 async function lockPending(conn: PoolConnection, id: string): Promise<LockedRow> {
   const [rows] = await conn.query<LockedRow[]>(
     `SELECT r.demandeur_id, d.email AS demandeur_email, d.display_name AS demandeur_name,
-            r.environment_id, e.code AS env_code,
+            r.environment_id, e.code AS env_code, e.is_active AS env_active,
             r.start_at, r.end_at, r.project_name, r.team_name, r.note, r.status
        FROM eenv_reservation_requests r
        JOIN eenv_environments e ON e.id = r.environment_id
@@ -360,6 +368,13 @@ export async function approveReservation(
 ): Promise<ReservationRequest> {
   await withTransaction(pool, async (conn) => {
     const row = await lockPending(conn, id);
+    if (row.env_active !== 1) {
+      throw new HttpError(
+        409,
+        'ENVIRONMENT_INACTIVE',
+        `L’environnement ${row.env_code} est désactivé : refusez la demande ou réactivez-le.`,
+      );
+    }
     const conflicts = await listOccupations(conn, {
       from: row.start_at,
       to: row.end_at,
@@ -369,7 +384,7 @@ export async function approveReservation(
       throw new HttpError(
         409,
         'RESERVATION_CONFLICTS',
-        'La période chevauche des occupations existantes.',
+        'La période chevauche des campagnes existantes.',
         conflictDetails(conflicts),
       );
     }

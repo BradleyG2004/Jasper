@@ -14,6 +14,7 @@ const OCCUPATIONS = [
   'NOPE;refresh;2027-03-02;2027-03-02;Env inconnu;ops@example.com;',
   'PERF;utilisation;2027-03-03;2027-03-04;Sans demandeur;ops@example.com;',
   'PERF;utilisation;2027-03-05T08:00:00Z;2027-03-05T12:00:00Z;Matin;ops@example.com;dev@example.com',
+  'PROD;utilisation;2027-03-06;2027-03-06;Recette en prod;ops@example.com;dev@example.com',
 ].join('\r\n');
 
 async function count(pool: Pool, sql: string): Promise<number> {
@@ -59,6 +60,7 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
     assert.deepEqual(result.failedRows, [
       { rowNumber: 3, errors: ['environment_code : NOPE inconnu ou inactif'] },
       { rowNumber: 4, errors: ['requester_email : obligatoire pour le type utilisation'] },
+      { rowNumber: 6, errors: ['environment_code : la production n’est pas réservable'] },
     ]);
     assert.equal(await csvOccupations(), 0);
   });
@@ -69,7 +71,7 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
     assert.equal(result.successCount, 2);
     assert.deepEqual(
       result.failedRows.map((r) => r.rowNumber),
-      [3, 4],
+      [3, 4, 6],
     );
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT title, all_day, end_at FROM eenv_occupations WHERE source = 'csv' ORDER BY start_at",
