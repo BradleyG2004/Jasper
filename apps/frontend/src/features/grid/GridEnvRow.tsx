@@ -1,5 +1,6 @@
 import type { Environment } from '@eenv/shared';
 import type * as React from 'react';
+import { Link } from 'react-router';
 import { capacityLabel, capacityShort } from '@/features/environments/envDisplay';
 import { ReleaseChip } from '@/features/environments/ReleaseChip';
 import type { PeriodColumn } from './lib/scales';
@@ -34,7 +35,13 @@ export function GridEnvRow({
         className="eenv-grid-env flex flex-col justify-center px-3"
         style={{ height }}
       >
-        <span className="text-[13px] font-semibold text-label">{environment.code}</span>
+        <Link
+          to={`/environments/${encodeURIComponent(environment.code)}`}
+          title={`Voir ${environment.code} : applications et versions déployées`}
+          className="w-fit text-[13px] font-semibold text-label underline-offset-2 outline-none hover:text-brand-text hover:underline focus-visible:ring-4 focus-visible:ring-ring"
+        >
+          {environment.code}
+        </Link>
         {environment.label !== environment.code && (
           <span className="truncate text-[11px] text-grid-text-2">{environment.label}</span>
         )}
