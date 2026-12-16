@@ -94,7 +94,9 @@ export function LegendButton() {
               </Item>
               <Item
                 sample={
-                  <span className="rounded-full bg-fill px-1.5 text-[11px] font-semibold">+2</span>
+                  <span className="rounded-full bg-fill px-1.5 text-[11px] font-semibold">
+                    +2 suppléments
+                  </span>
                 }
               >
                 Campagnes masquées faute de place : clique pour les voir.

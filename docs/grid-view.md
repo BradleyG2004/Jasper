@@ -34,7 +34,7 @@ div.eenv-grid  role=grid  (display:grid; colonnes = [env-col] 140px [weeks] repe
    └─ div.eenv-grid-track   grid-column: weeks / -1 ; position:relative ; hauteur calculée
         ├─ div.eenv-grid-cells  (grille de N cellules de semaine : halo + clic si vides)
         ├─ button.eenv-block ×k     (absolus : left / width en %, top selon la couche)
-        └─ button.eenv-overflow-chip  « +N » (bande 3)
+        └─ button.eenv-overflow-chip  « +N supplément » (bande 3)
 ```
 
 - Les traits des semaines et des jours sont deux `linear-gradient` répétés en fond de
@@ -51,7 +51,7 @@ Fichiers (`apps/frontend/src/features/grid/`) :
 | `GridView.tsx`                                           | Racine : fenêtre visible, mise en page mémoïsée de chaque ligne.                        |
 | `GridHeader.tsx` / `GridEnvRow.tsx`                      | Ligne des semaines ; ligne d'un environnement (cellule figée + piste).                  |
 | `OccupationBlock.tsx` / `TypeIcon.tsx`                   | Bloc coloré, icône du type.                                                             |
-| `OverflowChip.tsx`                                       | « +N » et popover des occupations masquées.                                             |
+| `OverflowChip.tsx`                                       | « +N supplément » et popover des occupations masquées.                                  |
 | `WeekNavigator.tsx` / `ViewSwitcher.tsx`                 | Navigation par semaine ; choix de vue.                                                  |
 | `usePulse.ts` / `useWeeksCount.ts` / `viewPreference.ts` | Pulse Jasper ; 12 ou 6 semaines ; vue mémorisée.                                        |
 | `grid.css`                                               | Grille, éléments figés, règle, blocs, chip.                                             |
@@ -86,7 +86,7 @@ La mise en page est calculée une seule fois par `[occupations, weekStart, weeks
    occupation prend la première couche libre, c'est-à-dire dont la dernière occupation se
    termine au plus tard à son début. Une couche libérée est donc réutilisée.
 4. **3 couches au maximum.** Au-delà, les occupations sont masquées et regroupées par zones de
-   chevauchement. Chaque groupe devient un chip **« +N »** en bande 3, placé sur la plus petite
+   chevauchement. Chaque groupe devient un chip **« +N supplément »** en bande 3, placé sur la plus petite
    plage qui couvre ses occupations. Son popover liste type, titre, dates et demandeur ; un clic
    ouvre la modale détail.
 
@@ -112,7 +112,7 @@ règle graduée a été demandée à la place.
   Réinitialiser garde la vue et la fenêtre. Le filtre de période de l'itération 2 est retiré :
   il faisait doublon avec le sélecteur de vue.
 - **Jasper** : `highlight_cells` fait pulser les blocs concernés (échelle 1 → 1.08 → 1, 2 cycles
-  en 1,2 s, contour rose MH, framer-motion). Un chip « +N » pulse si une de ses occupations
+  en 1,2 s, contour rouge de la marque, framer-motion). Un chip « +N supplément » pulse si une de ses occupations
   masquées est concernée.
 
 ## Accessibilité et charte
@@ -142,7 +142,7 @@ retire les types, aucune dépendance ajoutée) :
 
 - `lib/weeks.test.ts` : semaines ISO (y compris les années à 53 semaines), libellés,
   paramètres d'URL, plages, placement, hauteurs de ligne ;
-- `lib/computeLayers.test.ts` : 0, 1, 2, 3 et 4+ occupations, groupes « +N » séparés,
+- `lib/computeLayers.test.ts` : 0, 1, 2, 3 et 4+ occupations, groupes « +N supplément » séparés,
   réutilisation de couche, ordre à début égal, coupure aux bornes de la fenêtre.
 
 ## Hors scope / limites

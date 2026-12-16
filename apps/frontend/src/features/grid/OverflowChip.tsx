@@ -53,7 +53,9 @@ function HiddenItem({
   );
 }
 
-/** "+N" for occupations beyond the third layer; the popover lists them all. */
+/** "+N supplément(s)" for occupations beyond the third layer; the popover lists them all. */
+const overflowLabel = (count: number) => `+${String(count)} supplément${count > 1 ? 's' : ''}`;
+
 export function OverflowChip({
   occupations,
   placement,
@@ -79,7 +81,7 @@ export function OverflowChip({
           style={style}
           aria-label={`${String(occupations.length)} campagnes masquées, voir la liste`}
         >
-          +{occupations.length}
+          {overflowLabel(occupations.length)}
         </button>
       </PopoverTrigger>
       <PopoverContent side="right" align="start" className="w-72 p-1.5">
