@@ -5,9 +5,10 @@
  */
 import type { Pool } from 'mysql2/promise';
 import type { Logger } from 'pino';
-import type { JasperEvent, Role } from '@eenv/shared';
+import type { JasperEvent, RequestOptionKind, Role } from '@eenv/shared';
 import { listEnvironments } from '../modules/environments/environments.repository.js';
 import { listOccupationTypes } from '../modules/occupationTypes/occupationTypes.repository.js';
+import { listRequestOptions } from '../modules/requestOptions/requestOptions.js';
 import type { ChatPart, ChatTurn, GenerateRequest, LLMProvider, ToolCall } from './llm.js';
 import { buildSystemPrompt, parisDate } from './prompts.js';
 import { Scrubber } from './scrubber.js';
@@ -74,11 +75,19 @@ interface RoundResult {
 }
 
 async function loadCatalog(pool: Pool): Promise<Catalog> {
-  const [environments, types] = await Promise.all([
+  const [environments, types, options] = await Promise.all([
     listEnvironments(pool),
     listOccupationTypes(pool),
+    listRequestOptions(pool),
   ]);
-  return { environments: environments.filter((e) => e.isActive), types };
+  const labels = (kind: RequestOptionKind) =>
+    options.filter((o) => o.kind === kind && o.isActive).map((o) => o.label);
+  return {
+    environments: environments.filter((e) => e.isActive),
+    types,
+    teams: labels('team'),
+    testTypes: labels('test_type'),
+  };
 }
 
 function isUserMessage(turn: ChatTurn | undefined): boolean {

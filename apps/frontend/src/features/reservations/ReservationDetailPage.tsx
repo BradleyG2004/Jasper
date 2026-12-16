@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { formatPeriod } from '@/lib/format';
 import { RESERVATIONS_KEY, reservationKey } from './reservationKeys';
 import { DecisionPanel } from './DecisionPanel';
+import { mepWarning } from './requestForm';
 import { ReservationStatusBadge } from './ReservationStatusBadge';
 
 const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
@@ -109,7 +110,11 @@ export function ReservationDetailPage() {
                 )}
               </div>
               <dl className="mt-2 divide-y divide-separator">
-                <Row label="Projet">{r.projectName}</Row>
+                <Row label="Type de test">
+                  {r.testType ?? none}
+                  {r.needsPerformance && ' · besoin de performances'}
+                </Row>
+                {r.projectName !== r.testType && <Row label="Campagne">{r.projectName}</Row>}
                 <Row label="Équipe">{r.teamName}</Row>
                 <Row label="Environnement">
                   {r.environment.code}
@@ -117,7 +122,14 @@ export function ReservationDetailPage() {
                     <span className="text-label-2"> — {r.environment.label}</span>
                   )}
                 </Row>
-                <Row label="Date de MEP">{r.mepDate ? day.format(new Date(r.mepDate)) : none}</Row>
+                <Row label="Date de MEP">
+                  {r.mepDate ? day.format(new Date(r.mepDate)) : none}
+                  {r.mepDate !== null && mepWarning(r.startAt.slice(0, 10), r.mepDate) && (
+                    <span className="ml-2 text-xs font-medium text-pending">
+                      avant le début du test
+                    </span>
+                  )}
+                </Row>
                 <Row label="Applications">
                   {r.apps.length === 0
                     ? none

@@ -91,6 +91,8 @@ export const RESERVATION_COLUMNS = [
   'demandeur_email',
   'project_name',
   'team_name',
+  'test_type',
+  'needs_performance',
   'environment_code',
   'start_at',
   'end_at',
@@ -102,8 +104,8 @@ export const RESERVATION_COLUMNS = [
 
 export const RESERVATION_REQUIRED = [
   'demandeur_email',
-  'project_name',
   'team_name',
+  'test_type',
   'environment_code',
   'start_at',
   'end_at',
@@ -115,8 +117,16 @@ const day = (column: string) => instant(column).transform((value) => value.slice
 export const reservationRowSchema = z
   .object({
     demandeur_email: email('demandeur_email').transform((value) => value.toLowerCase()),
-    project_name: required('project_name'),
+    project_name: optional,
     team_name: required('team_name'),
+    test_type: required('test_type'),
+    needs_performance: cell.pipe(
+      z
+        .enum(['oui', 'non', 'true', 'false', '1', '0'], {
+          error: 'needs_performance : oui ou non',
+        })
+        .optional(),
+    ),
     environment_code: required('environment_code').transform((code) => code.toUpperCase()),
     start_at: day('start_at'),
     end_at: day('end_at'),
@@ -134,6 +144,8 @@ export const reservationRowSchema = z
     input: {
       projectName: row.project_name,
       teamName: row.team_name,
+      testType: row.test_type,
+      needsPerformance: ['oui', 'true', '1'].includes(row.needs_performance ?? ''),
       envCode: row.environment_code,
       startDate: row.start_at,
       endDate: row.end_at,
@@ -147,6 +159,8 @@ export const reservationRowSchema = z
 export const RESERVATION_FIELD_COLUMNS: Record<string, string> = {
   projectName: 'project_name',
   teamName: 'team_name',
+  testType: 'test_type',
+  needsPerformance: 'needs_performance',
   envCode: 'environment_code',
   startDate: 'start_at',
   endDate: 'end_at',

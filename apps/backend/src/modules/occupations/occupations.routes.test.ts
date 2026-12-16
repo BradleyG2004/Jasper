@@ -165,6 +165,7 @@ void describe('occupation editing', { skip: skipWithoutDb }, () => {
     const created = await demandeur.post('/api/reservation-requests', {
       projectName: 'Projet suivi',
       teamName: 'Équipe suivi',
+      testType: 'Recette fonctionnelle',
       envCode: 'PROJ3',
       startDate: '2027-05-03',
       endDate: '2027-05-04',

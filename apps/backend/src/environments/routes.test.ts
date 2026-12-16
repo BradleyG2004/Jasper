@@ -111,6 +111,7 @@ void describe('environments, releases, dashboard and history', { skip: skipWitho
       await demandeur.post('/api/reservation-requests', {
         projectName: 'Recette FORM',
         teamName: 'Intégration',
+        testType: 'Recette fonctionnelle',
         envCode: 'FORM',
         startDate: '2030-12-15',
         endDate: '2030-12-18',
@@ -152,6 +153,7 @@ void describe('environments, releases, dashboard and history', { skip: skipWitho
     const request = await demandeur.post('/api/reservation-requests', {
       projectName: 'Recette PROD',
       teamName: 'Intégration',
+      testType: 'Recette fonctionnelle',
       envCode: 'PROD',
       startDate: '2030-12-15',
       endDate: '2030-12-18',

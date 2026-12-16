@@ -15,6 +15,7 @@ import { toast } from '@/components/ui/toast';
 import { FormAlert } from '@/features/auth/FormAlert';
 import { describeApiError, fieldErrorsOf, type FieldErrors } from '@/features/auth/formErrors';
 import { api } from '@/lib/api';
+import { RequestOptionsCard } from './RequestOptionsCard';
 import { APPLICATIONS_KEY } from './catalogKeys';
 
 const EMPTY = { code: '', label: '', trigram: '', description: '' };
@@ -149,7 +150,7 @@ export function ApplicationsAdminPage() {
 
   return (
     <AppLayout
-      title="Catalogue des applications"
+      title="Catalogue"
       actions={
         <Button
           onClick={() => {
@@ -235,6 +236,10 @@ export function ApplicationsAdminPage() {
           </tbody>
         </table>
       </Card>
+      <div className="mt-5 grid max-w-4xl gap-5 md:grid-cols-2">
+        <RequestOptionsCard kind="test_type" />
+        <RequestOptionsCard kind="team" />
+      </div>
       <ApplicationModal
         application={editing === 'new' ? null : editing}
         open={editing !== null}

@@ -35,6 +35,9 @@ const DAY_MS = 86_400_000;
 export interface Catalog {
   environments: Environment[];
   types: OccupationType[];
+  /** Active labels of the demandeur form's lists. */
+  teams: string[];
+  testTypes: string[];
 }
 
 export interface ToolContext {
@@ -164,8 +167,16 @@ export const TOOL_DECLARATIONS: ToolDeclaration[] = [
     parameters: {
       type: 'object',
       properties: {
-        project_name: { type: 'string', description: 'Nom du projet (3 à 120 caractères)' },
-        team_name: { type: 'string', description: 'Équipe (3 à 120 caractères)' },
+        test_type: {
+          type: 'string',
+          description: 'Type de test, libellé exact de la liste (ex. « Recette fonctionnelle »)',
+        },
+        team_name: { type: 'string', description: 'Équipe, libellé exact de la liste' },
+        needs_performance: {
+          type: 'boolean',
+          description: 'Besoin de performances (tir, volumes)',
+        },
+        project_name: { type: 'string', description: 'Optionnel : nom de la campagne' },
         env_code: { type: 'string', description: 'Optionnel : à omettre pour la suggestion' },
         start: DATE,
         end: DATE,
@@ -173,7 +184,7 @@ export const TOOL_DECLARATIONS: ToolDeclaration[] = [
         apps_versions_free_text: { type: 'string', description: 'Applications et versions' },
         note: { type: 'string' },
       },
-      required: ['project_name', 'team_name', 'start', 'end'],
+      required: ['test_type', 'team_name', 'start', 'end'],
     },
   },
 ];
@@ -231,8 +242,10 @@ const cancelArgs = z.object({
 });
 
 const reservationArgs = z.object({
-  project_name: z.string(),
+  project_name: z.string().optional(),
   team_name: z.string(),
+  test_type: z.string(),
+  needs_performance: z.boolean().optional(),
   env_code: envCode.optional(),
   start: isoDate,
   end: isoDate,
@@ -497,6 +510,8 @@ async function draftReservation(raw: unknown, ctx: ToolContext): Promise<ToolOut
   const input = createReservationSchema.parse({
     projectName: restore(args.project_name),
     teamName: restore(args.team_name),
+    testType: args.test_type,
+    needsPerformance: args.needs_performance,
     envCode: args.env_code,
     startDate: args.start,
     endDate: args.end,
@@ -504,14 +519,26 @@ async function draftReservation(raw: unknown, ctx: ToolContext): Promise<ToolOut
     appsVersionsFreeText: restore(args.apps_versions_free_text),
     note: restore(args.note),
   });
+  // Team and test type come from lists: name the valid labels so the model can correct itself.
+  for (const [valid, label, what] of [
+    [ctx.catalog.teams, input.teamName, 'Équipe'],
+    [ctx.catalog.testTypes, input.testType, 'Type de test'],
+  ] as const) {
+    if (!valid.includes(label)) {
+      return failure(`${what} « ${label} » inconnu. Valeurs possibles : ${valid.join(', ')}.`);
+    }
+  }
   const envCodeValue =
     input.envCode ??
     (await suggestEnvironments(ctx.pool, dayPeriod(input.startDate, input.endDate))).suggested;
   if (envCodeValue === null) return failure('Aucun environnement actif à proposer.');
 
+  const name = input.projectName ?? input.testType;
   const reservation: ReservationDraftBody = {
-    projectName: input.projectName,
+    ...(input.projectName !== undefined && { projectName: input.projectName }),
     teamName: input.teamName,
+    testType: input.testType,
+    needsPerformance: input.needsPerformance,
     envCode: envCodeValue,
     startDate: input.startDate,
     endDate: input.endDate,
@@ -529,13 +556,13 @@ async function draftReservation(raw: unknown, ctx: ToolContext): Promise<ToolOut
       typeLabel: 'Demande',
       startDate: input.startDate,
       endDate: input.endDate,
-      title: `${input.projectName} — ${input.teamName}`,
+      title: `${name} — ${input.teamName}`,
       description: input.note ?? null,
       status: 'active',
     },
     summary:
       `Demander ${envCodeValue}${input.envCode === undefined ? ' (suggéré)' : ''} ` +
-      `pour « ${input.projectName} »`,
+      `pour « ${name} »`,
     reservation,
   });
 }

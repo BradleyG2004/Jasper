@@ -187,8 +187,12 @@ export interface ReservationApp {
 export interface ReservationRequest {
   id: string;
   demandeur: UserRef;
+  /** Campaign name; the test type when the form did not ask for one. */
   projectName: string;
   teamName: string;
+  /** Null on requests made before the test type was asked. */
+  testType: string | null;
+  needsPerformance: boolean;
   environment: EnvironmentRef;
   /** Whole days: `endAt` is exclusive, as for all-day occupations. */
   startAt: string;
@@ -205,6 +209,16 @@ export interface ReservationRequest {
   /** The occupation created at approval. */
   occupationId: string | null;
   createdAt: string;
+}
+
+export type RequestOptionKind = 'team' | 'test_type';
+
+/** Choice offered by the demandeur form (team, test type); retired ones stay on old requests. */
+export interface RequestOption {
+  id: string;
+  kind: RequestOptionKind;
+  label: string;
+  isActive: boolean;
 }
 
 /** Environments ranked for a period: free ones first, then the least loaded afterwards. */
@@ -278,8 +292,10 @@ export interface JasperDraftPreview {
 }
 
 export interface ReservationDraftBody {
-  projectName: string;
+  projectName?: string;
   teamName: string;
+  testType: string;
+  needsPerformance?: boolean;
   envCode: string;
   startDate: string;
   endDate: string;

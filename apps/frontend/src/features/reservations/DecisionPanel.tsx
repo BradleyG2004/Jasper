@@ -5,10 +5,12 @@ import type { ReservationConflictDetails, ReservationRequest } from '@eenv/share
 import { reasonSchema } from '@eenv/shared/auth';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Field, Textarea } from '@/components/ui/field';
+import { PROD_ENV_CODE } from '@eenv/shared/reservations';
+import { Field, Select, Textarea } from '@/components/ui/field';
 import { Modal } from '@/components/ui/modal';
 import { toast } from '@/components/ui/toast';
 import { describeApiError } from '@/features/auth/formErrors';
+import { useEnvironments } from '@/hooks/useCalendarData';
 import { ApiError, api } from '@/lib/api';
 import { formatPeriod } from '@/lib/format';
 import { RESERVATIONS_KEY } from './reservationKeys';
@@ -19,6 +21,9 @@ type Conflicts = ReservationConflictDetails['conflicts'];
 export function DecisionPanel({ reservation }: { reservation: ReservationRequest }) {
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
+  // The demandeur may have left the environment to the suggestion: the valideur places it.
+  const [envCode, setEnvCode] = useState(reservation.environment.code);
+  const environments = useEnvironments();
   const [error, setError] = useState<string>();
   const [conflicts, setConflicts] = useState<Conflicts | null>(null);
 
@@ -33,6 +38,7 @@ export function DecisionPanel({ reservation }: { reservation: ReservationRequest
     mutationFn: (force: boolean) =>
       api.approveReservation(reservation.id, {
         force,
+        ...(envCode !== reservation.environment.code && { envCode }),
         ...(reason.trim() !== '' && { reason: reason.trim() }),
       }),
     onSuccess: () => done('Demande approuvée : la campagne est au calendrier'),
@@ -64,6 +70,29 @@ export function DecisionPanel({ reservation }: { reservation: ReservationRequest
   return (
     <Card className="flex flex-col gap-3">
       <h2 className="text-[15px] font-semibold text-label">Décider</h2>
+      <Field label="Environnement" hint="Demandé ou suggéré ; tu peux placer la demande ailleurs.">
+        {(control) => (
+          <Select
+            {...control}
+            value={envCode}
+            onChange={(e) => {
+              setEnvCode(e.target.value);
+            }}
+          >
+            {environments.data
+              ?.filter(
+                (env) =>
+                  (env.isActive && env.code !== PROD_ENV_CODE) ||
+                  env.code === reservation.environment.code,
+              )
+              .map((env) => (
+                <option key={env.id} value={env.code}>
+                  {env.code === env.label ? env.code : `${env.code} — ${env.label}`}
+                </option>
+              ))}
+          </Select>
+        )}
+      </Field>
       <Field
         label="Motif (obligatoire pour rejeter)"
         error={error}
@@ -102,7 +131,7 @@ export function DecisionPanel({ reservation }: { reservation: ReservationRequest
           if (!open) setConflicts(null);
         }}
         title="Conflits sur la période"
-        description={`${reservation.environment.code} est déjà occupé. Tu peux arbitrer et approuver quand même.`}
+        description={`${envCode} est déjà occupé. Tu peux arbitrer et approuver quand même.`}
         footer={
           <>
             <Button

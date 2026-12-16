@@ -15,6 +15,7 @@ import { csvRouter } from './csv/routes.js';
 import { dashboardRouter } from './dashboard/routes.js';
 import type { EmailNotifier } from './email.js';
 import { environmentsRouter } from './environments/routes.js';
+import { requestOptionsRouter } from './modules/requestOptions/requestOptions.js';
 import { historyRouter } from './history/routes.js';
 import { errorHandler, notFoundHandler } from './http/errors.js';
 import type { LLMProvider } from './jasper/llm.js';
@@ -70,6 +71,7 @@ export function createApp({
   api.use(reservationsRouter({ pool, hooks }));
   api.use(csvRouter({ pool }));
   api.use(environmentsRouter({ pool }));
+  api.use(requestOptionsRouter({ pool }));
   api.use(dashboardRouter({ pool }));
   api.use(historyRouter({ pool }));
   app.use('/api', api);

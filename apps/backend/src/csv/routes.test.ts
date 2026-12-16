@@ -92,10 +92,10 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
   void it('imports pending requests for existing accounts, without mails', async () => {
     app.mails.sent.length = 0;
     const csv = [
-      'demandeur_email;project_name;team_name;environment_code;start_at;end_at;status',
-      `${DEMANDEUR.toUpperCase()};Projet CSV;Équipe A;perf;2027-04-01;2027-04-03;`,
-      'inconnu@example.com;Projet X;Équipe B;PERF;2027-04-01;2027-04-03;pending',
-      `${DEMANDEUR};Projet Y;Équipe C;PERF;2027-04-05;2027-04-04;approved`,
+      'demandeur_email;project_name;team_name;test_type;environment_code;start_at;end_at;status',
+      `${DEMANDEUR.toUpperCase()};Projet CSV;Intégration;Recette fonctionnelle;perf;2027-04-01;2027-04-03;`,
+      'inconnu@example.com;Projet X;Intégration;Recette fonctionnelle;PERF;2027-04-01;2027-04-03;pending',
+      `${DEMANDEUR};Projet Y;Intégration;Recette fonctionnelle;PERF;2027-04-05;2027-04-04;approved`,
     ].join('\n');
     const res = await valideur.upload('/api/csv/import/reservation-requests', csv);
     assert.equal(res.status, 200);
@@ -140,9 +140,9 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
 
   void it('limits a demandeur to their own requests, and recaps their period', async () => {
     const csv = [
-      'demandeur_email;project_name;team_name;environment_code;start_at;end_at',
-      `${DEMANDEUR};Projet A;Équipe A;PERF;2027-04-01;2027-04-03`,
-      `${VALIDEUR};Projet V;Équipe V;PERF;2027-04-01;2027-04-03`,
+      'demandeur_email;project_name;team_name;test_type;environment_code;start_at;end_at',
+      `${DEMANDEUR};Projet A;Intégration;Recette fonctionnelle;PERF;2027-04-01;2027-04-03`,
+      `${VALIDEUR};Projet V;Intégration;Recette fonctionnelle;PERF;2027-04-01;2027-04-03`,
     ].join('\n');
     await valideur.upload('/api/csv/import/reservation-requests', csv);
 
@@ -154,7 +154,9 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
       mine.body as string,
     );
     assert.ok(
-      lines.some((line) => line.includes('Projet A;Équipe A;PERF;2027-04-01;2027-04-03')),
+      lines.some((line) =>
+        line.includes('Projet A;Intégration;Recette fonctionnelle;non;PERF;2027-04-01;2027-04-03'),
+      ),
       lines.join('|'),
     );
 

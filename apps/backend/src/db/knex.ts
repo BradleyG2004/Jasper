@@ -10,6 +10,7 @@ import * as testAccounts from './migrations/20261216_006_test_accounts.js';
 import * as deployments from './migrations/20261216_007_env_app_deployments.js';
 import * as vacationsCleanup from './migrations/20261216_008_vacations_and_env_cleanup.js';
 import * as interventionReds from './migrations/20261216_009_intervention_reds.js';
+import * as requestOptions from './migrations/20261216_010_request_options.js';
 
 interface Migration {
   up(knex: Knex): Promise<void>;
@@ -27,6 +28,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '20261216_007_env_app_deployments': deployments,
   '20261216_008_vacations_and_env_cleanup': vacationsCleanup,
   '20261216_009_intervention_reds': interventionReds,
+  '20261216_010_request_options': requestOptions,
 };
 
 const migrationSource: Knex.MigrationSource<string> = {

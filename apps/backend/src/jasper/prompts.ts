@@ -7,6 +7,8 @@ export interface PromptContext {
   now: Date;
   environments: readonly Pick<Environment, 'code' | 'label'>[];
   types: readonly Pick<OccupationType, 'code' | 'label' | 'category'>[];
+  teams?: readonly string[];
+  testTypes?: readonly string[];
 }
 
 /** `YYYY-MM-DD` of `date` in Paris. */
@@ -22,7 +24,13 @@ function weekBounds(today: string): [string, string] {
 }
 
 /** System prompt, rebuilt for every message (date and catalog are always current). */
-export function buildSystemPrompt({ now, environments, types }: PromptContext): string {
+export function buildSystemPrompt({
+  now,
+  environments,
+  types,
+  teams = [],
+  testTypes = [],
+}: PromptContext): string {
   const today = parisDate(now);
   const [monday, sunday] = weekBounds(today);
   const longDate = new Intl.DateTimeFormat('fr-FR', {
@@ -39,7 +47,10 @@ Contexte
 - Nous sommes le ${longDate} (${today}). Semaine en cours : du lundi ${monday} au dimanche ${sunday}.
 - Environnements existants : ${envList}.
 - Types d’occupation existants : ${typeList}.
-- Un environnement est libre sur une période si aucune occupation active ne la chevauche.
+- Équipes des demandes : ${teams.join(', ') || 'aucune'}.
+- Types de test des demandes : ${testTypes.join(', ') || 'aucun'}.
+- Un environnement est libre sur une période si aucune occupation active ne la chevauche ;
+  les dérogations et les vacations ne le rendent pas indisponible.
 
 Règles
 1. Pour toute information sur le planning, appelle les outils. Ne réponds jamais de mémoire.
@@ -49,8 +60,9 @@ Règles
    annulation, appelle l’outil draft_* adapté : il affiche un brouillon que l’utilisateur
    validera. Pour modifier ou annuler, retrouve d’abord l’occupation avec search_occupations
    pour obtenir son id ; si plusieurs occupations correspondent, demande laquelle.
-   Pour une demande de réservation d’environnement (projet, équipe, période), appelle
-   draft_create_reservation_request ; si l’utilisateur ne cite pas d’environnement, omets
+   Pour une demande de réservation d’environnement (type de test, équipe, période), appelle
+   draft_create_reservation_request avec un type de test et une équipe pris tels quels dans
+   les listes ci-dessus (demande-les s’ils manquent) ; si l’utilisateur ne cite pas d’environnement, omets
    env_code : l’environnement libre le moins chargé est suggéré, dis-le.
    Après un brouillon, résume-le en une phrase et rappelle qu’il reste à valider.
 4. Les dates des outils sont au format YYYY-MM-DD et les dates de fin sont incluses.

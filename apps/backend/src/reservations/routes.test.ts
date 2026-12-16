@@ -22,6 +22,7 @@ const REASON = 'Recette MIG3 prioritaire sur cette période.';
 const REQUEST: CreateReservationInput = {
   projectName: 'Refonte espace client',
   teamName: 'Intégration',
+  testType: 'Recette fonctionnelle',
   envCode: 'FORM',
   startDate: '2030-12-15',
   endDate: '2030-12-18',
@@ -211,7 +212,7 @@ void describe('reservation request workflow', { skip: skipWithoutDb }, () => {
         {
           id: approved.occupationId,
           env: 'FORM',
-          type: 'intervention',
+          type: 'utilisation',
           title: 'Refonte espace client — Intégration',
           description: 'Jeu de données client',
           author: VALIDEUR,
@@ -267,6 +268,34 @@ void describe('reservation request workflow', { skip: skipWithoutDb }, () => {
       force: true,
     });
     assert.equal((forced.body as ReservationRequest).status, 'approved');
+  });
+
+  void it('takes team and test type from the lists, and lets the valideur move the request', async () => {
+    const offList = await alice.post('/api/reservation-requests', {
+      ...REQUEST,
+      testType: 'Tests au hasard',
+    });
+    assert.equal(errorCode(offList.body), 'UNKNOWN_OPTION');
+    assert.equal(
+      (await alice.post('/api/request-options', { kind: 'team', label: 'Nouvelle' })).status,
+      403,
+    );
+    const added = await valideur.post('/api/request-options', { kind: 'team', label: 'Nouvelle' });
+    assert.equal(added.status, 201);
+
+    const { projectName: _omitted, ...withoutProject } = REQUEST;
+    const reservation = await create(alice, {
+      ...withoutProject,
+      teamName: 'Nouvelle',
+      needsPerformance: true,
+    });
+    assert.equal(reservation.projectName, 'Recette fonctionnelle', 'the test type names it');
+    assert.equal(reservation.needsPerformance, true);
+    const moved = await valideur.post(`/api/reservation-requests/${reservation.id}/approve`, {
+      envCode: 'PERF',
+    });
+    assert.equal(moved.status, 200);
+    assert.equal((moved.body as ReservationRequest).environment.code, 'PERF');
   });
 
   void it('rejects with a mandatory reason', async () => {

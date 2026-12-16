@@ -35,6 +35,8 @@ export function reservationsCsv(reservations: ReservationRequest[]): string {
       r.demandeur.email,
       r.projectName,
       r.teamName,
+      r.testType,
+      r.needsPerformance ? 'oui' : 'non',
       r.environment.code,
       ...csvBounds(r.startAt, r.endAt, true),
       r.mepDate,

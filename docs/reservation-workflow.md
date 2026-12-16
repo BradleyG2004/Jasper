@@ -1,7 +1,27 @@
 # Demandes de réservation et catalogue Apps / Versions
 
-Itération 6. Un demandeur réserve un environnement pour un projet, un valideur décide.
-L'approbation crée l'occupation dans le calendrier.
+Itération 6, revue en itération 9. Un demandeur réserve un environnement pour un test, un
+valideur décide. L'approbation crée l'occupation dans le calendrier : toujours une
+**utilisation** (les interventions — MAJ, montée de version, préparation, refresh,
+dérogations — sont saisies par les valideurs seuls).
+
+## Formulaire du demandeur (itération 9)
+
+- **Type de test** et **Équipe** : listes déroulantes, tenues par les valideurs dans
+  « Catalogue » (`eenv_request_options`, `GET/POST /api/request-options`,
+  `PATCH /api/request-options/:id { isActive }`). Une valeur retirée reste sur les demandes
+  passées ; l'API refuse une valeur absente ou retirée (400 `UNKNOWN_OPTION`).
+- Le **projet** n'est plus demandé : le type de test nomme la demande (`project_name` le
+  reçoit ; l'import CSV et Jasper peuvent encore fournir un nom de campagne).
+- **Besoin de performances** : case à cocher (`needs_performance`).
+- **Date de MEP** antérieure au début : avertissement, pas de blocage.
+- **Environnement** facultatif : la liste indique, pour la période, les environnements
+  libres et occupés. Sans choix, la suggestion est retenue et le valideur peut placer la
+  demande ailleurs en l'approuvant (`approve { envCode }`).
+- **Versions** : version du catalogue, ou « version inconnue » et texte libre.
+- **Brouillon** : enregistré dans le navigateur, par compte, à chaque saisie ; repris au
+  retour sur la page, supprimé à l'envoi. Fermer l'onglet avec un brouillon demande
+  confirmation.
 
 ## Cycle de vie
 
@@ -16,8 +36,8 @@ L'approbation crée l'occupation dans le calendrier.
 - La ligne est verrouillée (`SELECT … FOR UPDATE`, jointe à l'environnement) pendant la
   transaction. Deux approbations simultanées sur le même environnement passent donc l'une
   après l'autre, et la seconde voit l'occupation créée par la première.
-- **Conflits** : à l'approbation, les occupations actives qui chevauchent la période sont
-  recherchées. S'il y en a, l'API répond 409 `RESERVATION_CONFLICTS` avec
+- **Conflits** : à l'approbation, les occupations actives qui chevauchent la période et
+  rendent l'environnement indisponible sont recherchées (dérogations et vacations exclues). S'il y en a, l'API répond 409 `RESERVATION_CONFLICTS` avec
   `details.conflicts`. L'UI les liste et propose « Approuver quand même », qui renvoie
   `force: true`.
 - Toute transition est auditée (`eenv_audit_log`). L'approbation audite aussi l'occupation
@@ -34,8 +54,9 @@ de MEP est facultative, sans contrainte vis-à-vis de la période.
 
 `src/reservations/suggest.ts`. La fonction pure `rankEnvironments` est testée sans base.
 
-1. Candidats : les environnements actifs, PROD compris (voir TODO).
-2. Un environnement est **libre** si aucune occupation active ne chevauche la période.
+1. Candidats : les environnements actifs, hors PROD (jamais réservable).
+2. Un environnement est **libre** si aucune occupation active ne chevauche la période,
+   hors dérogations (`blocks_availability = 0`) et vacations, qui ne bloquent jamais.
 3. Tri : libres d'abord, puis par charge (jours occupés) sur les 30 jours qui suivent la
    période, puis par ordre d'affichage.
 4. Réponse `{ suggested, alternatives (3 max), free }`. Si aucun environnement n'est libre,
@@ -54,9 +75,10 @@ Un seul lien : `eenv_occupations.reservation_request_id` (UNIQUE, nullable), ave
 `source = 'reservation_request'`. Il n'y a pas de colonne inverse dans la demande : la
 réponse API calcule `occupationId` par jointure, donc les deux sens ne peuvent pas diverger.
 
-L'occupation créée est de type `intervention`, avec :
+L'occupation créée est de type `utilisation` (les approbations antérieures, typées
+`intervention`, sont reprises par la migration 010), avec :
 
-- le titre « projet — équipe » ;
+- le titre « type de test (ou campagne) — équipe » ;
 - comme demandeur, l’email du demandeur (libellé : son nom) ;
 - comme auteur, le valideur ;
 - comme description, la note de la demande.

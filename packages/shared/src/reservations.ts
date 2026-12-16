@@ -35,10 +35,17 @@ const endAfterStart = (value: { startDate: string; endDate: string }) =>
   value.endDate >= value.startDate;
 const END_BEFORE_START = { path: ['endDate'], message: 'La fin précède le début' };
 
+/** A label picked from the request options (team, test type). */
+const optionLabel = (message: string) => z.string().trim().min(1, message).max(120);
+
 export const createReservationSchema = z
   .object({
-    projectName: name,
-    teamName: name,
+    /** Campaign name; the form no longer asks it and the test type stands in. */
+    projectName: name.optional(),
+    teamName: optionLabel('Équipe requise'),
+    testType: optionLabel('Type de test requis'),
+    /** The test needs performance resources (load tests, volumes). */
+    needsPerformance: z.boolean().default(false),
     /** Absent: the API takes its suggestion (least loaded free environment). */
     envCode: envCodeSchema.optional(),
     startDate: daySchema,
@@ -55,6 +62,8 @@ export const createReservationSchema = z
 
 export const approveReservationSchema = z.object({
   reason: optionalText(500),
+  /** The valideur places the request elsewhere than the requested or suggested environment. */
+  envCode: envCodeSchema.optional(),
   /** Required to approve despite overlapping occupations. */
   force: z.boolean().default(false),
 });
@@ -251,6 +260,13 @@ export const vacationInputSchema = z
   .refine(endAfterStart, END_BEFORE_START);
 
 export type VacationInput = z.input<typeof vacationInputSchema>;
+
+export const requestOptionInputSchema = z.object({
+  kind: z.enum(['team', 'test_type']),
+  label: z.string().trim().min(2, '2 caractères minimum').max(120, '120 caractères maximum'),
+});
+
+export type RequestOptionInput = z.input<typeof requestOptionInputSchema>;
 
 /** Effective limit: 1 for an exclusive environment, `maxConcurrent` for a shared one. */
 export function capacityLimit(env: {

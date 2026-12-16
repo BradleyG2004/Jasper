@@ -15,6 +15,7 @@ import type {
   Occupation,
   OccupationQuery,
   OccupationType,
+  RequestOption,
   ReservationRequest,
   ReservationStatus,
   RolePromotionRequest,
@@ -31,6 +32,7 @@ import type {
   OccupationPatch,
   DeploymentInput,
   ReleaseInput,
+  RequestOptionInput,
   VacationInput,
   VersionInput,
 } from '@eenv/shared/reservations';
@@ -220,7 +222,12 @@ export const api = {
     post<CreateReservationResponse>('/api/reservation-requests', input),
   cancelReservation: (id: string) =>
     post<ReservationRequest>(`/api/reservation-requests/${id}/cancel`),
-  approveReservation: (id: string, input: { reason?: string; force?: boolean }) =>
+  requestOptions: () => getJson<RequestOption[]>('/api/request-options'),
+  addRequestOption: (input: RequestOptionInput) =>
+    post<RequestOption>('/api/request-options', input),
+  setRequestOptionActive: (id: string, isActive: boolean) =>
+    patch<undefined>(`/api/request-options/${id}`, { isActive }),
+  approveReservation: (id: string, input: { reason?: string; force?: boolean; envCode?: string }) =>
     post<ReservationRequest>(`/api/reservation-requests/${id}/approve`, input),
   rejectReservation: (id: string, reason: string) =>
     post<ReservationRequest>(`/api/reservation-requests/${id}/reject`, { reason }),

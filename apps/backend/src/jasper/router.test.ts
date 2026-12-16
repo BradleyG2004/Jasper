@@ -145,7 +145,12 @@ void describe('reservation draft through a turn', () => {
                   sort_order: 1,
                 },
               ]
-            : [],
+            : sql.includes('FROM eenv_request_options')
+              ? [
+                  { id: 'o1', kind: 'team', label: 'Intégration', is_active: 1 },
+                  { id: 'o2', kind: 'test_type', label: 'Recette fonctionnelle', is_active: 1 },
+                ]
+              : [],
         ]),
     } as unknown as Pool;
     const { provider } = fakeProvider((round) =>
@@ -158,6 +163,7 @@ void describe('reservation draft through a turn', () => {
                 args: {
                   project_name: 'Omega',
                   team_name: 'Intégration',
+                  test_type: 'Recette fonctionnelle',
                   env_code: 'FORM',
                   start: '2026-12-20',
                   end: '2026-12-22',
@@ -184,6 +190,8 @@ void describe('reservation draft through a turn', () => {
     assert.deepEqual(draft.preview.reservation, {
       projectName: 'Omega',
       teamName: 'Intégration',
+      testType: 'Recette fonctionnelle',
+      needsPerformance: false,
       envCode: 'FORM',
       startDate: '2026-12-20',
       endDate: '2026-12-22',

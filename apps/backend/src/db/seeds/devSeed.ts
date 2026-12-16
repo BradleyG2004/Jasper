@@ -334,6 +334,19 @@ const FAKE_VACATIONS: { env: string; days: [number, number]; reason: string }[] 
   { env: 'FTPM', days: [16, 27], reason: 'Vacations batch v-janv27 (4.46) (DPI)' },
 ];
 
+// Demo teams of the demandeur form (the test types come with migration 010). Added if
+// missing, never wiped: valideurs maintain the list.
+const TEAMS = [
+  'Équipe TPM',
+  'Équipe Performance',
+  'Équipe projet MDD',
+  'Service formation',
+  'DPI',
+  'Équipe env.',
+  'Intégration',
+  'Équipe suivi',
+];
+
 // Shown on the calendar without making the environment unavailable for requests.
 const NON_BLOCKING_TYPES = new Set(['derogation']);
 
@@ -464,6 +477,18 @@ export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
         };
       }),
     );
+
+    await trx('eenv_request_options')
+      .insert(
+        TEAMS.map((label, index) => ({
+          id: randomUUID(),
+          kind: 'team',
+          label,
+          sort_order: (index + 1) * 10,
+        })),
+      )
+      .onConflict(['kind', 'label'])
+      .ignore();
 
     await trx('eenv_env_vacations').insert(
       FAKE_VACATIONS.map((v) => {

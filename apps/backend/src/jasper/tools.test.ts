@@ -12,7 +12,7 @@ const UNREACHABLE_POOL = {
 const context: ToolContext = {
   pool: UNREACHABLE_POOL,
   scrubber: new Scrubber(),
-  catalog: { environments: [], types: [] },
+  catalog: { environments: [], types: [], teams: [], testTypes: [] },
   today: '2026-12-08',
   role: 'demandeur',
 };
@@ -73,6 +73,7 @@ void describe('draft_create_reservation_request', () => {
   const ARGS = {
     project_name: 'Omega',
     team_name: 'Intégration',
+    test_type: 'Recette fonctionnelle',
     start: '2026-12-20',
     end: '2026-12-22',
   };
@@ -85,7 +86,12 @@ void describe('draft_create_reservation_request', () => {
   } as unknown as Pool;
   const withCatalog: ToolContext = {
     ...context,
-    catalog: { environments: [FORM], types: [] },
+    catalog: {
+      environments: [FORM],
+      types: [],
+      teams: ['Intégration'],
+      testTypes: ['Recette fonctionnelle'],
+    },
   };
 
   void it('drafts the request body that Apply will submit, without touching the database', async () => {
@@ -99,6 +105,8 @@ void describe('draft_create_reservation_request', () => {
     assert.deepEqual(outcome.draft.preview.reservation, {
       projectName: 'Omega',
       teamName: 'Intégration',
+      testType: 'Recette fonctionnelle',
+      needsPerformance: false,
       envCode: 'FORM',
       startDate: '2026-12-20',
       endDate: '2026-12-22',
@@ -106,6 +114,16 @@ void describe('draft_create_reservation_request', () => {
     });
     assert.equal(outcome.draft.preview.after.title, 'Omega — Intégration');
     assert.equal(outcome.draft.preview.summary, 'Demander FORM pour « Omega »');
+  });
+
+  void it('refuses a test type or a team outside the lists, naming the valid ones', async () => {
+    const outcome = await executeTool(
+      'draft_create_reservation_request',
+      { ...ARGS, env_code: 'FORM', test_type: 'Tests au hasard' },
+      withCatalog,
+    );
+    assert.equal(outcome.kind, 'error');
+    assert.match(String(outcome.result.error), /Recette fonctionnelle/);
   });
 
   void it('takes the suggested environment when none is given', async () => {

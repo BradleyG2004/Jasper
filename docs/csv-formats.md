@@ -55,8 +55,10 @@ PROJ2;utilisation;2027-03-10;2027-03-12;Recette lot 3;equipe.env@malakoffhumanis
 | Colonne                   | Obligatoire | Contenu                                          |
 | ------------------------- | ----------- | ------------------------------------------------ |
 | `demandeur_email`         | oui         | Compte existant de l'app                         |
-| `project_name`            | oui         | 3 à 120 caractères                               |
-| `team_name`               | oui         | 3 à 120 caractères                               |
+| `project_name`            | non         | 3 à 120 caractères ; à défaut, le type de test   |
+| `team_name`               | oui         | une équipe active du catalogue                   |
+| `test_type`               | oui         | un type de test actif du catalogue               |
+| `needs_performance`       | non         | `oui` / `non` (défaut `non`)                     |
 | `environment_code`        | oui         | Environnement actif                              |
 | `start_at`, `end_at`      | oui         | Jours entiers, fin incluse (l'heure est ignorée) |
 | `mep_date`                | non         | Date de mise en production                       |

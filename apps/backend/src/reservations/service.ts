@@ -21,13 +21,14 @@ import { withTransaction } from '../db/transaction.js';
 import { HttpError } from '../http/errors.js';
 import { listOccupations } from '../modules/occupations/occupations.repository.js';
 import { conflictDetails } from '../modules/occupations/occupations.service.js';
+import { requireActiveOption } from '../modules/requestOptions/requestOptions.js';
 import { dayPeriod, suggestEnvironments } from './suggest.js';
 
 export type NewReservation = z.output<typeof createReservationSchema>;
 export type Approval = z.output<typeof approveReservationSchema>;
 
-/** Occupation type of the occupation created at approval. */
-export const APPROVED_OCCUPATION_TYPE = 'intervention';
+/** Occupation type of the occupation created at approval: a request is always an utilisation. */
+export const APPROVED_OCCUPATION_TYPE = 'utilisation';
 
 interface RequestRow extends RowDataPacket {
   id: string;
@@ -36,6 +37,8 @@ interface RequestRow extends RowDataPacket {
   demandeur_name: string;
   project_name: string;
   team_name: string;
+  test_type: string | null;
+  needs_performance: number;
   env_id: string;
   env_code: string;
   env_label: string;
@@ -65,7 +68,7 @@ interface AppRow extends RowDataPacket {
 
 const SELECT_REQUESTS = `
   SELECT r.id, r.demandeur_id, d.email AS demandeur_email, d.display_name AS demandeur_name,
-         r.project_name, r.team_name, e.id AS env_id, e.code AS env_code, e.label AS env_label,
+         r.project_name, r.team_name, r.test_type, r.needs_performance, e.id AS env_id, e.code AS env_code, e.label AS env_label,
          r.start_at, r.end_at, DATE_FORMAT(r.mep_date, '%Y-%m-%d') AS mep_date,
          r.apps_versions_free_text, r.note, r.status, r.decided_by AS decider_id,
          k.email AS decider_email, k.display_name AS decider_name, r.decided_at,
@@ -86,6 +89,8 @@ function toDto(row: RequestRow, apps: AppRow[]): ReservationRequest {
     },
     projectName: row.project_name,
     teamName: row.team_name,
+    testType: row.test_type,
+    needsPerformance: row.needs_performance === 1,
     environment: { id: row.env_id, code: row.env_code, label: row.env_label },
     startAt: row.start_at.toISOString(),
     endAt: row.end_at.toISOString(),
@@ -252,16 +257,21 @@ export async function insertReservation(
     [envCode],
     invalid('UNKNOWN_ENVIRONMENT', `Environnement ${envCode} inconnu ou inactif.`),
   );
+  await requireActiveOption(conn, 'team', input.teamName);
+  await requireActiveOption(conn, 'test_type', input.testType);
   await conn.execute(
     `INSERT INTO eenv_reservation_requests
-       (id, demandeur_id, project_name, team_name, environment_id, start_at, end_at, mep_date,
-        apps_versions_free_text, note)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, demandeur_id, project_name, team_name, test_type, needs_performance, environment_id,
+        start_at, end_at, mep_date, apps_versions_free_text, note)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       demandeurId,
-      input.projectName,
+      // The form no longer asks a campaign name: the test type names the request.
+      input.projectName ?? input.testType,
       input.teamName,
+      input.testType,
+      input.needsPerformance,
       envId,
       period.start,
       period.end,
@@ -356,18 +366,35 @@ async function decide(
 }
 
 /**
- * Approves a pending request and creates its occupation. Overlapping active occupations are
- * refused (409 with the list) unless `force`. A valideur may approve their own request: they
- * can book directly anyway.
+ * Approves a pending request and creates its occupation, on `envCode` when the valideur moves
+ * it. Overlapping occupations that make the environment unavailable are refused (409 with the
+ * list) unless `force`. A valideur may approve their own request: they can book directly.
  */
 export async function approveReservation(
   pool: Pool,
   decider: User,
   id: string,
-  { reason, force }: Approval,
+  { reason, force, envCode }: Approval,
 ): Promise<ReservationRequest> {
   await withTransaction(pool, async (conn) => {
     const row = await lockPending(conn, id);
+    if (envCode !== undefined && envCode !== row.env_code) {
+      if (envCode === PROD_ENV_CODE) {
+        throw invalid('PROD_NOT_BOOKABLE', 'La production n’est pas réservable.')();
+      }
+      row.environment_id = await requireId(
+        conn,
+        'SELECT id FROM eenv_environments WHERE code = ? AND is_active = 1 FOR UPDATE',
+        [envCode],
+        invalid('UNKNOWN_ENVIRONMENT', `Environnement ${envCode} inconnu ou inactif.`),
+      );
+      row.env_code = envCode;
+      row.env_active = 1;
+      await conn.execute('UPDATE eenv_reservation_requests SET environment_id = ? WHERE id = ?', [
+        row.environment_id,
+        id,
+      ]);
+    }
     if (row.env_active !== 1) {
       throw new HttpError(
         409,
@@ -422,7 +449,12 @@ export async function approveReservation(
       entityId: id,
       action: 'reservation_approved',
       actor: decider.email,
-      after: { occupationId, reason, overriddenConflicts: conflicts.map((o) => o.id) },
+      after: {
+        occupationId,
+        reason,
+        envCode: row.env_code,
+        overriddenConflicts: conflicts.map((o) => o.id),
+      },
     });
     await writeAudit(conn, {
       entityType: 'occupation',
