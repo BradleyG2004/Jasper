@@ -31,15 +31,15 @@ Les écrans emploient ces mots. « Occupation » et « réservation » disparais
 
 Les codes de l'application sont la référence. Les autres sources sont traduites :
 
-| Application | Excel | CHECK ENV | CHECKAPP | Remarque                                             |
-| ----------- | ----- | --------- | -------- | ---------------------------------------------------- |
-| FTPM        | TST   | FTPM      | TST      | hôtes `*-tst` dans CHECK ENV                         |
-| CTPM        | CTPM  | CTPM      | TPM      | hôtes `*-tpm` dans CHECK ENV                         |
-| PERF        | PERF  | PERF      | PERF     |                                                      |
-| FORM        | FORM  | FORM      | FORM     | ResENV disait FORMATION                              |
-| PROJ1 à 6   | idem  | idem      | absents  |                                                      |
-| MIG7 à 9    | idem  | absents   | absents  | déclarés par un valideur, versions saisies à la main |
-| PROD        | PROD  | absent    | PROD     | référence des MEP, **non réservable**                |
+| Application | Excel | CHECK ENV | CHECKAPP | Remarque                                 |
+| ----------- | ----- | --------- | -------- | ---------------------------------------- |
+| FTPM        | TST   | FTPM      | TST      | hôtes `*-tst` dans CHECK ENV             |
+| CTPM        | CTPM  | CTPM      | TPM      | hôtes `*-tpm` dans CHECK ENV             |
+| PERF        | PERF  | PERF      | PERF     |                                          |
+| FORM        | FORM  | FORM      | FORM     | ResENV disait FORMATION                  |
+| PROJ1 à 6   | idem  | idem      | absents  |                                          |
+| MIG1 à 9    | idem  | absents   | absents  | retirés en v0.11 (MIG2 gardé, désactivé) |
+| PROD        | PROD  | absent    | PROD     | référence des MEP, **non réservable**    |
 
 ### Capacité
 

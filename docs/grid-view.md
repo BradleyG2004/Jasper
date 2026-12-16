@@ -4,7 +4,8 @@ La vue Grille montre le planning comme un tableau de réservation : **environnem
 périodes en colonnes**. L'**échelle** se choisit à côté du sélecteur de vue : semaine (chaque
 semaine graduée en 7 jours comme une règle), mois, trimestre, semestre ou année. Les occupations sont
 des blocs colorés qui commencent et finissent au jour près. C'est la vue par défaut ; les vues
-Mois et Semaine (FullCalendar) restent disponibles via le sélecteur **Grille | Mois | Semaine**.
+Liste, Mois et Semaine restent disponibles via le sélecteur **Grille | Liste | Mois | Semaine**.
+La vue Semaine (FullCalendar `dayGridWeek`) montre des journées entières, sans heures.
 
 | Clair                                         | Sombre                                        |
 | --------------------------------------------- | --------------------------------------------- |
@@ -54,6 +55,9 @@ Fichiers (`apps/frontend/src/features/grid/`) :
 | `OccupationBlock.tsx` / `TypeIcon.tsx`                           | Bloc coloré, icône du type.                                                             |
 | `OverflowChip.tsx`                                               | « +N supplément » et popover des occupations masquées.                                  |
 | `PeriodNavigator.tsx` / `ViewSwitcher.tsx` / `ScaleSwitcher.tsx` | Navigation par période ; choix de vue ; choix d’échelle.                                |
+| `OccupationDot.tsx` / `lib/scales.ts`                            | Points des grandes échelles ; périodes mois, trimestre, semestre, année.                |
+| `EnvMarks.tsx` / `lib/envMarks.ts`                               | Vacations, repères de version P@, MEP de PROD.                                          |
+| `ListView.tsx` / `lib/listSort.ts`                               | Vue Liste et ses tris (dont interlocuteur et situation).                                |
 | `usePulse.ts` / `useWeeksCount.ts` / `viewPreference.ts`         | Pulse Jasper ; 12 ou 6 semaines ; vue et échelle mémorisées.                            |
 | `grid.css`                                                       | Grille, éléments figés, règle, blocs, chip.                                             |
 
@@ -114,6 +118,24 @@ Le placement étant **au jour près**, deux occupations de la même semaine qui 
 jour restent côte à côte sur la même couche. Le brief proposait un placement à la semaine ; la
 règle graduée a été demandée à la place.
 
+### Vacations, versions et MEP
+
+- **Vacations** (`GET /api/env-vacations`) : bande hachurée sur la ligne de l'environnement,
+  au jour près, fin incluse. Elle laisse passer les clics vers les occupations ; son libellé
+  porte le motif en info-bulle. Une vacation ne bloque pas les demandes.
+- **Versions P@** (`GET /api/env-releases`) : la cellule de l'environnement affiche la version
+  en vigueur aujourd'hui (bornée à la fenêtre) ; chaque nouvelle version est un repère sur la
+  ligne.
+- **PROD** n'a pas de ligne. Ses versions sont les **MEP** : bandeau « MEP · PROD » sous les
+  en-têtes et ligne pointillée sur chaque environnement.
+
+### Export PDF
+
+Le bouton « PDF » ouvre la boîte d'impression du navigateur (`window.print()`). La feuille
+`@media print` passe en A4 paysage, masque menu, barre du haut, filtres et Jasper, et ajoute
+un en-tête avec le titre, les filtres actifs et la date d'export. Choisir « Enregistrer en
+PDF » comme imprimante.
+
 ## Interactions et état
 
 - **Clic sur un bloc** : ouvre la modale détail, la même qu'en vue FullCalendar.
@@ -166,12 +188,14 @@ retire les types, aucune dépendance ajoutée) :
 - `lib/weeks.test.ts` : semaines ISO (y compris les années à 53 semaines), libellés,
   paramètres d'URL, plages, placement, hauteurs de ligne ;
 - `lib/computeLayers.test.ts` : 0, 1, 2, 3 et 4+ occupations, groupes « +N supplément » séparés,
-  réutilisation de couche, ordre à début égal, coupure aux bornes de la fenêtre.
+  réutilisation de couche, ordre à début égal, coupure aux bornes de la fenêtre ;
+- `lib/scales.test.ts` : périodes de chaque échelle, points et regroupements ;
+- `lib/envMarks.test.ts` : bandes de vacation, version en vigueur, repères de version ;
+- `lib/listSort.test.ts` : tris de la vue Liste.
 
 ## Hors scope / limites
 
-- Création en cliquant sur une cellule vide : toast d'attente seulement.
-- Pas de glisser-déposer, d'export, de zoom (4 / 8 / 24 semaines) ni de virtualisation (à
-  revoir au-delà d'environ 50 environnements).
+- Pas de glisser-déposer ni de virtualisation (à revoir au-delà d'environ 50
+  environnements). L'export PDF passe par l'impression du navigateur.
 - Une occupation d'un à trois jours ne montre que son icône (≈ 11 px par jour) : le titre est
   dans l'infobulle, le popover et la modale.

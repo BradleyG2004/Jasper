@@ -16,8 +16,9 @@ Monorepo pnpm :
 
 ## Fonctionnalités (V1)
 
-- **Planning** des environnements : grille par semaines, vues Mois et Semaine, filtres
-  (environnement, type, recherche), détail d'une occupation au clic.
+- **Planning** des environnements : grille de la semaine à l'année, vues Liste, Mois et
+  Semaine, filtres (environnement, type, recherche), détail d'une occupation au clic,
+  vacations, versions P@ et MEP de PROD, export PDF ([docs/grid-view.md](docs/grid-view.md)).
 - **Création et édition des occupations** par les valideurs : bouton `+`, clic sur une
   cellule vide de la grille, « Modifier » dans le détail, ou brouillon de Jasper validé ; les
   chevauchements sont signalés et peuvent être forcés.
@@ -33,7 +34,7 @@ Monorepo pnpm :
   montée de version, environnements libres, taux d'occupation par environnement.
 - **Environnements** : capacité (partagé / exclusif), version P@ déployée et prochaine MEP,
   historique des versions repris de l'Excel ; ajout, modification et désactivation par les
-  valideurs.
+  valideurs. Fiche par environnement : versions des applications déployées et vacations.
 - **Vue Liste** des occupations et **historique des actions** (valideurs) : qui a fait quoi,
   quand ([docs/pilotage.md](docs/pilotage.md)).
 - **Légende** (bouton `?`), menu latéral repliable, thème clair / sombre, fond animé
@@ -134,8 +135,10 @@ Pour qu’ils partent vraiment, depuis un compte Gmail :
 
 ## Demandes de réservation
 
-Un demandeur demande un environnement pour un projet (« Mes demandes » → « Nouvelle
-demande ») ; l’app suggère l’environnement libre le moins chargé. Un valideur approuve ou
+Un demandeur demande un environnement pour un test (« Mes demandes » → « Nouvelle
+demande ») : type de test et équipe dans des listes, gérées par les valideurs sur la page
+Catalogue. Sans environnement choisi, l’app suggère le libre le moins chargé. Les dérogations
+et les vacations ne rendent pas un environnement indisponible. Un valideur approuve ou
 rejette dans « Demandes à traiter », et l’approbation crée l’occupation. Les valideurs gèrent
 aussi le catalogue des applications et de leurs versions. Détails :
 [docs/reservation-workflow.md](docs/reservation-workflow.md).
@@ -145,10 +148,14 @@ aussi le catalogue des applications et de leurs versions. Détails :
 Page « Import / export » (valideurs) : déposer un fichier « CSV UTF-8 » d'Excel (séparateur
 `;`), vérifier l'aperçu, choisir « tout ou rien » ou tolérant, lire le rapport ligne par
 ligne. Boutons « Exporter » sur « Mes demandes » et « Demandes à traiter », récapitulatif
-personnel dans le profil. Colonnes et règles : [docs/csv-formats.md](docs/csv-formats.md).
+personnel dans le profil. Le bouton « Modèle Excel » télécharge un classeur prêt à remplir
+(listes déroulantes, dates contrôlées). Colonnes et règles :
+[docs/csv-formats.md](docs/csv-formats.md).
 
-Après une mise à jour du code : `pnpm --filter backend db:migrate` (la migration 004 ajoute la
-source `csv` aux occupations).
+Après une mise à jour du code : `pnpm --filter backend db:migrate`. Les migrations 006 à 010
+(v0.11) convertissent les vacations et retirent les environnements MIG : lancer d'abord
+`pnpm --filter backend dryrun:vacations` et `dryrun:mig-envs`
+([docs/migrations/vacation-cleanup.md](docs/migrations/vacation-cleanup.md)).
 
 ## Déployer (Render + TiDB Cloud)
 
@@ -208,9 +215,12 @@ viennent de l'onglet `Param` (deux dates corrigées, confirmées). Détails, rè
 
 ## Vues : Grille, Liste, Mois, Semaine
 
-La **Grille** (par défaut) montre les environnements en lignes et 12 semaines en colonnes,
-chaque semaine graduée en jours. Les occupations y sont des blocs colorés au jour près,
-3 couches au plus, puis un chip « +N ». Le sélecteur **Grille | Liste | Mois | Semaine** bascule vers
+La **Grille** (par défaut) montre les environnements en lignes et les périodes en colonnes :
+semaine (graduée en jours), mois, trimestre, semestre ou année. Les occupations y sont des
+blocs colorés au jour près, 3 couches au plus, puis un chip « +N supplément » ; aux grandes
+échelles, les plus courtes deviennent des points. Les utilisations sont bleues, les
+interventions en dégradés de rouge. PROD n'a pas de ligne : ses MEP sont tracées sur toutes
+les autres. Le bouton « PDF » imprime la vue en A4 paysage. Le sélecteur **Grille | Liste | Mois | Semaine** bascule vers
 la liste triable (même fenêtre que la grille) ou le FullCalendar existant. Une ligne corail
 marque aujourd'hui. Le choix est gardé dans l'URL (`?view=grid&weekStart=2026-W50`) et
 dans le navigateur. Architecture et calculs : [docs/grid-view.md](docs/grid-view.md).

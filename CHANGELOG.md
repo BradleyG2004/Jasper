@@ -1,5 +1,64 @@
 # Changelog
 
+## [0.11.0] — 2026-12-16 — Itération 9 : calendrier, échelles, vacations, export PDF
+
+### Ajouté
+
+- **Échelles de la grille** : semaine, mois, trimestre, semestre, année. Aux grandes échelles,
+  une occupation trop courte devient un point coloré (regroupé en « ×N » s'il y en a plusieurs
+  au même endroit).
+- **Fiche d'un environnement** (`/environments/:code`, lien depuis la grille) : applications
+  et versions déployées, historique des déploiements, vacations.
+- **Vacations** (`eenv_env_vacations`) : périodes où l'environnement est indisponible, saisies
+  par les valideurs sur la fiche, hachurées sur la grille. Elles **ne bloquent pas** les
+  demandes.
+- **Versions P@** : pastille de la version en vigueur sur chaque ligne de la grille, repère
+  à chaque nouvelle version. Les MEP de PROD sont tracées en pointillés sur toutes les lignes
+  (bandeau « MEP · PROD »).
+- **Export PDF** du calendrier (bouton « PDF », boîte d'impression du navigateur, A4 paysage).
+- **Demandes** : type de test et équipe choisis dans des listes gérées par les valideurs
+  (page Catalogue), case « tests de performance », avertissement si la période chevauche une
+  MEP, environnements marqués libres ou occupés (vide = suggestion), brouillon gardé dans le
+  navigateur (« Plus tard »). Le valideur peut changer d'environnement à l'approbation.
+- **Modèles Excel** d'import (occupations, demandes) avec listes déroulantes, contrôle des
+  dates et onglet d'aide. L'import accepte les dates `JJ/MM/AAAA`.
+- **Vue Liste** : tri par interlocuteur et par situation.
+- Compte **demandeur de test** créé au démarrage si `TEST_DEMANDEUR_PASSWORD` est défini
+  (badge « Test »), script `purge-test-accounts` ([docs/bootstrap.md](docs/bootstrap.md)).
+
+### Modifié
+
+- **Interventions en dégradés de rouge** ; les utilisations restent bleues. Le formulaire
+  regroupe les types en « Utilisation » et « Interventions ».
+- **Dérogations** : elles ne rendent plus l'environnement indisponible
+  (`blocks_availability = 0`).
+- Une demande approuvée crée une **utilisation** (et non plus une intervention) ; migration
+  des occupations existantes issues de demandes.
+- Le détail d'une occupation affiche toujours sa description.
+- PROD n'apparaît plus comme ligne de la grille ni dans le filtre d'environnements.
+- La vue Semaine montre des journées entières (plus d'heures) ; le titre de la période est
+  encadré par ses flèches.
+- Charte : saumon #FBD5CF et rouge #E2230F, police Noto Sans, fond animé et décors
+  recolorés ; le rouge d'erreur reste distinct de celui de la marque.
+- Jasper : panneau limité à 50 % de la hauteur, historique défilant.
+
+### Supprimé
+
+- Environnements **MIG1 à MIG9** : supprimés, sauf MIG2 (une intervention), désactivé.
+- Le type d'occupation `vacation` : converti en vacations d'environnement.
+
+### Mise à jour
+
+`pnpm --filter backend db:migrate` applique les migrations 006 à 010. Avant la 008, lancer
+`pnpm --filter backend dryrun:vacations` et `dryrun:mig-envs` pour voir ce qui sera converti
+ou supprimé ([docs/migrations/vacation-cleanup.md](docs/migrations/vacation-cleanup.md)).
+
+### Limites
+
+- Les MEP majeures sont les versions de PROD déjà saisies (pas de table dédiée).
+- L'import du planning des montées de version (fichier xls) attend le fichier.
+- Pas encore de pré-remplissage des versions à l'approbation.
+
 ## [0.10.0] — 2026-12-11 — Version unifiée Jasper + ResENV, itération 1
 
 Report de la v0.9 (pilotage) dans Jasper, corrigée selon [docs/unification.md](docs/unification.md).
