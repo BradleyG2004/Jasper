@@ -272,7 +272,15 @@ export function ReservationForm() {
                 </select>
               )}
             </Field>
-            <Field label="Équipe" error={errors.teamName}>
+            <Field
+              label="Équipe"
+              error={errors.teamName}
+              hint={
+                options.isSuccess && activeOptions('team').length === 0
+                  ? 'Aucune équipe proposée : un valideur les ajoute dans le Catalogue.'
+                  : undefined
+              }
+            >
               {(control) => (
                 <select
                   {...control}

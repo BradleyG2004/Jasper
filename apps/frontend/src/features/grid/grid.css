@@ -258,10 +258,11 @@
   top: 0;
   bottom: 0;
   z-index: 0;
-  border-inline: 1px dashed color-mix(in srgb, var(--block-shade) 35%, transparent);
+  /* --label is dark in light mode and light in dark mode: the hatch shows in both. */
+  border-inline: 1px dashed color-mix(in srgb, var(--label) 35%, transparent);
   background: repeating-linear-gradient(
     -45deg,
-    color-mix(in srgb, var(--block-shade) 9%, transparent) 0 4px,
+    color-mix(in srgb, var(--label) 9%, transparent) 0 4px,
     transparent 4px 9px
   );
   pointer-events: none;
@@ -350,6 +351,13 @@
     overflow: visible;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  /* « ENVIRONNEMENT » must fit the 96px column. */
+  .eenv-grid-corner {
+    padding-inline: 4px;
+    font-size: 8px;
+    letter-spacing: 0;
   }
 
   .eenv-grid-corner,
