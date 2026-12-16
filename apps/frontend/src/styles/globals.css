@@ -46,8 +46,8 @@
   --color-brand-text: var(--brand-text);
   --color-brand-fg: var(--brand-fg);
   --color-danger: var(--danger);
-  --color-humanis: var(--danger);
-  --color-humanis-hover: var(--danger);
+  /* Same ink as on the brand red: white in light mode, bordeaux on the light dark-mode red. */
+  --color-danger-fg: var(--brand-fg);
   --color-pending: var(--status-pending);
   --color-approved: var(--status-approved);
   --color-vibrancy: var(--vibrancy);

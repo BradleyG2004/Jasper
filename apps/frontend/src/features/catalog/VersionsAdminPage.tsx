@@ -156,7 +156,7 @@ export function VersionsAdminPage() {
         </Button>
         <Card className="p-0">
           {versions.isError && (
-            <p role="alert" className="p-5 text-[13px] text-humanis">
+            <p role="alert" className="p-5 text-[13px] text-danger">
               {versions.error.message}
             </p>
           )}

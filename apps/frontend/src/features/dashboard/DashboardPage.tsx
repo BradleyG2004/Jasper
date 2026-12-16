@@ -40,12 +40,12 @@ function Kpi({
   caption: string;
   /** Absent: a plain card (the figure is detailed further down the page). */
   to?: string;
-  tone: 'navy' | 'pending' | 'humanis' | 'approved';
+  tone: 'navy' | 'pending' | 'danger' | 'approved';
 }) {
   const toneClass = {
     navy: 'bg-fill text-label',
     pending: 'bg-pending/12 text-pending',
-    humanis: 'bg-humanis/12 text-humanis',
+    danger: 'bg-danger/12 text-danger',
     approved: 'bg-approved/12 text-approved',
   }[tone];
   const body = (
@@ -107,7 +107,7 @@ function Section({
 
 /** Bar colour: over capacity in rose, busy (≥ 80 %) in amber, otherwise green. */
 function barTone(row: EnvOccupancy): string {
-  if (row.limit !== null && row.peak > row.limit) return 'bg-humanis';
+  if (row.limit !== null && row.peak > row.limit) return 'bg-danger';
   if (row.rate >= 0.8) return 'bg-pending';
   return 'bg-approved';
 }
@@ -145,7 +145,7 @@ function OccupancyRow({ row }: { row: EnvOccupancy }) {
         {formatPercent(row.rate)}
       </span>
       <span
-        className={cn('text-right text-xs tabular-nums', over ? 'text-humanis' : 'text-label-2')}
+        className={cn('text-right text-xs tabular-nums', over ? 'text-danger' : 'text-label-2')}
         title={
           row.limit === null
             ? 'Campagnes simultanées au plus fort (capacité non renseignée)'
@@ -180,7 +180,7 @@ function AlertsList({ data }: { data: DashboardResponse }) {
     <ul className="flex flex-col divide-y divide-separator text-[13px]">
       {data.capacityAlerts.map((alert) => (
         <li key={`${alert.envCode}-${alert.from}`} className="flex items-start gap-2 py-2">
-          <WarningDiamond className="mt-0.5 size-4 shrink-0 text-humanis" aria-hidden />
+          <WarningDiamond className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
           <div className="min-w-0">
             <Link
               to={calendarLink(alert.envCode)}
@@ -266,10 +266,7 @@ export function DashboardPage() {
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-5">
         {dashboard.isError && (
-          <p
-            role="alert"
-            className="rounded-control bg-humanis/10 px-3 py-2 text-[13px] text-label"
-          >
+          <p role="alert" className="rounded-control bg-danger/10 px-3 py-2 text-[13px] text-label">
             Impossible de charger le tableau de bord : {dashboard.error.message}
           </p>
         )}
@@ -296,7 +293,7 @@ export function DashboardPage() {
             label="Alertes à venir"
             value={data ? alertCount : '–'}
             caption={`capacité et montées P@ (${String(data?.horizonDays ?? 14)} j)`}
-            tone="humanis"
+            tone="danger"
           />
           <Kpi
             icon={Check}

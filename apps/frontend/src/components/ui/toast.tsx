@@ -1,4 +1,4 @@
-import { Close } from 'pixelarticons/react';
+import { Close, WarningDiamond } from 'pixelarticons/react';
 import { Toast as ToastPrimitive } from 'radix-ui';
 import { useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
@@ -55,10 +55,13 @@ function Toaster() {
             'flex items-start gap-3 rounded-control px-4 py-3 text-[13px] font-medium shadow-float ring-1',
             'data-[state=open]:animate-toast-in data-[swipe=end]:animate-toast-out',
             item.variant === 'error'
-              ? 'bg-humanis text-white ring-humanis'
+              ? 'bg-danger text-danger-fg ring-danger'
               : 'vibrancy text-label ring-separator',
           )}
         >
+          {item.variant === 'error' && (
+            <WarningDiamond className="mt-0.5 size-4 shrink-0" aria-hidden />
+          )}
           <ToastPrimitive.Title className="flex-1">{item.title}</ToastPrimitive.Title>
           <ToastPrimitive.Close aria-label="Fermer" className="opacity-70 hover:opacity-100">
             <Close className="size-4" />

@@ -201,9 +201,9 @@ export function CalendarPage() {
         {occupations.isError && (
           <div
             role="alert"
-            className="mx-5 mt-4 flex items-center gap-3 rounded-control bg-humanis/10 px-3 py-2 text-[13px] text-label"
+            className="mx-5 mt-4 flex items-center gap-3 rounded-control bg-danger/10 px-3 py-2 text-[13px] text-label"
           >
-            <WarningDiamond className="size-4 text-humanis" aria-hidden />
+            <WarningDiamond className="size-4 text-danger" aria-hidden />
             <span className="flex-1">
               Impossible de charger les campagnes : {occupations.error.message}. L’API et MySQL
               sont-ils lancés ?

@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { cn } from '@/lib/utils';
 
 const controlClass =
-  'w-full rounded-control bg-fill px-3 text-[13px] text-label ring-1 ring-separator ring-inset outline-none placeholder:text-label-3 focus:ring-4 focus:ring-ring aria-invalid:ring-humanis';
+  'w-full rounded-control bg-fill px-3 text-[13px] text-label ring-1 ring-separator ring-inset outline-none placeholder:text-label-3 focus:ring-4 focus:ring-ring aria-invalid:ring-danger';
 
 interface FieldProps {
   label: string;
@@ -33,7 +33,7 @@ function Field({ label, error, hint, children }: FieldProps) {
         ...(hasMessage && { 'aria-describedby': messageId }),
       })}
       {hasMessage && (
-        <div id={messageId} className={cn('text-xs', error ? 'text-humanis' : 'text-label-2')}>
+        <div id={messageId} className={cn('text-xs', error ? 'text-danger' : 'text-label-2')}>
           {error ?? hint}
         </div>
       )}

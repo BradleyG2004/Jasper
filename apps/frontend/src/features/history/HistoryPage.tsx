@@ -21,17 +21,17 @@ const ENTITY_LABELS: Record<AuditEntityType, string> = {
 
 const ACTION_LABELS: Record<
   string,
-  { label: string; variant: 'neutral' | 'brand' | 'humanis' | 'pending' | 'approved' }
+  { label: string; variant: 'neutral' | 'brand' | 'danger' | 'pending' | 'approved' }
 > = {
   create: { label: 'Création', variant: 'approved' },
   update: { label: 'Modification', variant: 'brand' },
-  delete: { label: 'Suppression', variant: 'humanis' },
+  delete: { label: 'Suppression', variant: 'danger' },
   user_signup: { label: 'Inscription', variant: 'neutral' },
   role_promoted: { label: 'Promu valideur', variant: 'approved' },
-  role_promotion_rejected: { label: 'Promotion refusée', variant: 'humanis' },
+  role_promotion_rejected: { label: 'Promotion refusée', variant: 'danger' },
   reservation_created: { label: 'Demande déposée', variant: 'pending' },
   reservation_approved: { label: 'Demande approuvée', variant: 'approved' },
-  reservation_rejected: { label: 'Demande rejetée', variant: 'humanis' },
+  reservation_rejected: { label: 'Demande rejetée', variant: 'danger' },
   reservation_cancelled: { label: 'Demande annulée', variant: 'neutral' },
 };
 
@@ -172,7 +172,7 @@ export function HistoryPage() {
             </span>
           </div>
           {history.isError && (
-            <p role="alert" className="p-4 text-[13px] text-humanis">
+            <p role="alert" className="p-4 text-[13px] text-danger">
               Impossible de charger l’historique : {history.error.message}
             </p>
           )}

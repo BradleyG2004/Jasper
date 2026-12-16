@@ -94,7 +94,7 @@ export function ReservationsInboxPage() {
 
         <Card className="p-0">
           {all.isError && (
-            <p role="alert" className="p-5 text-[13px] text-humanis">
+            <p role="alert" className="p-5 text-[13px] text-danger">
               Impossible de charger les demandes : {all.error.message}
             </p>
           )}

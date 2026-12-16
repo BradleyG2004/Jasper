@@ -86,7 +86,7 @@ export function LegendButton() {
                 sample={
                   <span className="relative h-5 w-8">
                     <span className="absolute inset-x-0 top-0 h-3 rounded-sm bg-brand/40" />
-                    <span className="absolute inset-x-1 bottom-0 h-3 rounded-sm bg-humanis/50 ring-1 ring-surface" />
+                    <span className="absolute inset-x-1 bottom-0 h-3 rounded-sm bg-brand ring-1 ring-surface" />
                   </span>
                 }
               >
@@ -99,7 +99,7 @@ export function LegendButton() {
               >
                 Campagnes masquées faute de place : clique pour les voir.
               </Item>
-              <Item sample={<Sparkles className="size-4 text-humanis" aria-hidden />}>
+              <Item sample={<Sparkles className="size-4 text-brand" aria-hidden />}>
                 Environnement suggéré, ou campagne mise en avant par Jasper (pulsation).
               </Item>
             </ul>

@@ -162,7 +162,7 @@ export function ApplicationsAdminPage() {
     >
       <Card className="max-w-4xl overflow-x-auto p-0">
         {applications.isError && (
-          <p role="alert" className="p-5 text-[13px] text-humanis">
+          <p role="alert" className="p-5 text-[13px] text-danger">
             Impossible de charger le catalogue : {applications.error.message}
           </p>
         )}

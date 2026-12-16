@@ -106,7 +106,7 @@ export function RolePromotionsInboxPage() {
     <AppLayout title="Demandes de promotion">
       <div className="flex max-w-3xl flex-col gap-3">
         {pending.isError && (
-          <Card role="alert" className="text-[13px] text-humanis">
+          <Card role="alert" className="text-[13px] text-danger">
             Impossible de charger les demandes : {pending.error.message}
           </Card>
         )}

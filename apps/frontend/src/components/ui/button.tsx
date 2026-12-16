@@ -16,7 +16,7 @@ const buttonVariants = cva(
         primary: 'bg-brand text-brand-fg shadow-soft hover:bg-brand-hover',
         secondary: 'bg-brand-soft text-brand-text hover:brightness-[0.97]',
         ghost: 'text-label hover:bg-fill',
-        destructive: 'bg-humanis text-white shadow-soft hover:bg-humanis-hover',
+        destructive: 'bg-danger text-danger-fg shadow-soft hover:brightness-90',
       },
       size: {
         sm: 'h-7 px-2.5',

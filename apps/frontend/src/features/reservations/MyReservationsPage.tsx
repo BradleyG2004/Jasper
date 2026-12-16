@@ -33,7 +33,7 @@ export function MyReservationsPage() {
     >
       <Card className="max-w-4xl p-0">
         {reservations.isError && (
-          <p role="alert" className="p-5 text-[13px] text-humanis">
+          <p role="alert" className="p-5 text-[13px] text-danger">
             Impossible de charger tes demandes : {reservations.error.message}
           </p>
         )}

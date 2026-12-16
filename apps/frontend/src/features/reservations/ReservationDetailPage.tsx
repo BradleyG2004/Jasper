@@ -73,7 +73,7 @@ export function ReservationDetailPage() {
           <ArrowLeft aria-hidden /> Retour
         </Button>
         {query.isError && (
-          <Card role="alert" className="text-[13px] text-humanis">
+          <Card role="alert" className="text-[13px] text-danger">
             {query.error.message}
           </Card>
         )}

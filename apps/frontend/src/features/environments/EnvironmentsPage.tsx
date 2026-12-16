@@ -555,7 +555,7 @@ export function EnvironmentsPage() {
         )}
 
         {environments.isError && (
-          <p role="alert" className="text-[13px] text-humanis">
+          <p role="alert" className="text-[13px] text-danger">
             Impossible de charger les environnements : {environments.error.message}
           </p>
         )}

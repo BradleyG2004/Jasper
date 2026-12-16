@@ -105,7 +105,7 @@ export function JasperMessage({ message, renderDraft }: JasperMessageProps) {
       })}
       {message.status === 'streaming' && !hasText && <Thinking />}
       {message.status === 'error' && !hasText && (
-        <p className="text-xs text-humanis">Pas de réponse : voir la notification.</p>
+        <p className="text-xs text-danger">Pas de réponse : voir la notification.</p>
       )}
     </div>
   );

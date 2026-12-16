@@ -149,7 +149,7 @@ export function Sidebar() {
                 setNeon(!neon);
               }}
             >
-              <Sparkles aria-hidden className={neon ? 'text-humanis' : undefined} />
+              <Sparkles aria-hidden className={neon ? 'text-brand' : undefined} />
             </Button>
           </Tooltip>
         ) : (

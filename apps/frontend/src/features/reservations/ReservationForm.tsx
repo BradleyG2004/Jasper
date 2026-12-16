@@ -25,7 +25,7 @@ import { EnvSuggestionBadge } from './EnvSuggestionBadge';
 import { RESERVATIONS_KEY } from './reservationKeys';
 
 const selectClass =
-  'h-9 w-full rounded-control bg-fill px-2.5 text-[13px] text-label ring-1 ring-separator ring-inset outline-none focus:ring-4 focus:ring-ring aria-invalid:ring-humanis';
+  'h-9 w-full rounded-control bg-fill px-2.5 text-[13px] text-label ring-1 ring-separator ring-inset outline-none focus:ring-4 focus:ring-ring aria-invalid:ring-danger';
 
 interface AppRow {
   appCode: string;
@@ -323,7 +323,7 @@ export function ReservationForm() {
               <Plus aria-hidden /> Ajouter une application
             </Button>
             {errors.apps !== undefined && (
-              <p role="alert" className="text-xs text-humanis">
+              <p role="alert" className="text-xs text-danger">
                 {errors.apps}
               </p>
             )}

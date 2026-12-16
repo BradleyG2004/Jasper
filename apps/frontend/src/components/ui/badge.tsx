@@ -1,4 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority';
+import { WarningDiamond } from 'pixelarticons/react';
 import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
@@ -9,7 +10,7 @@ const badgeVariants = cva(
       variant: {
         neutral: 'bg-fill text-label-2',
         brand: 'bg-brand-soft text-brand-text',
-        humanis: 'bg-humanis/12 text-humanis',
+        danger: 'bg-danger/12 text-danger',
         pending: 'bg-pending/12 text-pending',
         approved: 'bg-approved/12 text-approved',
       },
@@ -18,14 +19,18 @@ const badgeVariants = cva(
   },
 );
 
-/** Static tag (environment, application, type...). */
+/** Static tag (environment, application, type...). Danger always carries its icon: red alone means brand. */
 function Badge({
   className,
   variant,
+  children,
   ...props
 }: React.ComponentProps<'span'> & VariantProps<typeof badgeVariants>) {
   return (
-    <span data-slot="badge" className={cn(badgeVariants({ variant }), className)} {...props} />
+    <span data-slot="badge" className={cn(badgeVariants({ variant }), className)} {...props}>
+      {variant === 'danger' && <WarningDiamond className="size-3" aria-hidden />}
+      {children}
+    </span>
   );
 }
 

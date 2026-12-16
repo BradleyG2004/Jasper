@@ -46,7 +46,7 @@ function ResultTable({ result }: { result: ImportResult }) {
             {result.failedRows.map((row) => (
               <tr key={row.rowNumber}>
                 <td className="py-1.5 align-top tabular-nums">{row.rowNumber}</td>
-                <td className="py-1.5 text-humanis">{row.errors.join(' · ')}</td>
+                <td className="py-1.5 text-danger">{row.errors.join(' · ')}</td>
               </tr>
             ))}
           </tbody>
