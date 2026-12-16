@@ -55,9 +55,7 @@ function Kpi({
       </span>
       <div className="min-w-0">
         <p className="text-[13px] text-label-2">{label}</p>
-        <p className="font-display text-2xl leading-tight font-semibold text-label tabular-nums">
-          {value}
-        </p>
+        <p className="text-2xl leading-tight font-semibold text-label tabular-nums">{value}</p>
         <p className="text-xs text-label-2">{caption}</p>
       </div>
     </div>
@@ -95,7 +93,7 @@ function Section({
     <Card className={cn('flex flex-col gap-4', className)}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[15px] font-semibold text-label">{title}</h2>
+          <h2 className="text-[15px] font-semibold text-label">{title}</h2>
           {subtitle !== undefined && <p className="mt-0.5 text-xs text-label-2">{subtitle}</p>}
         </div>
         {aside}

@@ -90,7 +90,7 @@ export function Sidebar() {
         <img src={logoUrl} alt="" className="size-8 shrink-0" />
         {!collapsed && (
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="font-display text-[15px] font-semibold text-label">État env</p>
+            <p className="text-[15px] font-semibold text-label">État env</p>
             <p className="text-xs text-label-2">Malakoff Humanis</p>
           </div>
         )}

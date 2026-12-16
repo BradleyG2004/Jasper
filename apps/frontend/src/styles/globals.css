@@ -1,32 +1,35 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
-/* Panchang (Fontshare, ITF Free Font License), self-hosted: titles and brand only. */
+/* Noto Sans (SIL Open Font License, assets/fonts/noto-sans/OFL.txt), self-hosted latin subset. */
 @font-face {
-  font-family: 'Panchang';
-  src: url('../assets/fonts/panchang-500.woff2') format('woff2');
+  font-family: 'Noto Sans';
+  src: url('../assets/fonts/noto-sans/noto-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('../assets/fonts/noto-sans/noto-sans-500.woff2') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Panchang';
-  src: url('../assets/fonts/panchang-600.woff2') format('woff2');
+  font-family: 'Noto Sans';
+  src: url('../assets/fonts/noto-sans/noto-sans-600.woff2') format('woff2');
   font-weight: 600;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Panchang';
-  src: url('../assets/fonts/panchang-700.woff2') format('woff2');
+  font-family: 'Noto Sans';
+  src: url('../assets/fonts/noto-sans/noto-sans-700.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }
 
 /* Expose semantic tokens as Tailwind utilities: bg-surface, text-label-2, rounded-card... */
 @theme inline {
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter Variable', 'Inter',
-    system-ui, 'Segoe UI', sans-serif;
-  --font-display: 'Panchang', var(--font-sans);
+  --font-sans: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 
   --color-app: var(--app-bg);
   --color-sidebar: var(--sidebar-bg);
@@ -116,17 +119,11 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Panchang is wide: titles only, body text stays dense for the grid. */
+  /* Noto Sans is wider than the old stack: tighten titles only, body text keeps 0. */
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
-  }
-
-  h1,
-  h2,
-  h3 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
 
   ::selection {

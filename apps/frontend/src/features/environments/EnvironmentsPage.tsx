@@ -344,7 +344,7 @@ function EnvironmentCard({
         <div className="min-w-0 flex-1">
           <Link
             to={`/?view=grid&envs=${encodeURIComponent(environment.code)}`}
-            className="font-display text-[15px] font-semibold text-label hover:text-brand-text"
+            className="text-[15px] font-semibold text-label hover:text-brand-text"
           >
             {environment.code}
           </Link>
@@ -537,16 +537,14 @@ export function EnvironmentsPage() {
               <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">
                 Production
               </p>
-              <p className="font-display text-lg font-semibold">
-                P@ {prod.currentRelease?.releaseLabel ?? '—'}
-              </p>
+              <p className="text-lg font-semibold">P@ {prod.currentRelease?.releaseLabel ?? '—'}</p>
             </div>
             {prod.nextRelease && (
               <div>
                 <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">
                   Prochaine MEP
                 </p>
-                <p className="font-display text-lg font-semibold">
+                <p className="text-lg font-semibold">
                   P@ {prod.nextRelease.releaseLabel} · {formatDay(prod.nextRelease.installedOn)}
                 </p>
               </div>

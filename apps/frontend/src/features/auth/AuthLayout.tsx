@@ -21,7 +21,7 @@ export function AuthLayout({ title, description, icon: Icon, footer, children }:
       <div className="flex items-center gap-2.5">
         <img src={logoUrl} alt="" className="size-9" />
         <div className="leading-tight">
-          <p className="font-display text-[15px] font-semibold text-label">État env</p>
+          <p className="text-[15px] font-semibold text-label">État env</p>
           <p className="text-xs text-label-2">Malakoff Humanis</p>
         </div>
       </div>
