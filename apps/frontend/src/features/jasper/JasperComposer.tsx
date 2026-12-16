@@ -44,7 +44,7 @@ export function JasperComposer({ disabled, autoFocus, onSend }: JasperComposerPr
   const nearLimit = text.length > MAX_MESSAGE_LENGTH * 0.9;
   return (
     <form
-      className="border-t border-separator p-3"
+      className="shrink-0 border-t border-separator p-3"
       onSubmit={(event) => {
         event.preventDefault();
         submit();

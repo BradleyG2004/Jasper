@@ -46,7 +46,7 @@ interface JasperPanelProps {
   renderDraft?: (block: Extract<AssistantBlock, { kind: 'draft' }>) => React.ReactNode;
 }
 
-/** Side panel sliding in from the right (420 px, full width on mobile). Not modal. */
+/** Floating panel, bottom-right, at most half the viewport high (420 px wide, full width less margins on mobile). Not modal. */
 export function JasperPanel({ renderDraft = () => null }: JasperPanelProps) {
   const { state, messages, close, send } = useJasper();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -62,10 +62,10 @@ export function JasperPanel({ renderDraft = () => null }: JasperPanelProps) {
       {state.isOpen && (
         <motion.aside
           aria-label="Jasper, assistant"
-          className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-separator bg-surface shadow-float sm:w-[420px]"
-          initial={{ x: '100%' }}
-          animate={{ x: 0 }}
-          exit={{ x: '100%' }}
+          className="fixed right-6 bottom-6 z-40 flex max-h-[50vh] min-h-[320px] w-[calc(100%-3rem)] flex-col overflow-hidden rounded-card border border-separator bg-surface shadow-float sm:w-[420px]"
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 20, opacity: 0 }}
           transition={spring}
           onKeyDown={(event) => {
             if (event.key === 'Escape') close();
@@ -85,7 +85,7 @@ export function JasperPanel({ renderDraft = () => null }: JasperPanelProps) {
 
           <div
             ref={scrollRef}
-            className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4"
+            className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4"
             aria-live="polite"
           >
             {messages.length === 0 ? (
