@@ -14,7 +14,9 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "db:rollback": "tsx src/db/migrate.ts --rollback",
     "db:seed": "tsx src/db/seed.ts",
-    "purge:test-accounts": "tsx src/scripts/purge-test-accounts.ts"
+    "purge:test-accounts": "tsx src/scripts/purge-test-accounts.ts",
+    "dryrun:vacations": "tsx src/scripts/migrate-vacations-dryrun.ts",
+    "dryrun:mig-envs": "tsx src/scripts/migrate-mig-envs-dryrun.ts"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
