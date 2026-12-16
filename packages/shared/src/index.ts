@@ -54,6 +54,23 @@ export interface EnvRelease {
   installedOn: string;
 }
 
+/**
+ * One deployment of an application version on an environment. The history is kept: the
+ * current version of an application is its latest deployment (deployedOn, then creation).
+ */
+export interface EnvDeployment {
+  id: string;
+  envCode: string;
+  applicationCode: string;
+  applicationLabel: string;
+  versionId: string;
+  versionLabel: string;
+  /** `YYYY-MM-DD`. */
+  deployedOn: string;
+  /** Display name of the valideur who recorded it; null once that account is gone. */
+  createdBy: string | null;
+}
+
 export interface Environment {
   id: string;
   code: string;

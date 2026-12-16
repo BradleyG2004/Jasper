@@ -5,6 +5,7 @@ import type {
   AuditPage,
   DashboardResponse,
   Environment,
+  EnvDeployment,
   EnvRelease,
   CreateReservationResponse,
   Occupation,
@@ -191,6 +192,42 @@ void describe('environments, releases, dashboard and history', { skip: skipWitho
     assert.equal((await demandeur.delete(`/api/env-releases/${id}`)).status, 403);
     assert.equal((await valideur.delete(`/api/env-releases/${id}`)).status, 204);
     assert.equal((await valideur.delete(`/api/env-releases/${id}`)).status, 404);
+  });
+
+  void it('records deployed versions as a history, valideurs only', async () => {
+    const versions = (await demandeur.get('/api/applications/PLEIADE-GD/versions')).body as {
+      id: string;
+    }[];
+    const [older, newer] = versions;
+    assert.ok(older && newer);
+    const deploy = (versionId: string, deployedOn: string) =>
+      valideur.post('/api/environments/CTPM/deployments', {
+        applicationCode: 'PLEIADE-GD',
+        versionId,
+        deployedOn,
+      });
+    const body = { applicationCode: 'PLEIADE-GD', versionId: older.id, deployedOn: '2026-10-01' };
+    assert.equal((await demandeur.post('/api/environments/CTPM/deployments', body)).status, 403);
+    assert.equal((await deploy(older.id, '2026-10-01')).status, 201);
+    const latest = await deploy(newer.id, '2026-12-01');
+    assert.equal(latest.status, 201);
+    const history = (await demandeur.get('/api/environments/CTPM/deployments'))
+      .body as EnvDeployment[];
+    assert.deepEqual(
+      history.map((d) => [d.deployedOn, d.versionId]),
+      [
+        ['2026-12-01', newer.id],
+        ['2026-10-01', older.id],
+      ],
+      'latest first: the first row is the current version',
+    );
+    const foreign = (await demandeur.get('/api/applications/PLEIADE-GI/versions')).body as {
+      id: string;
+    }[];
+    assert.equal((await deploy(foreign[0]?.id ?? '', '2026-12-02')).status, 400);
+    const { id } = latest.body as EnvDeployment;
+    assert.equal((await demandeur.delete(`/api/env-deployments/${id}`)).status, 403);
+    assert.equal((await valideur.delete(`/api/env-deployments/${id}`)).status, 204);
   });
 
   void it('serves the dashboard to everyone, counting pending requests by role', async () => {

@@ -1,11 +1,13 @@
 /**
- * Environments and their P@ releases: everyone reads, valideurs write. GET /api/environments
+ * Environments, their P@ releases and their deployed application versions: everyone reads,
+ * valideurs write. GET /api/environments
  * itself stays in the read-only API. Mounted behind requireAuth.
  */
 import { Router } from 'express';
 import type { Pool } from 'mysql2/promise';
 import { z } from 'zod';
 import {
+  deploymentInputSchema,
   envCodeSchema,
   environmentInputSchema,
   environmentUpdateSchema,
@@ -13,6 +15,7 @@ import {
 } from '@eenv/shared/reservations';
 import { currentUser, requireRole } from '../auth/rbac.js';
 import { listReleases } from '../modules/environments/environments.repository.js';
+import { addDeployment, deleteDeployment, listDeployments } from './deployments.service.js';
 import {
   addRelease,
   createEnvironment,
@@ -79,6 +82,23 @@ export function environmentsRouter({ pool }: { pool: Pool }): Router {
   router.delete('/env-releases/:id', valideurOnly, async (req, res) => {
     const { id } = releaseParams.parse(req.params);
     await deleteRelease(pool, currentUser(req.user), id);
+    res.status(204).end();
+  });
+
+  router.get('/environments/:code/deployments', async (req, res) => {
+    const { code } = envParams.parse(req.params);
+    res.json(await listDeployments(pool, code));
+  });
+
+  router.post('/environments/:code/deployments', valideurOnly, async (req, res) => {
+    const { code } = envParams.parse(req.params);
+    const input = deploymentInputSchema.parse(req.body);
+    res.status(201).json(await addDeployment(pool, currentUser(req.user), code, input));
+  });
+
+  router.delete('/env-deployments/:id', valideurOnly, async (req, res) => {
+    const { id } = releaseParams.parse(req.params);
+    await deleteDeployment(pool, currentUser(req.user), id);
     res.status(204).end();
   });
 

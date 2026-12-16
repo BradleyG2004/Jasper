@@ -232,6 +232,15 @@ export type EnvironmentInput = z.input<typeof environmentInputSchema>;
 export type EnvironmentUpdate = z.input<typeof environmentUpdateSchema>;
 export type ReleaseInput = z.input<typeof releaseInputSchema>;
 
+/** POST /api/environments/:code/deployments (valideur): a version deployed on the env. */
+export const deploymentInputSchema = z.object({
+  applicationCode: applicationCodeSchema,
+  versionId: z.uuid('Version requise'),
+  deployedOn: daySchema,
+});
+
+export type DeploymentInput = z.input<typeof deploymentInputSchema>;
+
 /** Effective limit: 1 for an exclusive environment, `maxConcurrent` for a shared one. */
 export function capacityLimit(env: {
   capacityMode: 'shared' | 'exclusive' | null;

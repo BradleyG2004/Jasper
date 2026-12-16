@@ -22,7 +22,8 @@ export interface AuditEntry {
     | 'application'
     | 'application_version'
     | 'environment'
-    | 'env_release';
+    | 'env_release'
+    | 'env_deployment';
   entityId: string;
   action: AuditAction;
   /** Email of the user who acted. */
