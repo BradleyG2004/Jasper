@@ -127,6 +127,16 @@ export function LegendButton() {
                 Version P@ installée ce jour-là ; la pastille « P@ » de l’environnement donne la
                 version en vigueur sur la période affichée.
               </Item>
+              <Item
+                sample={
+                  <span className="rounded-full bg-label px-1.5 text-[10px] leading-4 font-semibold text-surface">
+                    MEP 4.46
+                  </span>
+                }
+              >
+                Mise en production d’une version majeure (PROD) : un trait pointillé la reporte sur
+                chaque environnement. PROD n’a pas de ligne : elle ne se réserve pas.
+              </Item>
               <Item sample={<Sparkles className="size-4 text-brand" aria-hidden />}>
                 Environnement suggéré, ou campagne mise en avant par Jasper (pulsation).
               </Item>

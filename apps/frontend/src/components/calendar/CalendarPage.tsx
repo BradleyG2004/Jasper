@@ -132,7 +132,8 @@ export function CalendarPage() {
   );
   const gridEnvironments = useMemo(() => {
     // Deactivated environments leave the planning; their campaigns stay in the history.
-    const all = (environments.data ?? []).filter((e) => e.isActive);
+    // PROD is not a row: its go-lives (MEP) are drawn across the grid instead.
+    const all = (environments.data ?? []).filter((e) => e.isActive && e.code !== PROD_ENV_CODE);
     return filters.envs.length === 0 ? all : all.filter((e) => filters.envs.includes(e.code));
   }, [environments.data, filters.envs]);
   const occupations = useOccupations(isGrid ? gridRange : range, filters.envs, filters.types);

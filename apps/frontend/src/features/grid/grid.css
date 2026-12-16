@@ -303,3 +303,34 @@
   height: 14px;
   border-left: 2px solid var(--status-approved);
 }
+
+/* PROD go-lives (MEP): a labelled strip under the header and a dashed line through each row. */
+.eenv-mep-head,
+.eenv-mep-track {
+  height: 24px;
+}
+
+.eenv-mep-label {
+  position: absolute;
+  top: 4px;
+  z-index: 1;
+  padding: 0 5px;
+  border-radius: 999px;
+  /* Inverted label colours: readable in light and dark themes. */
+  background: var(--label);
+  color: var(--surface);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.eenv-mep-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  border-left: 2px dashed color-mix(in srgb, var(--label) 40%, transparent);
+  pointer-events: none;
+}

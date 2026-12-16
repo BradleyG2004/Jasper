@@ -41,3 +41,34 @@ export function ReleaseMark({ release, leftPct }: { release: EnvRelease; leftPct
     </span>
   );
 }
+
+/** Row under the header naming the PROD go-lives (MEP) of the window. */
+export function MepRow({ meps }: { meps: readonly { release: EnvRelease; leftPct: number }[] }) {
+  return (
+    <div role="row" className="contents">
+      <div role="rowheader" className="eenv-grid-env eenv-mep-head flex items-center px-3">
+        <span className="text-[11px] font-semibold text-label-2" title="Mises en production">
+          MEP · PROD
+        </span>
+      </div>
+      <div className="eenv-grid-track eenv-mep-track">
+        {meps.map(({ release, leftPct }) => (
+          <span
+            key={release.id}
+            role="note"
+            className="eenv-mep-label"
+            style={{ left: `${String(leftPct)}%` }}
+            title={`Mise en production ${release.releaseLabel} le ${formatDay(release.installedOn)}`}
+          >
+            MEP {release.releaseLabel}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The go-live day drawn through an environment row. */
+export function MepLine({ leftPct }: { leftPct: number }) {
+  return <span className="eenv-mep-line" style={{ left: `${String(leftPct)}%` }} aria-hidden />;
+}

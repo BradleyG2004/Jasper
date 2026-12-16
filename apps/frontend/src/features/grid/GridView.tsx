@@ -1,7 +1,8 @@
 import type { Environment, EnvRelease, EnvVacation, Occupation } from '@eenv/shared';
+import { PROD_ENV_CODE } from '@eenv/shared/reservations';
 import { useMemo } from 'react';
 import type * as React from 'react';
-import { ReleaseMark, VacationBand } from './EnvMarks';
+import { MepLine, MepRow, ReleaseMark, VacationBand } from './EnvMarks';
 import { GridEnvRow } from './GridEnvRow';
 import { GridHeader } from './GridHeader';
 import {
@@ -223,6 +224,11 @@ export function GridView({
     }
     return byEnv;
   }, [environments, releases, releaseDay, window]);
+  // PROD go-lives (MEP of the major releases): a row of labels and a line across every row.
+  const meps = useMemo(
+    () => releaseMarks(releasesOf(releases, PROD_ENV_CODE), window),
+    [releases, window],
+  );
   const vacationBands = useMemo(
     () =>
       vacations.flatMap((vacation) => {
@@ -248,6 +254,7 @@ export function GridView({
       style={style}
     >
       <GridHeader columns={columns} scale={scale} today={today} />
+      {meps.length > 0 && <MepRow meps={meps} />}
       {environments.map((environment) => {
         const row = rows.get(environment.code);
         const envMarks = marks.get(environment.code);
@@ -267,6 +274,9 @@ export function GridView({
               .map(({ vacation, placement }) => (
                 <VacationBand key={vacation.id} vacation={vacation} placement={placement} />
               ))}
+            {meps.map(({ release, leftPct }) => (
+              <MepLine key={release.id} leftPct={leftPct} />
+            ))}
             {envMarks?.installs.map(({ release, leftPct }) => (
               <ReleaseMark key={release.id} release={release} leftPct={leftPct} />
             ))}
