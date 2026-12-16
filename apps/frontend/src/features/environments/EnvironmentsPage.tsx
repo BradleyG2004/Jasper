@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash, Undo } from 'pixelarticons/react';
+import { ChevronDown, ChevronRight, Pencil, Plus, Search, Trash, Undo } from 'pixelarticons/react';
 import { useMemo, useState } from 'react';
 import type * as React from 'react';
 import { Link } from 'react-router';
@@ -343,7 +343,7 @@ function EnvironmentCard({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <Link
-            to={`/?view=grid&envs=${encodeURIComponent(environment.code)}`}
+            to={`/environments/${encodeURIComponent(environment.code)}`}
             className="text-[15px] font-semibold text-label hover:text-brand-text"
           >
             {environment.code}
@@ -488,6 +488,7 @@ export function EnvironmentsPage() {
   const [editing, setEditing] = useState<Environment | 'new' | null>(null);
   const [releaseFor, setReleaseFor] = useState<string | null>(null);
   const [showInactive, setShowInactive] = useState(false);
+  const [query, setQuery] = useState('');
 
   const today = todayDay();
   const range = useMemo(() => {
@@ -505,7 +506,12 @@ export function EnvironmentsPage() {
   }, [todayOccupations.data]);
 
   const all = environments.data ?? [];
-  const shown = all.filter((e) => e.isActive || showInactive);
+  const needle = query.trim().toLowerCase();
+  const shown = all.filter(
+    (e) =>
+      (e.isActive || showInactive) &&
+      (needle === '' || `${e.code} ${e.label}`.toLowerCase().includes(needle)),
+  );
   const inactiveCount = all.filter((e) => !e.isActive).length;
   const prod = all.find((e) => e.code === PROD_ENV_CODE);
 
@@ -555,6 +561,25 @@ export function EnvironmentsPage() {
         {environments.isError && (
           <p role="alert" className="text-[13px] text-danger">
             Impossible de charger les environnements : {environments.error.message}
+          </p>
+        )}
+
+        <label className="flex h-9 max-w-sm items-center gap-2 rounded-control bg-fill px-3 text-[13px] text-label-2 ring-1 ring-separator ring-inset focus-within:ring-4 focus-within:ring-ring">
+          <Search className="size-4" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+            }}
+            placeholder="Filtrer par code ou libellé (PROJ, CTPM…)"
+            aria-label="Filtrer les environnements"
+            className="h-full flex-1 bg-transparent text-label outline-none placeholder:text-label-3"
+          />
+        </label>
+        {needle !== '' && shown.length === 0 && (
+          <p className="text-[13px] text-label-2">
+            Aucun environnement ne correspond à « {query} ».
           </p>
         )}
 

@@ -16,6 +16,7 @@ import { ApplicationsAdminPage } from '@/features/catalog/ApplicationsAdminPage'
 import { VersionsAdminPage } from '@/features/catalog/VersionsAdminPage';
 import { CsvImportPage } from '@/features/csv/CsvImportPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { EnvironmentDetailPage } from '@/features/environments/EnvironmentDetailPage';
 import { EnvironmentsPage } from '@/features/environments/EnvironmentsPage';
 import { HistoryPage } from '@/features/history/HistoryPage';
 import { JasperProvider } from '@/features/jasper/jasperStore';
@@ -113,6 +114,14 @@ function AppRoutes() {
         element={
           <AuthGuard>
             <EnvironmentsPage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/environments/:code"
+        element={
+          <AuthGuard>
+            <EnvironmentDetailPage />
           </AuthGuard>
         }
       />

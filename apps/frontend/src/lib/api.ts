@@ -8,6 +8,7 @@ import type {
   DashboardResponse,
   EnvSuggestion,
   Environment,
+  EnvDeployment,
   EnvRelease,
   ImportResult,
   Occupation,
@@ -27,6 +28,7 @@ import type {
   EnvironmentUpdate,
   OccupationCreateInput,
   OccupationPatch,
+  DeploymentInput,
   ReleaseInput,
   VersionInput,
 } from '@eenv/shared/reservations';
@@ -147,6 +149,10 @@ export const api = {
   addRelease: (code: string, input: ReleaseInput) =>
     post<EnvRelease>(`${envPath(code)}/releases`, input),
   deleteRelease: (id: string) => send<undefined>('DELETE', `/api/env-releases/${id}`),
+  deployments: (code: string) => getJson<EnvDeployment[]>(`${envPath(code)}/deployments`),
+  addDeployment: (code: string, input: DeploymentInput) =>
+    post<EnvDeployment>(`${envPath(code)}/deployments`, input),
+  deleteDeployment: (id: string) => send<undefined>('DELETE', `/api/env-deployments/${id}`),
   dashboard: (days: number) => getJson<DashboardResponse>('/api/dashboard', { days: String(days) }),
   audit: (query: { entity?: AuditEntityType; q?: string; before?: string }) =>
     getJson<AuditPage>('/api/audit', { ...query, limit: '50' }),
