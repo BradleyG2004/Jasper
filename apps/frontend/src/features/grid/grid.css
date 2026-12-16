@@ -334,3 +334,33 @@
   border-left: 2px dashed color-mix(in srgb, var(--label) 40%, transparent);
   pointer-events: none;
 }
+
+/* PDF export (window.print): A4 landscape, the whole window on the page, colours kept. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  .eenv-grid {
+    --env-col: 96px;
+    /* Columns share the page width: no minimum widths, no scrolling. */
+    grid-template-columns: [env-col] var(--env-col) [weeks] var(--grid-cells);
+    max-height: none;
+    overflow: visible;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .eenv-grid-corner,
+  .eenv-grid-week,
+  .eenv-grid-env {
+    position: static;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .eenv-grid [role='row'] > * {
+    break-inside: avoid;
+  }
+}

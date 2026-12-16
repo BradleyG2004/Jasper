@@ -4,7 +4,7 @@ import type { Occupation, ReservationDraftBody } from '@eenv/shared';
 import { PROD_ENV_CODE, type OccupationPatch } from '@eenv/shared/reservations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
-import { Plus, WarningDiamond } from 'pixelarticons/react';
+import { Plus, Printer, WarningDiamond } from 'pixelarticons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,7 @@ import {
   type VisibleRange,
 } from '@/hooks/useCalendarData';
 import { api } from '@/lib/api';
-import { capitalize } from '@/lib/format';
+import { capitalize, formatDay } from '@/lib/format';
 import { CalendarToolbar } from './CalendarToolbar';
 import { CalendarView } from './CalendarView';
 import { OccupationCreateModal, type CreateRequest } from './OccupationCreateModal';
@@ -163,6 +163,10 @@ export function CalendarPage() {
 
   const calendar = () => calendarRef.current?.getApi();
 
+  const printTitle = isGrid
+    ? windowTitle(gridStart, toDayNumber(gridEnd) - toDayNumber(gridStart))
+    : periodTitle;
+
   const handleDatesSet = (arg: DatesSetArg) => {
     setPeriodTitle(capitalize(arg.view.title));
     setRange({ from: arg.start.toISOString(), to: arg.end.toISOString() });
@@ -214,7 +218,15 @@ export function CalendarPage() {
             </Button>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-3 px-3 pt-3">
+        <header className="hidden px-1 print:block">
+          <h1 className="text-[16px] font-semibold">État des environnements · {printTitle}</h1>
+          <p className="text-[11px] text-label-2">
+            {filters.envs.length > 0 ? `Environnements : ${filters.envs.join(', ')} · ` : ''}
+            {filters.types.length > 0 ? `Types : ${filters.types.join(', ')} · ` : ''}
+            Exporté le {formatDay(todayDay())}
+          </p>
+        </header>
+        <div className="flex flex-wrap items-center gap-3 px-3 pt-3 print:hidden">
           <ViewSwitcher
             view={view}
             onChange={(next) => {
@@ -237,6 +249,16 @@ export function CalendarPage() {
               onToday={() => calendar()?.today()}
             />
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            title="Ouvre l’impression : choisir « Enregistrer au format PDF »"
+            onClick={() => {
+              window.print();
+            }}
+          >
+            <Printer aria-hidden /> PDF
+          </Button>
           {usesGridWindow(view) && (
             <div className="flex flex-wrap items-center gap-2">
               <h2 aria-live="polite" className="text-[15px] font-semibold text-label">
@@ -303,61 +325,63 @@ export function CalendarPage() {
         }}
       />
       <JasperHighlight calendarRef={calendarRef} />
-      <JasperLauncher />
-      <JasperPanel
-        renderDraft={(block) => {
-          const { actionId, occupationId, preview } = block;
-          const draft = preview.reservation;
-          // Update and cancel drafts go through PATCH /api/occupations/:id.
-          const change: OccupationPatch | null =
-            occupationId === null || preview.before === null
-              ? null
-              : block.draftKind === 'cancel'
-                ? {
-                    status: 'cancelled',
-                    ...(preview.reason !== undefined && { reason: preview.reason }),
-                  }
-                : patchOfDraft(preview.before, preview.after);
-          return (
-            <AnimatePresence>
-              {!block.dismissed && (
-                <JasperDraftCard
-                  kind={block.draftKind}
-                  preview={block.preview}
-                  onApply={
-                    draft
-                      ? () => {
-                          applyReservation.mutate({ actionId, body: draft });
-                        }
-                      : block.draftKind === 'create'
+      <div className="contents print:hidden">
+        <JasperLauncher />
+        <JasperPanel
+          renderDraft={(block) => {
+            const { actionId, occupationId, preview } = block;
+            const draft = preview.reservation;
+            // Update and cancel drafts go through PATCH /api/occupations/:id.
+            const change: OccupationPatch | null =
+              occupationId === null || preview.before === null
+                ? null
+                : block.draftKind === 'cancel'
+                  ? {
+                      status: 'cancelled',
+                      ...(preview.reason !== undefined && { reason: preview.reason }),
+                    }
+                  : patchOfDraft(preview.before, preview.after);
+            return (
+              <AnimatePresence>
+                {!block.dismissed && (
+                  <JasperDraftCard
+                    kind={block.draftKind}
+                    preview={block.preview}
+                    onApply={
+                      draft
                         ? () => {
-                            // Opens the form: the user adds a requester or overrides overlaps.
-                            setCreating({
-                              actionId,
-                              source: 'jasper',
-                              initial: formOfDraft(preview.after),
-                            });
+                            applyReservation.mutate({ actionId, body: draft });
                           }
-                        : change && occupationId !== null
+                        : block.draftKind === 'create'
                           ? () => {
-                              applyOccupation.mutate({ actionId, occupationId, change });
+                              // Opens the form: the user adds a requester or overrides overlaps.
+                              setCreating({
+                                actionId,
+                                source: 'jasper',
+                                initial: formOfDraft(preview.after),
+                              });
                             }
-                          : undefined
-                  }
-                  applying={
-                    (applyReservation.isPending &&
-                      applyReservation.variables.actionId === actionId) ||
-                    (applyOccupation.isPending && applyOccupation.variables.actionId === actionId)
-                  }
-                  onReject={() => {
-                    dismissDraft(block.actionId);
-                  }}
-                />
-              )}
-            </AnimatePresence>
-          );
-        }}
-      />
+                          : change && occupationId !== null
+                            ? () => {
+                                applyOccupation.mutate({ actionId, occupationId, change });
+                              }
+                            : undefined
+                    }
+                    applying={
+                      (applyReservation.isPending &&
+                        applyReservation.variables.actionId === actionId) ||
+                      (applyOccupation.isPending && applyOccupation.variables.actionId === actionId)
+                    }
+                    onReject={() => {
+                      dismissDraft(block.actionId);
+                    }}
+                  />
+                )}
+              </AnimatePresence>
+            );
+          }}
+        />
+      </div>
     </AppLayout>
   );
 }

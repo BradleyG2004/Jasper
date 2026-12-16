@@ -48,7 +48,7 @@ export function ListView({
   );
 
   return (
-    <div className="max-h-[calc(100dvh-15rem)] min-h-64 overflow-auto rounded-control">
+    <div className="max-h-[calc(100dvh-15rem)] min-h-64 overflow-auto rounded-control print:max-h-none print:overflow-visible">
       <table className="w-full text-left text-[13px]">
         <thead className="sticky top-0 z-10 bg-surface text-xs text-label-2 shadow-[0_1px_0_var(--sep)]">
           <tr>
