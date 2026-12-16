@@ -1,5 +1,6 @@
 /**
  * Environment suggestion for a reservation (V1: availability only, not app compatibility).
+ * Dérogations and vacations do not make an environment unavailable, so they are not counted.
  * Among active environments with no active occupation overlapping the period, the least
  * loaded over the 30 days after it comes first. When none is free, the least busy during the
  * period is still returned, flagged `free: false`.
@@ -77,8 +78,11 @@ export async function suggestEnvironments(
     (RowDataPacket & { code: string; start_at: Date; end_at: Date })[]
   >(
     `SELECT e.code, o.start_at, o.end_at
-       FROM eenv_occupations o JOIN eenv_environments e ON e.id = o.environment_id
-      WHERE o.status = 'active' AND o.start_at < ? AND o.end_at > ?`,
+       FROM eenv_occupations o
+       JOIN eenv_environments e ON e.id = o.environment_id
+       JOIN eenv_occupation_types t ON t.id = o.type_id
+      WHERE o.status = 'active' AND t.blocks_availability = 1
+        AND o.start_at < ? AND o.end_at > ?`,
     [lookaheadEnd, period.start],
   );
   return rankEnvironments(

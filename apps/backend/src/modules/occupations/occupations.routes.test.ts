@@ -8,12 +8,14 @@ import { signedInClient, startTestApp, type TestApp, type TestClient } from '../
 const DEMANDEUR = 'alice.martin@malakoffhumanis.com';
 const VALIDEUR = 'bradley.k@malakoffhumanis.com';
 
-// Two utilisations (overlaps refused) and a refresh (overlaps allowed) on PROJ2, March 2027.
+// Two utilisations (overlaps refused), a refresh (overlaps allowed) and a dérogation (never
+// blocks) on PROJ2, March 2027.
 const FIXTURES = [
   'environment_code;type_code;start_at;end_at;title;author_email;requester_email',
   'PROJ2;utilisation;2027-03-01;2027-03-05;Recette A;ops@example.com;dev@example.com',
   'PROJ2;utilisation;2027-03-10;2027-03-12;Recette B;ops@example.com;dev@example.com',
   'PROJ2;refresh;2027-03-20;2027-03-20;Refresh;ops@example.com;',
+  'PROJ2;derogation;2027-03-25;2027-03-27;Dérogation;ops@example.com;',
 ].join('\n');
 
 function errorCode(body: unknown): string | undefined {
@@ -50,6 +52,18 @@ void describe('occupation editing', { skip: skipWithoutDb }, () => {
 
   const patch = (title: string, body: unknown, client = valideur) =>
     client.patch(`/api/occupations/${ids.get(title) ?? ''}`, body);
+
+  void it('does not count dérogations as making the environment unavailable', async () => {
+    const created = await valideur.post('/api/occupations', {
+      envCode: 'PROJ2',
+      typeCode: 'utilisation',
+      startDate: '2027-03-26',
+      endDate: '2027-03-26',
+      title: 'Recette pendant dérogation',
+      requesterUpn: 'dev@example.com',
+    });
+    assert.equal(created.status, 201);
+  });
 
   void it('lets valideurs create whole-day occupations, checking overlaps and the requester', async () => {
     const body = {

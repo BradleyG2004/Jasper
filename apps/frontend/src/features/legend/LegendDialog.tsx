@@ -66,6 +66,9 @@ export function LegendButton() {
                     {type.allowsConflict && (
                       <span className="block text-xs text-label-2">peut chevaucher</span>
                     )}
+                    {!type.blocksAvailability && (
+                      <span className="block text-xs text-label-2">n’empêche pas les demandes</span>
+                    )}
                   </Item>
                 ))}
               </ul>

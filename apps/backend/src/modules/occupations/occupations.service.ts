@@ -87,7 +87,8 @@ async function resolveRefs(
 }
 
 /**
- * Active occupations overlapping the period on that environment, other than `exceptId`:
+ * Active occupations that make the environment unavailable (dérogations do not) overlapping
+ * the period on that environment, other than `exceptId`:
  * 409 with the list unless `force`; returns the ids overridden, for the audit.
  */
 async function checkOverlaps(
@@ -107,7 +108,7 @@ async function checkOverlaps(
   },
 ): Promise<string[]> {
   const conflicts = (
-    await listOccupations(conn, { from: start, to: end, envCodes: [envCode] })
+    await listOccupations(conn, { from: start, to: end, envCodes: [envCode], blockingOnly: true })
   ).filter((o) => o.id !== exceptId);
   if (conflicts.length > 0 && !force) {
     throw new HttpError(

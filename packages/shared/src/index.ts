@@ -106,6 +106,8 @@ export interface OccupationType {
   colorHex: string;
   requiresRequester: boolean;
   allowsConflict: boolean;
+  /** False for dérogations: shown, but the environment stays available for requests. */
+  blocksAvailability: boolean;
 }
 
 export type EnvironmentRef = Pick<Environment, 'id' | 'code' | 'label'>;

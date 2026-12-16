@@ -10,6 +10,8 @@ export interface OccupationFilter {
   typeCodes?: string[];
   /** Occupations this person asked for or wrote. */
   personUpn?: string;
+  /** Only occupations whose type makes the environment unavailable (not dérogations). */
+  blockingOnly?: boolean;
   /** Maximum number of rows (no limit when omitted). */
   limit?: number;
 }
@@ -108,6 +110,8 @@ export async function listOccupations(
     conditions.push('t.code IN (?)');
     params.push(filter.typeCodes);
   }
+
+  if (filter.blockingOnly) conditions.push('t.blocks_availability = 1');
 
   if (filter.personUpn !== undefined) {
     conditions.push('(o.requester_upn = ? OR o.author_upn = ?)');

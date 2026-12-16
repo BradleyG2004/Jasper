@@ -379,6 +379,7 @@ export async function approveReservation(
       from: row.start_at,
       to: row.end_at,
       envCodes: [row.env_code],
+      blockingOnly: true,
     });
     if (conflicts.length > 0 && !force) {
       throw new HttpError(
