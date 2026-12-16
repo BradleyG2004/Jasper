@@ -58,6 +58,18 @@ export interface EnvRelease {
  * One deployment of an application version on an environment. The history is kept: the
  * current version of an application is its latest deployment (deployedOn, then creation).
  */
+/** Vacation on an environment (batch runs…): shown, but requests stay possible. */
+export interface EnvVacation {
+  id: string;
+  envCode: string;
+  /** `YYYY-MM-DD`, both inclusive. */
+  startDate: string;
+  endDate: string;
+  reason: string;
+  /** Display name of the valideur who recorded it; null when unknown or gone. */
+  createdBy: string | null;
+}
+
 export interface EnvDeployment {
   id: string;
   envCode: string;
@@ -363,7 +375,9 @@ export type AuditEntityType =
   | 'application'
   | 'application_version'
   | 'environment'
-  | 'env_release';
+  | 'env_release'
+  | 'env_deployment'
+  | 'env_vacation';
 
 export interface AuditChange {
   field: string;

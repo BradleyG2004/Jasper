@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolConnection } from 'mysql2/promise';
+import type { AuditEntityType } from '@eenv/shared';
 
 export type AuditAction =
   | 'create'
@@ -14,16 +15,7 @@ export type AuditAction =
   | 'reservation_cancelled';
 
 export interface AuditEntry {
-  entityType:
-    | 'user'
-    | 'role_promotion_request'
-    | 'reservation_request'
-    | 'occupation'
-    | 'application'
-    | 'application_version'
-    | 'environment'
-    | 'env_release'
-    | 'env_deployment';
+  entityType: AuditEntityType;
   entityId: string;
   action: AuditAction;
   /** Email of the user who acted. */

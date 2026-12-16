@@ -13,6 +13,8 @@ const ENTITY_LABELS: Record<AuditEntityType, string> = {
   reservation_request: 'Demande',
   environment: 'Environnement',
   env_release: 'Version P@',
+  env_deployment: 'Déploiement',
+  env_vacation: 'Vacation',
   application: 'Application',
   application_version: 'Version d’application',
   user: 'Compte',

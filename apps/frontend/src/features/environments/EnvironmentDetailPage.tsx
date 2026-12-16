@@ -24,6 +24,7 @@ import { formatDay } from '@/lib/format';
 import { deployedApplications, type DeployedApplication } from './deployments';
 import { capacityLabel } from './envDisplay';
 import { ReleaseChip } from './ReleaseChip';
+import { VacationsCard } from './VacationsCard';
 
 const deploymentsKey = (code: string) => ['environments', code, 'deployments'] as const;
 
@@ -216,7 +217,7 @@ function DeployedRow({
   );
 }
 
-/** One environment: description, P@ release, deployed application versions and their history. */
+/** One environment: description, P@ release, deployed versions and their history, vacations. */
 export function EnvironmentDetailPage() {
   const { code = '' } = useParams();
   const { user } = useAuth();
@@ -322,6 +323,8 @@ export function EnvironmentDetailPage() {
             Historique : clique sur une application pour voir ses versions précédentes.
           </p>
         </Card>
+
+        <VacationsCard envCode={code} isValideur={isValideur} />
       </div>
       {isValideur && (
         <DeploymentModal

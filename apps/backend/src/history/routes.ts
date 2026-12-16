@@ -17,6 +17,8 @@ const ENTITY_TYPES = [
   'application_version',
   'environment',
   'env_release',
+  'env_deployment',
+  'env_vacation',
 ] as const satisfies readonly AuditEntityType[];
 
 const querySchema = z.object({
@@ -60,6 +62,8 @@ const LABEL = `COALESCE(
     END,
     JSON_UNQUOTE(JSON_EXTRACT(COALESCE(a.after_json, a.before_json), '$.title')),
     JSON_UNQUOTE(JSON_EXTRACT(COALESCE(a.after_json, a.before_json), '$.releaseLabel')),
+    JSON_UNQUOTE(JSON_EXTRACT(COALESCE(a.after_json, a.before_json), '$.reason')),
+    JSON_UNQUOTE(JSON_EXTRACT(COALESCE(a.after_json, a.before_json), '$.applicationCode')),
     JSON_UNQUOTE(JSON_EXTRACT(COALESCE(a.after_json, a.before_json), '$.code'))
   )`;
 

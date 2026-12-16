@@ -110,6 +110,23 @@ export function LegendButton() {
                 Campagne trop courte pour l’échelle (trimestre, semestre, année) : un point à sa
                 date de début ; « ×N » quand plusieurs se touchent.
               </Item>
+              <Item
+                sample={
+                  <span className="relative block h-5 w-8 rounded-sm bg-[repeating-linear-gradient(-45deg,rgba(42,10,8,0.18)_0_4px,transparent_4px_9px)]" />
+                }
+              >
+                Vacation : visible sur la ligne, l’environnement reste disponible pour les demandes.
+              </Item>
+              <Item
+                sample={
+                  <span className="border-l-2 border-approved pl-1 text-[10px] font-semibold text-approved">
+                    4.46
+                  </span>
+                }
+              >
+                Version P@ installée ce jour-là ; la pastille « P@ » de l’environnement donne la
+                version en vigueur sur la période affichée.
+              </Item>
               <Item sample={<Sparkles className="size-4 text-brand" aria-hidden />}>
                 Environnement suggéré, ou campagne mise en avant par Jasper (pulsation).
               </Item>

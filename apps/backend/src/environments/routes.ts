@@ -1,5 +1,5 @@
 /**
- * Environments, their P@ releases and their deployed application versions: everyone reads,
+ * Environments, their P@ releases, deployed application versions and vacations: everyone reads,
  * valideurs write. GET /api/environments
  * itself stays in the read-only API. Mounted behind requireAuth.
  */
@@ -11,10 +11,17 @@ import {
   envCodeSchema,
   environmentInputSchema,
   environmentUpdateSchema,
+  daySchema,
   releaseInputSchema,
+  vacationInputSchema,
 } from '@eenv/shared/reservations';
 import { currentUser, requireRole } from '../auth/rbac.js';
 import { listReleases } from '../modules/environments/environments.repository.js';
+import {
+  addVacation,
+  deleteVacation,
+  listVacations,
+} from '../modules/vacations/vacations.service.js';
 import { addDeployment, deleteDeployment, listDeployments } from './deployments.service.js';
 import {
   addRelease,
@@ -26,6 +33,7 @@ import {
 
 const envParams = z.object({ code: envCodeSchema });
 const releaseParams = z.object({ id: z.uuid() });
+const vacationQuery = z.object({ from: daySchema.optional(), to: daySchema.optional() });
 
 export function environmentsRouter({ pool }: { pool: Pool }): Router {
   const router = Router();
@@ -99,6 +107,27 @@ export function environmentsRouter({ pool }: { pool: Pool }): Router {
   router.delete('/env-deployments/:id', valideurOnly, async (req, res) => {
     const { id } = releaseParams.parse(req.params);
     await deleteDeployment(pool, currentUser(req.user), id);
+    res.status(204).end();
+  });
+
+  router.get('/env-vacations', async (req, res) => {
+    res.json(await listVacations(pool, vacationQuery.parse(req.query)));
+  });
+
+  router.get('/environments/:code/vacations', async (req, res) => {
+    const { code } = envParams.parse(req.params);
+    res.json(await listVacations(pool, { envCode: code }));
+  });
+
+  router.post('/environments/:code/vacations', valideurOnly, async (req, res) => {
+    const { code } = envParams.parse(req.params);
+    const input = vacationInputSchema.parse(req.body);
+    res.status(201).json(await addVacation(pool, currentUser(req.user), code, input));
+  });
+
+  router.delete('/env-vacations/:id', valideurOnly, async (req, res) => {
+    const { id } = releaseParams.parse(req.params);
+    await deleteVacation(pool, currentUser(req.user), id);
     res.status(204).end();
   });
 

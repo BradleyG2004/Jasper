@@ -31,3 +31,17 @@ export function useOccupations(
     placeholderData: keepPreviousData,
   });
 }
+
+/** Vacations touching [from, to] (`YYYY-MM-DD`, inclusive): shown, never blocking. */
+export function useVacations(range: { from: string; to: string }) {
+  return useQuery({
+    queryKey: ['env-vacations', range.from, range.to],
+    queryFn: () => api.vacations(range),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Every P@ release of every environment: the grid tells which one was in force when. */
+export function useReleases() {
+  return useQuery({ queryKey: ['env-releases'], queryFn: api.releases });
+}

@@ -7,6 +7,7 @@ import type {
   Environment,
   EnvDeployment,
   EnvRelease,
+  EnvVacation,
   CreateReservationResponse,
   Occupation,
 } from '@eenv/shared';
@@ -228,6 +229,51 @@ void describe('environments, releases, dashboard and history', { skip: skipWitho
     const { id } = latest.body as EnvDeployment;
     assert.equal((await demandeur.delete(`/api/env-deployments/${id}`)).status, 403);
     assert.equal((await valideur.delete(`/api/env-deployments/${id}`)).status, 204);
+  });
+
+  void it('records vacations that never block the environment, valideurs only', async () => {
+    const body = {
+      startDate: '2027-04-05',
+      endDate: '2027-04-09',
+      reason: 'Vacations batch avril',
+    };
+    assert.equal((await demandeur.post('/api/environments/PERF/vacations', body)).status, 403);
+    const refused = await valideur.post('/api/environments/PERF/vacations', {
+      ...body,
+      endDate: '2027-04-01',
+    });
+    assert.equal(errorCode(refused.body), 'VALIDATION_ERROR');
+    const created = await valideur.post('/api/environments/PERF/vacations', body);
+    assert.equal(created.status, 201);
+    const vacation = created.body as EnvVacation;
+    assert.deepEqual(
+      [vacation.envCode, vacation.startDate, vacation.endDate],
+      ['PERF', '2027-04-05', '2027-04-09'],
+    );
+
+    const inRange = (await demandeur.get('/api/env-vacations?from=2027-04-09&to=2027-04-30'))
+      .body as EnvVacation[];
+    assert.deepEqual(
+      inRange.map((v) => v.id),
+      [vacation.id],
+    );
+    const before = (await demandeur.get('/api/env-vacations?from=2027-03-01&to=2027-04-04'))
+      .body as EnvVacation[];
+    assert.equal(before.length, 0);
+
+    const booked = await valideur.post('/api/occupations', {
+      envCode: 'PERF',
+      typeCode: 'utilisation',
+      startDate: '2027-04-06',
+      endDate: '2027-04-07',
+      title: 'Tir pendant vacations',
+      requesterUpn: 'dev@example.com',
+    });
+    assert.equal(booked.status, 201, 'a vacation leaves the environment available');
+
+    assert.equal((await demandeur.delete(`/api/env-vacations/${vacation.id}`)).status, 403);
+    assert.equal((await valideur.delete(`/api/env-vacations/${vacation.id}`)).status, 204);
+    assert.equal((await valideur.delete(`/api/env-vacations/${vacation.id}`)).status, 404);
   });
 
   void it('serves the dashboard to everyone, counting pending requests by role', async () => {

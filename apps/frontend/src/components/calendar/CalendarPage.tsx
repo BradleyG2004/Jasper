@@ -33,6 +33,8 @@ import { RESERVATIONS_KEY } from '@/features/reservations/reservationKeys';
 import {
   useEnvironments,
   useOccupations,
+  useReleases,
+  useVacations,
   useOccupationTypes,
   type VisibleRange,
 } from '@/hooks/useCalendarData';
@@ -134,6 +136,8 @@ export function CalendarPage() {
     return filters.envs.length === 0 ? all : all.filter((e) => filters.envs.includes(e.code));
   }, [environments.data, filters.envs]);
   const occupations = useOccupations(isGrid ? gridRange : range, filters.envs, filters.types);
+  const vacations = useVacations({ from: gridStart, to: addDays(gridEnd, -1) });
+  const releases = useReleases();
   const visible = useMemo(() => {
     const active = new Set(environments.data?.filter((e) => e.isActive).map((e) => e.code));
     return (occupations.data ?? []).filter(
@@ -252,6 +256,8 @@ export function CalendarPage() {
             <GridView
               environments={gridEnvironments}
               occupations={visible}
+              vacations={vacations.data}
+              releases={releases.data}
               scale={scale}
               start={gridStart}
               columnsCount={columnsCount}

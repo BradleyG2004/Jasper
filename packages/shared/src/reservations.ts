@@ -241,6 +241,17 @@ export const deploymentInputSchema = z.object({
 
 export type DeploymentInput = z.input<typeof deploymentInputSchema>;
 
+/** A vacation on an environment: whole days, shown on the calendar, never blocking. */
+export const vacationInputSchema = z
+  .object({
+    startDate: daySchema,
+    endDate: daySchema,
+    reason: z.string().trim().min(3, '3 caractères minimum').max(500, '500 caractères maximum'),
+  })
+  .refine(endAfterStart, END_BEFORE_START);
+
+export type VacationInput = z.input<typeof vacationInputSchema>;
+
 /** Effective limit: 1 for an exclusive environment, `maxConcurrent` for a shared one. */
 export function capacityLimit(env: {
   capacityMode: 'shared' | 'exclusive' | null;

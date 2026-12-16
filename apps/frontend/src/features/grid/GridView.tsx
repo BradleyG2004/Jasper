@@ -1,6 +1,7 @@
-import type { Environment, Occupation } from '@eenv/shared';
+import type { Environment, EnvRelease, EnvVacation, Occupation } from '@eenv/shared';
 import { useMemo } from 'react';
 import type * as React from 'react';
+import { ReleaseMark, VacationBand } from './EnvMarks';
 import { GridEnvRow } from './GridEnvRow';
 import { GridHeader } from './GridHeader';
 import {
@@ -13,6 +14,7 @@ import {
   type GridScale,
   type PeriodColumn,
 } from './lib/scales';
+import { releaseMarks, releaseOn, releasesOf, vacationSpan } from './lib/envMarks';
 import {
   computeLayers,
   emptyColumns,
@@ -20,6 +22,7 @@ import {
   occupationSpan,
   placeSpan,
   ROW_LAYERS,
+  fromDayNumber,
   todayDay,
   toDayNumber,
   type DaySpan,
@@ -34,6 +37,10 @@ import './grid.css';
 export interface GridViewProps {
   environments: readonly Environment[];
   occupations: readonly Occupation[];
+  /** Vacations around the window: hatched bands, never blocking. */
+  vacations?: readonly EnvVacation[];
+  /** P@ releases of every environment: the one in force and the installs in the window. */
+  releases?: readonly EnvRelease[];
   scale: GridScale;
   /** First day of the first column. */
   start: string;
@@ -160,6 +167,8 @@ function columnTemplates(columns: readonly PeriodColumn[], scale: GridScale) {
 export function GridView({
   environments,
   occupations,
+  vacations = [],
+  releases = [],
   scale,
   start,
   columnsCount,
@@ -196,6 +205,32 @@ export function GridView({
     todayOffset >= 0 && todayOffset < window.days
       ? ((todayOffset + 0.5) / window.days) * 100
       : null;
+  // The env cell names the release in force on today, or on the window edge nearest to it.
+  const releaseDay = fromDayNumber(
+    Math.min(Math.max(toDayNumber(today), window.start), window.start + window.days - 1),
+  );
+  const marks = useMemo(() => {
+    const byEnv = new Map<
+      string,
+      { current: EnvRelease | null; installs: ReturnType<typeof releaseMarks> }
+    >();
+    for (const environment of environments) {
+      const sorted = releasesOf(releases, environment.code);
+      byEnv.set(environment.code, {
+        current: releaseOn(sorted, releaseDay),
+        installs: releaseMarks(sorted, window),
+      });
+    }
+    return byEnv;
+  }, [environments, releases, releaseDay, window]);
+  const vacationBands = useMemo(
+    () =>
+      vacations.flatMap((vacation) => {
+        const placement = placeSpan(vacationSpan(vacation), window);
+        return placement ? [{ vacation, placement }] : [];
+      }),
+    [vacations, window],
+  );
   const templates = columnTemplates(columns, scale);
   // CSS custom properties are not part of React's CSSProperties type.
   const style = {
@@ -215,16 +250,26 @@ export function GridView({
       <GridHeader columns={columns} scale={scale} today={today} />
       {environments.map((environment) => {
         const row = rows.get(environment.code);
+        const envMarks = marks.get(environment.code);
         return (
           <GridEnvRow
             key={environment.id}
             environment={environment}
+            release={envMarks?.current ?? environment.currentRelease}
             columns={columns}
             emptyColumns={row?.emptyColumns ?? allEmpty}
             height={GRID_ROW_HEIGHT}
             todayPct={todayPct}
             onEmptyCellClick={onEmptyCellClick}
           >
+            {vacationBands
+              .filter(({ vacation }) => vacation.envCode === environment.code)
+              .map(({ vacation, placement }) => (
+                <VacationBand key={vacation.id} vacation={vacation} placement={placement} />
+              ))}
+            {envMarks?.installs.map(({ release, leftPct }) => (
+              <ReleaseMark key={release.id} release={release} leftPct={leftPct} />
+            ))}
             {row?.blocks.map(({ occupation, placement, band }) => (
               <OccupationBlock
                 key={occupation.id}

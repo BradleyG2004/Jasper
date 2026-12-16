@@ -1,4 +1,4 @@
-import type { Environment } from '@eenv/shared';
+import type { Environment, EnvRelease } from '@eenv/shared';
 import type * as React from 'react';
 import { Link } from 'react-router';
 import { capacityLabel, capacityShort } from '@/features/environments/envDisplay';
@@ -7,6 +7,8 @@ import type { PeriodColumn } from './lib/scales';
 
 interface GridEnvRowProps {
   environment: Environment;
+  /** P@ release in force over the displayed period. */
+  release: EnvRelease | null;
   columns: readonly PeriodColumn[];
   /** Per visible column: true when no occupation of this row touches it. */
   emptyColumns: readonly boolean[];
@@ -20,6 +22,7 @@ interface GridEnvRowProps {
 /** One environment: sticky name cell + a track spanning every column. */
 export function GridEnvRow({
   environment,
+  release,
   columns,
   emptyColumns,
   height,
@@ -45,9 +48,9 @@ export function GridEnvRow({
         {environment.label !== environment.code && (
           <span className="truncate text-[11px] text-grid-text-2">{environment.label}</span>
         )}
-        {(environment.currentRelease !== null || capacity !== null) && (
+        {(release !== null || capacity !== null) && (
           <span className="mt-0.5 flex items-center gap-1">
-            <ReleaseChip release={environment.currentRelease} />
+            <ReleaseChip release={release} />
             {capacity !== null && (
               <span className="truncate text-[10px] text-grid-text-2" title={capacity}>
                 {capacityShort(environment)}

@@ -10,6 +10,7 @@ import type {
   Environment,
   EnvDeployment,
   EnvRelease,
+  EnvVacation,
   ImportResult,
   Occupation,
   OccupationQuery,
@@ -30,6 +31,7 @@ import type {
   OccupationPatch,
   DeploymentInput,
   ReleaseInput,
+  VacationInput,
   VersionInput,
 } from '@eenv/shared/reservations';
 
@@ -153,6 +155,13 @@ export const api = {
   addDeployment: (code: string, input: DeploymentInput) =>
     post<EnvDeployment>(`${envPath(code)}/deployments`, input),
   deleteDeployment: (id: string) => send<undefined>('DELETE', `/api/env-deployments/${id}`),
+  /** Vacations of every environment touching [from, to] (`YYYY-MM-DD`, inclusive). */
+  vacations: (range: { from: string; to: string }) =>
+    getJson<EnvVacation[]>('/api/env-vacations', range),
+  envVacations: (code: string) => getJson<EnvVacation[]>(`${envPath(code)}/vacations`),
+  addVacation: (code: string, input: VacationInput) =>
+    post<EnvVacation>(`${envPath(code)}/vacations`, input),
+  deleteVacation: (id: string) => send<undefined>('DELETE', `/api/env-vacations/${id}`),
   dashboard: (days: number) => getJson<DashboardResponse>('/api/dashboard', { days: String(days) }),
   audit: (query: { entity?: AuditEntityType; q?: string; before?: string }) =>
     getJson<AuditPage>('/api/audit', { ...query, limit: '50' }),
