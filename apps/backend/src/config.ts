@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
-import { signupEmailSchema } from '@eenv/shared/auth';
+import { passwordSchema, signupEmailSchema } from '@eenv/shared/auth';
 
 // The single .env lives at the monorepo root (same depth from src/ and dist/).
 export const ROOT_ENV_FILE = fileURLToPath(new URL('../../../.env', import.meta.url));
@@ -51,6 +51,13 @@ const envSchema = z
           .filter((email) => email !== ''),
       )
       .pipe(z.array(signupEmailSchema)),
+    // Set: the demandeur test account is created at boot with this password, hashed
+    // (docs/bootstrap.md). Leave it unset in production.
+    TEST_DEMANDEUR_PASSWORD: z
+      .string()
+      .optional()
+      .transform(blankAsUndefined)
+      .pipe(passwordSchema.optional()),
     // Exception to "everything required": without a key the API boots and Jasper answers
     // "unavailable" on the first message instead of blocking the calendar.
     GEMINI_API_KEY: z
@@ -113,6 +120,7 @@ export interface AuthConfig {
   pepper: Buffer | undefined;
   appBaseUrl: string;
   bootstrapValideurs: string[];
+  testDemandeurPassword: string | undefined;
 }
 
 /** Mails through Brevo's HTTP API. */
@@ -176,6 +184,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       pepper: e.ARGON2_PEPPER === undefined ? undefined : Buffer.from(e.ARGON2_PEPPER, 'utf8'),
       appBaseUrl: e.APP_BASE_URL,
       bootstrapValideurs: e.BOOTSTRAP_VALIDEURS,
+      testDemandeurPassword: e.TEST_DEMANDEUR_PASSWORD,
     },
     db: {
       host: e.DB_HOST,

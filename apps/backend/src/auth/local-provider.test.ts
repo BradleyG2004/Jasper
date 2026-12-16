@@ -3,7 +3,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { HttpError } from '../http/errors.js';
 import { MailBox, openTestDb, skipWithoutDb, TestClock, wipeAuthTables } from '../testing/db.js';
-import { bootstrapValideurs } from './bootstrap.js';
+import { bootstrapTestDemandeur, bootstrapValideurs, TEST_DEMANDEUR_EMAIL } from './bootstrap.js';
 import { LocalAuthProvider } from './local-provider.js';
 import { SESSION_TTL_MS } from './provider.js';
 
@@ -240,6 +240,23 @@ void describe('LocalAuthProvider', { skip: skipWithoutDb }, () => {
       await auth.requestPasswordReset(BOOT);
       await auth.resetPassword(mails.tokenOf(BOOT), PASSWORD);
       assert.equal((await auth.login(BOOT, PASSWORD, CTX)).user.role, 'valideur');
+    });
+
+    void it('creates the flagged demandeur test account once, only with a password', async () => {
+      assert.equal(await bootstrapTestDemandeur(pool, undefined, undefined), false);
+      assert.equal(await bootstrapTestDemandeur(pool, PASSWORD, undefined), true);
+      assert.equal(await bootstrapTestDemandeur(pool, 'Autre-mdp-2', undefined), false);
+      const [rows] = await pool.query<RowDataPacket[]>(
+        'SELECT password_hash, is_test_account FROM eenv_users WHERE email = ?',
+        [TEST_DEMANDEUR_EMAIL],
+      );
+      const [row] = rows;
+      assert.ok(row);
+      assert.equal(row.is_test_account, 1);
+      assert.match(String(row.password_hash), /^\$argon2id\$/);
+      const { user } = await auth.login(TEST_DEMANDEUR_EMAIL, PASSWORD, CTX);
+      assert.equal(user.role, 'demandeur');
+      assert.equal(user.isTestAccount, true);
     });
 
     void it('promotes an existing demandeur', async () => {

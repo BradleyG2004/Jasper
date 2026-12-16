@@ -11,6 +11,8 @@ export interface User {
   displayName: string;
   role: Role;
   lastLoginAt: string | null;
+  /** Temporary test account (docs/bootstrap.md), to purge before going live. */
+  isTestAccount: boolean;
 }
 
 export type UserRef = Pick<User, 'id' | 'email' | 'displayName'>;

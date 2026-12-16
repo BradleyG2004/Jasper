@@ -39,6 +39,10 @@ services:
         sync: false
       - key: BOOTSTRAP_VALIDEURS
         sync: false
+      # Prototype only: creates demandeur-test@local.test (password hashed at boot). Remove the
+      # key and run scripts/purge-test-accounts.ts before real production (docs/bootstrap.md).
+      - key: TEST_DEMANDEUR_PASSWORD
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       # Gemini fallback ladder, tried in order on HTTP 429 / 503.

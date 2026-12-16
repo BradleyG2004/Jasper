@@ -27,6 +27,7 @@ interface UserRow extends RowDataPacket {
   email: string;
   display_name: string;
   role: Role;
+  is_test_account: number;
   password_hash: string;
   email_verified_at: Date | null;
   last_login_at: Date | null;
@@ -37,7 +38,7 @@ interface SessionUserRow extends UserRow {
   session_expires_at: Date;
 }
 
-const USER_COLUMNS = `u.id, u.email, u.display_name, u.role, u.password_hash,
+const USER_COLUMNS = `u.id, u.email, u.display_name, u.role, u.is_test_account, u.password_hash,
   u.email_verified_at, u.last_login_at`;
 
 function toUser(row: UserRow): User {
@@ -47,6 +48,7 @@ function toUser(row: UserRow): User {
     displayName: row.display_name,
     role: row.role,
     lastLoginAt: row.last_login_at?.toISOString() ?? null,
+    isTestAccount: row.is_test_account === 1,
   };
 }
 
@@ -111,7 +113,7 @@ export class LocalAuthProvider implements AuthProvider {
       'Pour activer ton compte État env, ouvre ce lien (valable 24 h) :',
       this.link('/auth/verify-email', token),
     ]);
-    return { id, email, displayName, role: 'demandeur', lastLoginAt: null };
+    return { id, email, displayName, role: 'demandeur', lastLoginAt: null, isTestAccount: false };
   }
 
   async verifyEmail(token: string): Promise<User> {

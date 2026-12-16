@@ -6,7 +6,14 @@ import { HttpError } from '../http/errors.js';
 import { requireAuth, requireRole } from './rbac.js';
 
 function requestAs(role?: Role): Request {
-  const user = role && { id: 'u1', email: 'u@x', displayName: 'U', role, lastLoginAt: null };
+  const user = role && {
+    id: 'u1',
+    email: 'u@x',
+    displayName: 'U',
+    role,
+    lastLoginAt: null,
+    isTestAccount: false,
+  };
   return { user } as unknown as Request;
 }
 

@@ -1,6 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
-import { bootstrapValideurs } from './auth/bootstrap.js';
+import {
+  bootstrapTestDemandeur,
+  bootstrapValideurs,
+  TEST_DEMANDEUR_EMAIL,
+} from './auth/bootstrap.js';
 import { LocalAuthProvider } from './auth/local-provider.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createPool, isDbReachable } from './db/pool.js';
@@ -25,6 +29,10 @@ async function main(): Promise<void> {
       logger.info(
         `Valideur ${email} créé sans mot de passe : utiliser « Mot de passe oublié » (docs/bootstrap.md)`,
       );
+    }
+    const { testDemandeurPassword, pepper } = config.auth;
+    if (await bootstrapTestDemandeur(pool, testDemandeurPassword, pepper)) {
+      logger.warn(`Compte de test ${TEST_DEMANDEUR_EMAIL} créé : à purger avant la production`);
     }
   } else {
     logger.warn(

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, ResultSetHeader } from 'mysql2/promise';
-import { NO_PASSWORD } from './password.js';
+import { hashPassword, NO_PASSWORD } from './password.js';
 
 /** "prenom.nom@…" → "Prenom Nom". */
 function displayNameOf(email: string): string {
@@ -31,4 +31,39 @@ export async function bootstrapValideurs(pool: Pool, emails: string[]): Promise<
     await pool.query("UPDATE eenv_users SET role = 'valideur' WHERE email IN (?)", [emails]);
   }
   return created;
+}
+
+/** RFC 2606 reserved domain: no real mailbox, so no mail ever leaves for it. */
+export const TEST_DEMANDEUR_EMAIL = 'demandeur-test@local.test';
+
+const TEST_DEMANDEUR_NOTE =
+  'Compte de test créé pour valider les parcours demandeur pendant le dev prototype. ' +
+  'À clôturer avant mise en production réelle (scripts/purge-test-accounts.ts).';
+
+/**
+ * Creates the demandeur test account, email already verified, flagged is_test_account.
+ * The password comes from TEST_DEMANDEUR_PASSWORD and only its argon2id hash is stored.
+ * Never overwrites an existing account (its password may have been changed since).
+ * Returns true when the account was created.
+ */
+export async function bootstrapTestDemandeur(
+  pool: Pool,
+  password: string | undefined,
+  pepper: Buffer | undefined,
+): Promise<boolean> {
+  if (password === undefined) return false;
+  const [result] = await pool.execute<ResultSetHeader>(
+    `INSERT IGNORE INTO eenv_users
+       (id, email, display_name, password_hash, role, email_verified_at, is_test_account,
+        test_account_note)
+     VALUES (?, ?, 'Compte Test Demandeur', ?, 'demandeur', ?, 1, ?)`,
+    [
+      randomUUID(),
+      TEST_DEMANDEUR_EMAIL,
+      await hashPassword(password, pepper),
+      new Date(),
+      TEST_DEMANDEUR_NOTE,
+    ],
+  );
+  return result.affectedRows === 1;
 }
