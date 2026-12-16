@@ -9,12 +9,18 @@ import { currentUser, requireRole } from '../auth/rbac.js';
 import { HttpError } from '../http/errors.js';
 import { parisDate } from '../jasper/prompts.js';
 import { parseOccupationQuery } from '../modules/occupations/occupations.query.js';
+import { PROD_ENV_CODE } from '@eenv/shared/reservations';
+import { listApplications } from '../modules/applications/applications.repository.js';
+import { listEnvironments } from '../modules/environments/environments.repository.js';
 import { listOccupations } from '../modules/occupations/occupations.repository.js';
+import { listOccupationTypes } from '../modules/occupationTypes/occupationTypes.repository.js';
+import { listRequestOptions } from '../modules/requestOptions/requestOptions.js';
 import { listReservations } from '../reservations/service.js';
 import { occupationsCsv, recapCsv, reservationsCsv } from './export.js';
 import { importOccupations, importReservations } from './import.service.js';
 import { decodeUtf8, parseCsv } from './parse.js';
 import { OCCUPATION_REQUIRED, RESERVATION_REQUIRED } from './schemas.js';
+import { occupationTemplate, reservationTemplate, type TemplateLists } from './template.js';
 
 const MAX_UPLOAD = '2mb';
 
@@ -24,6 +30,29 @@ const importQuery = z.object({
     .optional()
     .transform((value) => value === 'true'),
 });
+
+const templateParams = z.object({ kind: z.enum(['occupations', 'reservation-requests']) });
+
+/** Today's catalogue, for the drop-down lists of the templates. */
+async function templateLists(pool: Pool): Promise<TemplateLists> {
+  const [environments, types, applications, options] = await Promise.all([
+    listEnvironments(pool),
+    listOccupationTypes(pool),
+    listApplications(pool),
+    listRequestOptions(pool),
+  ]);
+  const active = environments.filter((e) => e.isActive).map((e) => e.code);
+  const labels = (kind: 'team' | 'test_type') =>
+    options.filter((o) => o.kind === kind && o.isActive).map((o) => o.label);
+  return {
+    environments: active,
+    bookableEnvironments: active.filter((code) => code !== PROD_ENV_CODE),
+    types: types.map((t) => t.code),
+    applications: applications.filter((a) => a.isActive).map((a) => a.code),
+    teams: labels('team'),
+    testTypes: labels('test_type'),
+  };
+}
 
 const demandeurQuery = z.object({ demandeur: z.email().toLowerCase().optional() });
 const recapQuery = z.object({
@@ -61,6 +90,16 @@ export function csvRouter({ pool }: { pool: Pool }): Router {
     const { strict } = importQuery.parse(req.query);
     const rows = csvRows(req, RESERVATION_REQUIRED);
     res.json(await importReservations(pool, currentUser(req.user), rows, strict));
+  });
+
+  router.get('/csv/templates/:kind', valideurOnly, async (req, res) => {
+    const { kind } = templateParams.parse(req.params);
+    const lists = await templateLists(pool);
+    const file = kind === 'occupations' ? occupationTemplate(lists) : reservationTemplate(lists);
+    res
+      .attachment(`modele-import-${kind}.xlsx`)
+      .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .send(file);
   });
 
   router.get('/csv/export/occupations', valideurOnly, async (req, res) => {

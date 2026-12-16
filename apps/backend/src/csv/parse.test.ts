@@ -93,6 +93,16 @@ void describe('occupation row schema', () => {
     assert.equal(row.end.toISOString(), '2026-12-17T00:00:00.000Z');
   });
 
+  void it('reads the French dates of an Excel file saved as CSV', () => {
+    const row = occupationRowSchema.parse({
+      ...base,
+      start_at: '15/12/2026',
+      end_at: '16/12/2026',
+    });
+    assert.equal(row.start.toISOString(), '2026-12-15T00:00:00.000Z');
+    assert.equal(row.end.toISOString(), '2026-12-17T00:00:00.000Z');
+  });
+
   void it('drops the apostrophe the export puts before a formula-like cell', () => {
     assert.equal(occupationRowSchema.parse({ ...base, title: "'- étape 1" }).title, '- étape 1');
     assert.equal(occupationRowSchema.parse({ ...base, title: "l'appli" }).title, "l'appli");
@@ -102,7 +112,7 @@ void describe('occupation row schema', () => {
     const result = occupationRowSchema.safeParse({ ...base, title: ' ', start_at: 'demain' });
     assert.ok(!result.success);
     assert.deepEqual(issuesOf(result.error).sort(), [
-      'start_at : date ISO attendue (2026-12-15 ou 2026-12-15T08:00:00Z)',
+      'start_at : date attendue (16/12/2026, 2026-12-16 ou 2026-12-16T08:00:00Z)',
       'title : valeur obligatoire',
     ]);
     const reversed = occupationRowSchema.safeParse({

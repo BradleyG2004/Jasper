@@ -20,12 +20,20 @@ const required = (column: string) =>
   cell.pipe(z.string({ error: `${column} : valeur obligatoire` }));
 const optional = cell.pipe(z.string().optional());
 const email = (column: string) => required(column).pipe(z.email(`${column} : email invalide`));
+/** `16/12/2026` (a date cell of a French Excel saved as CSV) → `2026-12-16`; else as is. */
+export function isoFromFrench(value: string): string {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  return match ? `${match[3] ?? ''}-${match[2] ?? ''}-${match[1] ?? ''}` : value;
+}
+
 const instant = (column: string) =>
-  required(column).pipe(
-    z.union([z.iso.date(), z.iso.datetime({ offset: true })], {
-      error: `${column} : date ISO attendue (2026-12-15 ou 2026-12-15T08:00:00Z)`,
-    }),
-  );
+  required(column)
+    .transform(isoFromFrench)
+    .pipe(
+      z.union([z.iso.date(), z.iso.datetime({ offset: true })], {
+        error: `${column} : date attendue (16/12/2026, 2026-12-16 ou 2026-12-16T08:00:00Z)`,
+      }),
+    );
 
 export const OCCUPATION_COLUMNS = [
   'environment_code',
@@ -130,7 +138,9 @@ export const reservationRowSchema = z
     environment_code: required('environment_code').transform((code) => code.toUpperCase()),
     start_at: day('start_at'),
     end_at: day('end_at'),
-    mep_date: cell.pipe(z.string().optional()).transform((value) => value?.slice(0, 10)),
+    mep_date: cell
+      .pipe(z.string().optional())
+      .transform((value) => (value === undefined ? undefined : isoFromFrench(value).slice(0, 10))),
     apps_versions_free_text: optional,
     note: optional,
     // Importing an approved request would also need its occupation and the conflict check.

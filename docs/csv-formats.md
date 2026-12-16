@@ -13,11 +13,28 @@ modifier et le réimporter.
 - Première ligne : les noms de colonnes, sans tenir compte de la casse ni de l'ordre. Les
   colonnes facultatives peuvent être absentes.
 - Dates **ISO 8601** : `2026-12-15` (jour entier) ou `2026-12-15T08:00:00Z` (instant, avec
-  fuseau). Une date seule en fin de période **inclut** ce jour.
+  fuseau), ou **`15/12/2026`** (ce qu'écrit un Excel français). Une date seule en fin de
+  période **inclut** ce jour.
 - Lignes vides ignorées. Numéros de ligne comme dans Excel : l'en-tête est la ligne 1.
 - Taille maximale : 2 Mo.
 - À l'export, les cellules qui commencent par `=`, `+`, `-` ou `@` sont préfixées d'une
   apostrophe : Excel ne les exécute pas comme des formules.
+
+## Modèles Excel
+
+`GET /api/csv/templates/occupations` et `GET /api/csv/templates/reservation-requests`
+(valideurs ; bouton « Modèle Excel » de la page Import / export). Le classeur `.xlsx`,
+généré à la demande sans dépendance (`src/csv/template.ts`), contient :
+
+- la feuille de saisie (enregistrée en CSV) : les colonnes de l'import dans l'ordre, une ligne
+  d'exemple, une aide par cellule, des **listes déroulantes** (environnements, types,
+  applications, équipes, types de test, oui/non, statut) et un **contrôle de date** sur les
+  colonnes de dates (format JJ/MM/AAAA) ;
+- « Listes » : les valeurs des listes, reprises du catalogue au moment du téléchargement ;
+- « Aide » : chaque colonne, obligatoire ou non, et la marche à suivre.
+
+Rempli puis enregistré en « CSV UTF-8 (délimité par des points-virgules) », il s'importe tel
+quel (vérifié avec Excel : dates écrites en `04/01/2027`, lues par l'import).
 
 ## Occupations
 

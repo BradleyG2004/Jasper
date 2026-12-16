@@ -25,7 +25,7 @@ const COLUMNS: Record<Kind, string> = {
   occupations:
     'environment_code ; type_code ; start_at ; end_at ; title ; author_email (+ description, requester_email, application_code, status)',
   'reservation-requests':
-    'demandeur_email ; project_name ; team_name ; environment_code ; start_at ; end_at (+ mep_date, apps_versions_free_text, note, status = pending)',
+    'demandeur_email ; team_name ; test_type ; environment_code ; start_at ; end_at (+ project_name, needs_performance, mep_date, apps_versions_free_text, note, status = pending)',
 };
 
 function ResultTable({ result }: { result: ImportResult }) {
@@ -107,7 +107,15 @@ export function CsvImportPage() {
               options={KINDS}
             />
           </div>
-          <p className="mb-3 text-xs text-label-2">Colonnes : {COLUMNS[kind]}</p>
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <p className="flex-1 text-xs text-label-2">Colonnes : {COLUMNS[kind]}</p>
+            <CsvExportButton path={`/api/csv/templates/${kind}`} label="Modèle Excel" />
+          </div>
+          <p className="mb-3 text-xs text-label-2">
+            Le modèle propose les listes du catalogue (environnements, types, équipes…) et contrôle
+            les dates. Une fois rempli : « Enregistrer sous » → « CSV UTF-8 (délimité par des
+            points-virgules) », puis dépose le fichier ici.
+          </p>
 
           <label
             onDragOver={(event) => {
