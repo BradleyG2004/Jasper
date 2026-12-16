@@ -56,18 +56,25 @@ Tout le monde consulte ; les valideurs créent, modifient, désactivent et réac
   environnement). Version courante = la plus récente installée à aujourd’hui ; prochaine = la
   première date future. Ajout et retrait par les valideurs, audités.
 
-### Reprise de `TAB_versions` (seed)
+### Reprise de `TAB_versions`
 
-Les 91 dates de l’onglet `Param` sont dans le seed (`TST` lu comme `FTPM`). Deux corrections,
+En attendant le fichier du planning des montées de version, le tableau `TAB_versions` de
+l'onglet `Param` (« Interventions techniques et occupation des env V2.xlsx ») est la source
+des versions : 79 dates dans `apps/backend/src/db/reference/paramReleases.ts` (`TST` lu comme
+`FTPM`, colonnes MIG7 à 9 ignorées, les environnements étant retirés). Le seed s'en sert, et la
+migration 011 ajoute à toute base, production comprise, les couples (environnement, version)
+qui manquent ; elle ne modifie ni ne supprime rien. Deux corrections,
 **confirmées par l’équipe le 11/12/2026** :
 
 1. `TST` a deux lignes `4.38` (30/10/2023 et 08/04/2024) : la plus récente est gardée.
 2. `PROD` `4.46` est daté du 28/01/2026, avant sa `4.43` du 29/01/2026 : lu comme le
    **28/01/2027** (prochaine MEP), comme le fait ResENV.
 
-Ordre réel conservé : sur `PROJ1` et `PROJ3`, la 4.46 est datée avant la 4.45 ; la version
-calculée est donc la 4.45. CHECK ENV affiche 4.46 : la version lue en direct (itération 3)
-gagnera toujours sur la date prévue.
+Le seed précédent avait trois lignes absentes de la V2 de l'Excel : 4.46 sur `PROJ1` et
+`PROJ3` (30/10/2026), 4.47 sur `PROJ5` (19/11/2026). Elles ne sont plus dans le seed ; les
+bases qui les ont les gardent (un valideur peut les retirer depuis la page Environnements).
+CHECK ENV affiche 4.46 sur PROJ1 et PROJ3 : la version lue en direct (itération 3) gagnera
+toujours sur la date prévue.
 
 ## Vue Liste (calendrier, `?view=list`)
 

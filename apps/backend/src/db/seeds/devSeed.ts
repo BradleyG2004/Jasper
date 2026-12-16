@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Knex } from 'knex';
 import type { OccupationCategory } from '@eenv/shared';
+import { PARAM_RELEASES } from '../reference/paramReleases.js';
 
 const SEED_AUTHOR = 'eenv-seed@malakoffhumanis.com';
 const DAY_MS = 86_400_000;
@@ -51,118 +52,6 @@ const PLEIADE_ENVIRONMENTS = [
   'PROJ5',
   'PROJ6',
 ];
-
-// P@ releases per environment, from the Excel (Param, table TAB_versions), TST read as FTPM.
-// Reference data, not demo data. Two fixes, to confirm with the environment team:
-// - TST lists 4.38 twice (2023-10-30 and 2024-04-08): the later date is kept;
-// - PROD 4.46 is dated 2026-01-28, before its 4.43 (2026-01-29): read as 2027-01-28,
-//   the next production release (MEP).
-const RELEASES: Record<string, [label: string, installedOn: string][]> = {
-  FTPM: [
-    ['4.35', '2022-09-23'],
-    ['LIC 4.35.1', '2023-01-23'],
-    ['4.36', '2023-03-21'],
-    ['LIC 4.36.1', '2023-06-14'],
-    ['4.37', '2023-10-09'],
-    ['LIC 4.37.1', '2023-12-11'],
-    ['4.38', '2024-04-08'],
-    ['LIC 4.38.1', '2024-06-17'],
-    ['4.39', '2024-08-21'],
-    ['4.40', '2025-01-06'],
-    ['4.41', '2025-06-16'],
-    ['4.42', '2025-10-13'],
-    ['4.43', '2026-02-09'],
-    ['4.44', '2026-06-23'],
-  ],
-  CTPM: [
-    ['LIC 4.35.1', '2022-11-30'],
-    ['4.36', '2023-03-07'],
-    ['LIC 4.36.1', '2023-05-05'],
-    ['4.37', '2023-08-07'],
-    ['LIC 4.37.1', '2023-11-20'],
-    ['4.38', '2024-02-01'],
-    ['LIC 4.38.1', '2024-05-13'],
-    ['4.39', '2024-07-01'],
-    ['4.40', '2024-11-27'],
-    ['4.41', '2025-03-18'],
-    ['4.42', '2025-07-29'],
-    ['4.43', '2025-11-17'],
-    ['4.44', '2026-03-30'],
-    ['4.45', '2026-08-04'],
-    ['4.46', '2026-11-24'],
-  ],
-  PERF: [
-    ['4.42', '2025-07-29'],
-    ['4.43', '2025-11-17'],
-    ['4.44', '2026-03-30'],
-    ['4.45', '2026-07-08'],
-    ['4.46', '2026-11-30'],
-  ],
-  FORM: [
-    ['4.39', '2024-11-05'],
-    ['4.40', '2025-02-19'],
-    ['4.41', '2025-07-21'],
-    ['4.42', '2025-10-22'],
-    ['4.43', '2026-02-06'],
-    ['4.44', '2026-07-01'],
-  ],
-  PROJ1: [
-    ['4.39', '2024-09-02'],
-    ['4.40', '2025-01-20'],
-    ['4.41', '2025-06-12'],
-    ['4.42', '2025-09-08'],
-    ['4.43', '2026-02-24'],
-    ['4.46', '2026-10-30'],
-    ['4.45', '2026-11-03'],
-  ],
-  PROJ2: [
-    ['4.39', '2024-11-06'],
-    ['4.40', '2025-02-17'],
-    ['4.41', '2025-07-02'],
-    ['4.43', '2026-02-24'],
-  ],
-  PROJ3: [
-    ['4.39', '2024-09-02'],
-    ['4.40', '2025-01-22'],
-    ['4.41', '2025-06-23'],
-    ['4.42', '2025-09-15'],
-    ['4.44', '2026-09-16'],
-    ['4.46', '2026-10-30'],
-    ['4.45', '2026-11-05'],
-  ],
-  PROJ4: [
-    ['4.39', '2024-09-02'],
-    ['4.40', '2025-01-14'],
-    ['4.41', '2025-06-18'],
-    ['4.42', '2025-09-30'],
-    ['4.43', '2026-01-23'],
-    ['4.44', '2026-05-18'],
-    ['4.45', '2026-09-04'],
-  ],
-  PROJ5: [
-    ['4.39', '2024-09-02'],
-    ['4.40', '2025-01-15'],
-    ['4.41', '2025-06-10'],
-    ['4.42', '2025-08-21'],
-    ['4.43', '2026-01-23'],
-    ['4.44', '2026-09-30'],
-    ['4.47', '2026-11-19'],
-  ],
-  PROJ6: [
-    ['4.39', '2024-09-02'],
-    ['4.40', '2025-01-27'],
-    ['4.41', '2025-06-25'],
-    ['4.43', '2025-12-11'],
-    ['4.44', '2026-05-18'],
-  ],
-  PROD: [
-    ['4.42', '2025-10-09'],
-    ['4.43', '2026-01-29'],
-    ['4.44', '2026-05-30'],
-    ['4.45', '2026-10-15'],
-    ['4.46', '2027-01-28'],
-  ],
-};
 
 // Utilisation in blue, interventions in shades of red (see migration 009); the brand red
 // #E2230F stays reserved for today and selection.
@@ -448,7 +337,7 @@ export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
     );
 
     await trx('eenv_env_releases').insert(
-      Object.entries(RELEASES).flatMap(([env, releases]) =>
+      Object.entries(PARAM_RELEASES).flatMap(([env, releases]) =>
         releases.map(([label, installedOn]) => ({
           id: randomUUID(),
           environment_id: required(envIds, env),
@@ -510,7 +399,7 @@ export const SEED_SUMMARY = {
   applications: APPLICATIONS.length,
   applicationVersions: Object.values(VERSIONS).flat().length,
   occupationTypes: OCCUPATION_TYPES.length,
-  releases: Object.values(RELEASES).flat().length,
+  releases: Object.values(PARAM_RELEASES).flat().length,
   occupations: FAKE_OCCUPATIONS.length,
   vacations: FAKE_VACATIONS.length,
 };

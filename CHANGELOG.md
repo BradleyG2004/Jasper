@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.11.1] — 2026-12-16 — Versions P@ depuis l'onglet Param
+
+### Modifié
+
+- En attendant le planning des montées de version, le tableau `TAB_versions` de l'onglet
+  `Param` (Excel V2) est la source des pastilles de version : 79 dates, dans
+  `db/reference/paramReleases.ts`. La migration 011 ajoute à toute base, production comprise,
+  celles qui manquent, sans rien modifier ni supprimer ([docs/pilotage.md](docs/pilotage.md)).
+- Le seed suit ce tableau : les trois versions qu'il avait en plus (4.46 sur PROJ1 et PROJ3,
+  4.47 sur PROJ5) en sont retirées.
+
+### Corrigé (tests d'écran)
+
+- Formulaire de demande : sans équipe dans le catalogue, la liste Équipe était vide sans
+  explication ; elle indique maintenant qu'un valideur les ajoute dans le Catalogue.
+- Thème sombre : les hachures des vacations étaient invisibles.
+- Export PDF : « Environnement » débordait sur la règle des jours.
+
 ## [0.11.0] — 2026-12-16 — Itération 9 : calendrier, échelles, vacations, export PDF
 
 ### Ajouté
