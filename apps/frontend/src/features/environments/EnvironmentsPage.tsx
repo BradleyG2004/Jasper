@@ -532,7 +532,7 @@ export function EnvironmentsPage() {
         </p>
 
         {prod && (prod.currentRelease ?? prod.nextRelease) !== null && (
-          <div className="flex flex-wrap items-center gap-x-10 gap-y-3 rounded-card bg-(--mh-navy) px-6 py-4 text-white shadow-soft">
+          <div className="flex flex-wrap items-center gap-x-10 gap-y-3 rounded-card bg-(--mh-ink) px-6 py-4 text-white shadow-soft">
             <div>
               <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">
                 Production

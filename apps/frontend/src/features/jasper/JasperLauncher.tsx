@@ -13,7 +13,7 @@ export function JasperLauncher() {
           type="button"
           onClick={open}
           aria-label="Ouvrir Jasper, l’assistant"
-          className="fixed right-6 bottom-6 z-30 inline-flex h-11 items-center gap-2 rounded-full bg-brand px-4 text-[14px] font-semibold text-white shadow-float outline-none hover:bg-brand-hover focus-visible:ring-4 focus-visible:ring-ring"
+          className="fixed right-6 bottom-6 z-30 inline-flex h-11 items-center gap-2 rounded-full bg-brand px-4 text-[14px] font-semibold text-brand-fg shadow-float outline-none hover:bg-brand-hover focus-visible:ring-4 focus-visible:ring-ring"
           initial={{ opacity: 0, scale: 0.8, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.8, y: 12 }}

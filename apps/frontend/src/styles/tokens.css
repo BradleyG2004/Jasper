@@ -1,100 +1,102 @@
 /*
- * Design tokens — Malakoff Humanis brand × iOS/macOS structure.
- * Brand values mirror the custom properties published by malakoffhumanis.com
- * (--corail_mh_*, --bleu_dark, --gris_sable_*). TODO: confirm with the Brand Portal MH.
+ * Design tokens — Malakoff Humanis brand (charter of 2026-12-16) × iOS/macOS structure.
+ * Salmon backgrounds, bright red accents, bordeaux ink, Noto Sans.
  *
- * Roles: brand = corail (primary actions, today) · selection = bleu nuit (active chips)
+ * Roles: brand = red (primary actions, selected chips, today) · salmon = soft surfaces
+ *        danger = darker red + an icon, never the brand red (errors, rejected, destructive)
  *        data = MH secondary palette (occupation types, set in the seed).
  * Dark mode: system preference (unless `.light` is forced) or the `.dark` class.
  */
 
 :root {
   /* Brand Malakoff Humanis */
-  --mh-corail: #e2250c; /* --corail_mh_brand */
-  --mh-corail-light: #ff4b33; /* --corail_mh_light */
-  --mh-corail-dark: #ad1400; /* --corail_mh_dark */
-  --mh-navy: #1a283e; /* --bleu_dark: text and dark surfaces */
-  --mh-sable: #ede8e6; /* --gris_sable_light */
-  --mh-grey-bg: #f6f6f6; /* --gris_background */
-  --mh-rose: #d81e88; /* --rose_dark: secondary accent, destructive */
+  --mh-salmon: #fbd5cf;
+  --mh-salmon-soft: #fef0ed;
+  --mh-red: #e2230f;
+  --mh-red-hover: #c01c0c;
+  --mh-red-soft: #fee5e1;
+  --mh-ink: #2a0a08; /* bordeaux, near black: text and dark banners */
 
   /* Semantic tokens — light */
   color-scheme: light;
-  --app-bg: var(--mh-grey-bg);
-  --sidebar-bg: rgba(237, 232, 230, 0.55);
+  --app-bg: #fefbfa;
+  --sidebar-bg: rgba(254, 240, 237, 0.7);
   --surface: #ffffff;
-  --sep: rgba(26, 40, 62, 0.1);
-  --label: var(--mh-navy);
-  --label-2: rgba(26, 40, 62, 0.62);
-  --label-3: rgba(26, 40, 62, 0.32);
-  --fill: rgba(26, 40, 62, 0.06);
-  --fill-strong: rgba(26, 40, 62, 0.11);
+  --sep: rgba(60, 20, 20, 0.1);
+  --label: var(--mh-ink);
+  --label-2: rgba(42, 10, 8, 0.65);
+  --label-3: rgba(42, 10, 8, 0.35);
+  --fill: rgba(42, 10, 8, 0.06);
+  --fill-strong: rgba(42, 10, 8, 0.11);
   --segment-thumb: #ffffff;
-  --brand: var(--mh-corail);
-  --brand-hover: var(--mh-corail-dark);
-  --brand-soft: #fdebe8;
-  --brand-text: var(--mh-corail-dark);
-  --selected: var(--mh-navy);
+  --brand: var(--mh-red);
+  --brand-hover: var(--mh-red-hover);
+  --brand-fg: #ffffff; /* text on --brand: 4.7:1 */
+  --brand-soft: var(--mh-red-soft);
+  --brand-text: var(--mh-red-hover); /* 5.1:1 on --brand-soft */
+  --selected: var(--mh-red);
   --selected-fg: #ffffff;
-  --humanis: var(--mh-rose);
-  --humanis-hover: #a61768;
-  /* Reservation statuses (rejected uses humanis): AA text on their 12% tint. */
+  /* Errors, rejected, destructive: darker than the brand red, always with an icon or a word. */
+  --danger: #b91c1c;
+  /* Reservation statuses: AA text on their 12% tint. */
   --status-pending: #8a5a00;
   --status-approved: #00705f;
-  --vibrancy: rgba(246, 246, 246, 0.72);
-  --overlay: rgba(26, 40, 62, 0.22);
-  --focus-ring: rgba(226, 37, 12, 0.28);
-  --weekend: rgba(237, 232, 230, 0.4);
+  --vibrancy: rgba(254, 240, 237, 0.8);
+  --overlay: rgba(42, 10, 8, 0.25);
+  --focus-ring: rgba(226, 35, 15, 0.32);
+  --weekend: rgba(251, 213, 207, 0.25);
   /* Event pills: share of the type colour in the tint / in the text. */
   --pill-tint: 15%;
   --pill-text: 78%;
   /* Changed field in a Jasper draft card. */
   --diff-changed: #fff1b8;
-  /* Matrix view: current week (navy tint), empty-cell halo, day graduations. */
-  --grid-current-bg: rgba(26, 40, 62, 0.08);
-  --grid-current-fg: var(--mh-navy);
-  --grid-halo: rgba(26, 40, 62, 0.06);
-  --grid-day-line: rgba(26, 40, 62, 0.05);
-  --block-shade: var(--mh-navy);
-  /* Secondary text of the grid: label-2 is 4.3:1 on the grey grid chrome, this is AA. */
-  --grid-text-2: rgba(26, 40, 62, 0.76);
+  /* Matrix view: current period (salmon), empty-cell halo, day graduations. */
+  --grid-current-bg: rgba(251, 213, 207, 0.55);
+  --grid-current-fg: var(--mh-red-hover);
+  --grid-halo: rgba(42, 10, 8, 0.05);
+  --grid-day-line: rgba(42, 10, 8, 0.05);
+  --block-shade: var(--mh-ink);
+  /* Secondary text of the grid: AA on the grid chrome. */
+  --grid-text-2: rgba(42, 10, 8, 0.76);
 }
 
 /* Dark palette, applied by system preference... */
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
     color-scheme: dark;
-    --app-bg: #0b111b;
-    --sidebar-bg: #0b111b;
-    --surface: #141e2e;
-    --sep: rgba(255, 255, 255, 0.09);
-    --label: #f6f6f6;
-    --label-2: rgba(246, 246, 246, 0.62);
-    --label-3: rgba(246, 246, 246, 0.3);
-    --fill: rgba(255, 255, 255, 0.07);
-    --fill-strong: rgba(255, 255, 255, 0.12);
-    --segment-thumb: #2a3a52;
-    --brand: var(--mh-corail-light);
-    --brand-hover: #ff6a55;
-    --brand-soft: rgba(255, 75, 51, 0.16);
-    --brand-text: #ff8a75;
-    --selected: #f6f6f6;
-    --selected-fg: var(--mh-navy);
-    --humanis: #f0459f;
-    --humanis-hover: #ff62b1;
+    --mh-salmon: #4a1511;
+    --mh-salmon-soft: #2d0d0a;
+    --mh-red: #ff5544;
+    --mh-red-hover: #ff7768;
+    --mh-red-soft: #3a1511;
+    --app-bg: #1a0806;
+    --sidebar-bg: #1a0806;
+    --surface: #2a110d;
+    --sep: rgba(255, 220, 210, 0.08);
+    --label: #fbd5cf;
+    --label-2: rgba(251, 213, 207, 0.65);
+    --label-3: rgba(251, 213, 207, 0.35);
+    --fill: rgba(255, 220, 210, 0.07);
+    --fill-strong: rgba(255, 220, 210, 0.12);
+    --segment-thumb: #4a1511;
+    --brand-fg: #1a0806; /* white on the light red is 3.2:1, the dark ink 6:1 */
+    --brand-soft: rgba(255, 85, 68, 0.16);
+    --brand-text: #ff8a7a;
+    --selected-fg: #1a0806;
+    --danger: #ff6b5b;
     --status-pending: #f5c451;
     --status-approved: #4fd1b5;
-    --vibrancy: rgba(11, 17, 27, 0.72);
+    --vibrancy: rgba(26, 8, 6, 0.82);
     --overlay: rgba(0, 0, 0, 0.5);
-    --focus-ring: rgba(255, 75, 51, 0.4);
-    --weekend: rgba(255, 255, 255, 0.025);
+    --focus-ring: rgba(255, 85, 68, 0.4);
+    --weekend: rgba(255, 220, 210, 0.03);
     --pill-tint: 24%;
     --pill-text: 55%;
     --diff-changed: rgba(250, 204, 21, 0.18);
-    --grid-current-bg: rgba(246, 246, 246, 0.1);
-    --grid-current-fg: #f6f6f6;
-    --grid-halo: rgba(246, 246, 246, 0.07);
-    --grid-day-line: rgba(255, 255, 255, 0.045);
+    --grid-current-bg: rgba(251, 213, 207, 0.1);
+    --grid-current-fg: #fbd5cf;
+    --grid-halo: rgba(251, 213, 207, 0.07);
+    --grid-day-line: rgba(255, 220, 210, 0.045);
     --block-shade: var(--surface);
     --grid-text-2: var(--label-2);
   }
@@ -103,37 +105,39 @@
 /* ...or forced by the in-app toggle. Keep in sync with the block above. */
 :root.dark {
   color-scheme: dark;
-  --app-bg: #0b111b;
-  --sidebar-bg: #0b111b;
-  --surface: #141e2e;
-  --sep: rgba(255, 255, 255, 0.09);
-  --label: #f6f6f6;
-  --label-2: rgba(246, 246, 246, 0.62);
-  --label-3: rgba(246, 246, 246, 0.3);
-  --fill: rgba(255, 255, 255, 0.07);
-  --fill-strong: rgba(255, 255, 255, 0.12);
-  --segment-thumb: #2a3a52;
-  --brand: var(--mh-corail-light);
-  --brand-hover: #ff6a55;
-  --brand-soft: rgba(255, 75, 51, 0.16);
-  --brand-text: #ff8a75;
-  --selected: #f6f6f6;
-  --selected-fg: var(--mh-navy);
-  --humanis: #f0459f;
-  --humanis-hover: #ff62b1;
+  --mh-salmon: #4a1511;
+  --mh-salmon-soft: #2d0d0a;
+  --mh-red: #ff5544;
+  --mh-red-hover: #ff7768;
+  --mh-red-soft: #3a1511;
+  --app-bg: #1a0806;
+  --sidebar-bg: #1a0806;
+  --surface: #2a110d;
+  --sep: rgba(255, 220, 210, 0.08);
+  --label: #fbd5cf;
+  --label-2: rgba(251, 213, 207, 0.65);
+  --label-3: rgba(251, 213, 207, 0.35);
+  --fill: rgba(255, 220, 210, 0.07);
+  --fill-strong: rgba(255, 220, 210, 0.12);
+  --segment-thumb: #4a1511;
+  --brand-fg: #1a0806;
+  --brand-soft: rgba(255, 85, 68, 0.16);
+  --brand-text: #ff8a7a;
+  --selected-fg: #1a0806;
+  --danger: #ff6b5b;
   --status-pending: #f5c451;
   --status-approved: #4fd1b5;
-  --vibrancy: rgba(11, 17, 27, 0.72);
+  --vibrancy: rgba(26, 8, 6, 0.82);
   --overlay: rgba(0, 0, 0, 0.5);
-  --focus-ring: rgba(255, 75, 51, 0.4);
-  --weekend: rgba(255, 255, 255, 0.025);
+  --focus-ring: rgba(255, 85, 68, 0.4);
+  --weekend: rgba(255, 220, 210, 0.03);
   --pill-tint: 24%;
   --pill-text: 55%;
   --diff-changed: rgba(250, 204, 21, 0.18);
-  --grid-current-bg: rgba(246, 246, 246, 0.1);
-  --grid-current-fg: #f6f6f6;
-  --grid-halo: rgba(246, 246, 246, 0.07);
-  --grid-day-line: rgba(255, 255, 255, 0.045);
+  --grid-current-bg: rgba(251, 213, 207, 0.1);
+  --grid-current-fg: #fbd5cf;
+  --grid-halo: rgba(251, 213, 207, 0.07);
+  --grid-day-line: rgba(255, 220, 210, 0.045);
   --block-shade: var(--surface);
   --grid-text-2: var(--label-2);
 }

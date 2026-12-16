@@ -45,7 +45,7 @@ function WeekHeader({ monday, today }: { monday: string; today: string }) {
               i >= 5 && 'bg-fill',
               'text-grid-text-2',
               // Standard corail in both themes: white on the dark-mode light corail is 3.3:1.
-              day === today && 'rounded-t-[3px] bg-(--mh-corail) font-bold text-white',
+              day === today && 'rounded-t-[3px] bg-brand font-bold text-brand-fg',
             )}
           >
             {Number(day.slice(8, 10))}

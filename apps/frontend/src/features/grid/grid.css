@@ -86,7 +86,7 @@
   background: var(--grid-halo);
 }
 
-/* Today: a thin corail line across every track, under the blocks. */
+/* Today: a thin brand-red line across every track, under the blocks. */
 .eenv-grid-today {
   position: absolute;
   top: 0;
@@ -94,7 +94,7 @@
   z-index: 0;
   width: 2px;
   margin-left: -1px;
-  background: var(--mh-corail);
+  background: var(--brand);
   opacity: 0.55;
   pointer-events: none;
 }

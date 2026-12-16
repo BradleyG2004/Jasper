@@ -9,7 +9,7 @@
   --fc-page-bg-color: transparent;
   --fc-neutral-bg-color: var(--fill);
   --fc-today-bg-color: transparent;
-  --fc-now-indicator-color: var(--humanis);
+  --fc-now-indicator-color: var(--brand);
   --fc-event-border-color: transparent;
   --fc-highlight-color: var(--brand-soft);
   font-size: 13px;
@@ -86,7 +86,7 @@
 
 .eenv-calendar .fc .fc-day-today .fc-daygrid-day-number {
   background: var(--brand);
-  color: #fff;
+  color: var(--brand-fg);
   font-weight: 600;
 }
 

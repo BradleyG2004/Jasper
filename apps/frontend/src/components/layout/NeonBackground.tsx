@@ -64,7 +64,7 @@ export function NeonBackground() {
             <path
               d={d}
               pathLength={1}
-              stroke="var(--mh-corail-light)"
+              stroke="var(--mh-red)"
               strokeWidth={26}
               strokeDasharray="0.1 0.9"
               opacity={0.55}
@@ -75,7 +75,7 @@ export function NeonBackground() {
             <path
               d={d}
               pathLength={1}
-              stroke="var(--mh-corail-light)"
+              stroke="var(--mh-red)"
               strokeWidth={7}
               strokeDasharray="0.1 0.9"
               filter={`url(#${glow})`}

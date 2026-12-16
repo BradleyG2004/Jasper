@@ -44,8 +44,10 @@
   --color-brand-hover: var(--brand-hover);
   --color-brand-soft: var(--brand-soft);
   --color-brand-text: var(--brand-text);
-  --color-humanis: var(--humanis);
-  --color-humanis-hover: var(--humanis-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-danger: var(--danger);
+  --color-humanis: var(--danger);
+  --color-humanis-hover: var(--danger);
   --color-pending: var(--status-pending);
   --color-approved: var(--status-approved);
   --color-vibrancy: var(--vibrancy);
