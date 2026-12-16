@@ -11,16 +11,18 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
 import { FilterBanner } from '@/features/filters/FilterBanner';
-import { matchesQuery } from '@/features/filters/filterState';
+import { gridScaleOf, matchesQuery } from '@/features/filters/filterState';
 import { applyCalendarView, fullCalendarView } from '@/features/filters/calendarView';
 import { usesGridWindow } from '@/features/filters/filterState';
 import { useFilterState } from '@/features/filters/useFilterState';
 import { GridView } from '@/features/grid/GridView';
 import { ListView } from '@/features/grid/ListView';
 import { ViewSwitcher } from '@/features/grid/ViewSwitcher';
-import { addDays, DAYS_PER_WEEK, todayDay, windowTitle } from '@/features/grid/lib/weeks';
+import { addPeriods, DEFAULT_COLUMNS, startOfPeriod } from '@/features/grid/lib/scales';
+import { addDays, todayDay, toDayNumber, windowTitle } from '@/features/grid/lib/weeks';
+import { PeriodNavigator } from '@/features/grid/PeriodNavigator';
+import { ScaleSwitcher } from '@/features/grid/ScaleSwitcher';
 import { useWeeksCount } from '@/features/grid/useWeeksCount';
-import { WeekNavigator } from '@/features/grid/WeekNavigator';
 import { JasperDraftCard } from '@/features/jasper/JasperDraftCard';
 import { JasperHighlight } from '@/features/jasper/JasperHighlight';
 import { JasperLauncher } from '@/features/jasper/JasperLauncher';
@@ -116,14 +118,15 @@ export function CalendarPage() {
     });
   };
   const isGrid = usesGridWindow(filters.view);
-  const gridStart = filters.weekStart;
+  // The list always works by weeks; the grid by its chosen scale.
+  const scale = gridScaleOf(filters);
+  const gridStart = startOfPeriod(filters.start, scale);
   const weeksCount = useWeeksCount();
+  const columnsCount = scale === 'week' ? weeksCount : DEFAULT_COLUMNS[scale];
+  const gridEnd = addPeriods(gridStart, scale, columnsCount);
   const gridRange = useMemo<VisibleRange>(
-    () => ({
-      from: dayStartIso(gridStart),
-      to: dayStartIso(addDays(gridStart, weeksCount * DAYS_PER_WEEK)),
-    }),
-    [gridStart, weeksCount],
+    () => ({ from: dayStartIso(gridStart), to: dayStartIso(gridEnd) }),
+    [gridStart, gridEnd],
   );
   const gridEnvironments = useMemo(() => {
     // Deactivated environments leave the planning; their campaigns stay in the history.
@@ -162,7 +165,11 @@ export function CalendarPage() {
 
   return (
     <AppLayout
-      title={isGrid ? windowTitle(gridStart, weeksCount) : periodTitle || 'Calendrier'}
+      title={
+        isGrid
+          ? windowTitle(gridStart, toDayNumber(gridEnd) - toDayNumber(gridStart))
+          : periodTitle || 'Calendrier'
+      }
       actions={
         <div className="flex items-center gap-2">
           {!isGrid && (
@@ -220,12 +227,21 @@ export function CalendarPage() {
               update({ view: next });
             }}
           />
+          {view === 'grid' && (
+            <ScaleSwitcher
+              scale={filters.scale}
+              onChange={(next) => {
+                update({ scale: next, start: startOfPeriod(filters.start, next) });
+              }}
+            />
+          )}
           {usesGridWindow(view) && (
             <div className="ml-auto">
-              <WeekNavigator
-                weekStart={gridStart}
-                onChange={(weekStart) => {
-                  update({ weekStart });
+              <PeriodNavigator
+                scale={scale}
+                start={gridStart}
+                onChange={(start) => {
+                  update({ start });
                 }}
               />
             </div>
@@ -236,12 +252,14 @@ export function CalendarPage() {
             <GridView
               environments={gridEnvironments}
               occupations={visible}
-              weekStart={gridStart}
-              weeksCount={weeksCount}
+              scale={scale}
+              start={gridStart}
+              columnsCount={columnsCount}
               onOccupationClick={setSelected}
-              onEmptyCellClick={(envCode, weekStart) => {
-                // Monday to Friday of the clicked week; demandeurs request instead.
-                if (isValideur) openCreate(weekStart, addDays(weekStart, 4), envCode);
+              onEmptyCellClick={(envCode, columnStart) => {
+                // 5 days from the start of the clicked column (Monday to Friday by weeks);
+                // demandeurs request instead.
+                if (isValideur) openCreate(columnStart, addDays(columnStart, 4), envCode);
                 else
                   toast('Pour demander un environnement : « Mes demandes » → « Nouvelle demande »');
               }}

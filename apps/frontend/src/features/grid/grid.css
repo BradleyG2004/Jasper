@@ -1,20 +1,18 @@
 /*
- * Matrix view (environments × weeks), hand-made CSS Grid (no FullCalendar Premium).
- * Column 1 = environments (sticky left), row 1 = weeks (sticky top), their intersection
- * sits above both. Each environment track spans every week column; inside it, day and
- * week graduations are background gradients, like a ruler.
+ * Matrix view (environments × periods), hand-made CSS Grid (no FullCalendar Premium).
+ * Column 1 = environments (sticky left), row 1 = periods (sticky top), their intersection
+ * sits above both. Each environment track spans every column. Column widths follow the
+ * days of each period (--grid-columns / --grid-cells, set by GridView), so a month of 28
+ * days is narrower than one of 31 and blocks placed by day stay aligned with the headers.
+ * By weeks, day and week graduations are background gradients, like a ruler.
  */
 
 .eenv-grid {
   /* Brief: 160 px + 96 px columns. 140 + 80 lets 12 weeks fit without scrolling from ~1400 px
      wide screens despite the 240 px sidebar; narrower screens scroll horizontally. */
   --env-col: 140px;
-  --week-min: 80px;
   display: grid;
-  grid-template-columns: [env-col] var(--env-col) [weeks] repeat(
-      var(--weeks-count, 12),
-      minmax(var(--week-min), 1fr)
-    );
+  grid-template-columns: [env-col] var(--env-col) [weeks] var(--grid-columns);
   grid-auto-rows: auto;
   overflow: auto;
   /* Top bar (56) + filter banner (56) + view toolbar and card paddings. */
@@ -61,7 +59,10 @@
   position: relative;
   grid-column: weeks / -1;
   border-bottom: 1px solid var(--sep);
-  /* Ruler: a strong line every week, a faint one every day. */
+}
+
+/* Ruler by weeks: a strong line every week, a faint one every day. */
+.eenv-grid[data-scale='week'] .eenv-grid-track {
   background-image:
     linear-gradient(to right, var(--sep) 1px, transparent 1px),
     linear-gradient(to right, var(--grid-day-line) 1px, transparent 1px);
@@ -74,7 +75,12 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: repeat(var(--weeks-count, 12), 1fr);
+  grid-template-columns: var(--grid-cells);
+}
+
+/* Larger periods: one line per column, no day graduation. */
+.eenv-grid:not([data-scale='week']) .eenv-grid-cell + .eenv-grid-cell {
+  border-left: 1px solid var(--sep);
 }
 
 .eenv-grid-cell[data-empty='true'] {

@@ -2,25 +2,25 @@ import type { Environment } from '@eenv/shared';
 import type * as React from 'react';
 import { capacityLabel, capacityShort } from '@/features/environments/envDisplay';
 import { ReleaseChip } from '@/features/environments/ReleaseChip';
+import type { PeriodColumn } from './lib/scales';
 
 interface GridEnvRowProps {
   environment: Environment;
-  /** Mondays of the visible weeks. */
-  weeks: readonly string[];
-  /** Per visible week: true when no occupation of this row touches it. */
-  emptyWeeks: readonly boolean[];
+  columns: readonly PeriodColumn[];
+  /** Per visible column: true when no occupation of this row touches it. */
+  emptyColumns: readonly boolean[];
   height: number;
   /** Left offset of today's line in the track, or null when today is outside the window. */
   todayPct: number | null;
-  onEmptyCellClick: (envCode: string, weekStart: string) => void;
+  onEmptyCellClick: (envCode: string, columnStart: string) => void;
   children?: React.ReactNode;
 }
 
-/** One environment: sticky name cell + a track spanning every week column. */
+/** One environment: sticky name cell + a track spanning every column. */
 export function GridEnvRow({
   environment,
-  weeks,
-  emptyWeeks,
+  columns,
+  emptyColumns,
   height,
   todayPct,
   onEmptyCellClick,
@@ -51,17 +51,17 @@ export function GridEnvRow({
       </div>
       <div className="eenv-grid-track" style={{ height }}>
         <div className="eenv-grid-cells">
-          {weeks.map((monday, i) => {
-            const empty = emptyWeeks[i] ?? true;
+          {columns.map(({ start }, i) => {
+            const empty = emptyColumns[i] ?? true;
             return (
               <div
-                key={monday}
+                key={start}
                 role="gridcell"
                 data-empty={empty}
                 {...(empty && {
                   title: 'Créer une campagne',
                   onClick: () => {
-                    onEmptyCellClick(environment.code, monday);
+                    onEmptyCellClick(environment.code, start);
                   },
                 })}
                 className="eenv-grid-cell"

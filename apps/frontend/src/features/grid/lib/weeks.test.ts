@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  emptyWeeks,
+  emptyColumns,
   fromWeekParam,
   isDay,
   isoWeek,
@@ -61,7 +61,7 @@ void describe('ISO week labels', () => {
   });
 
   void it('titles a window of weeks', () => {
-    assert.equal(windowTitle('2026-12-07', 12), '7 déc. 2026 – 28 févr. 2027');
+    assert.equal(windowTitle('2026-12-07', 84), '7 déc. 2026 – 28 févr. 2027');
   });
 });
 
@@ -142,9 +142,18 @@ void describe('placement in the window', () => {
     assert.equal(placeSpan({ start: day('2026-12-21'), end: day('2026-12-22') }, window), null);
   });
 
-  void it('lists the weeks no span touches', () => {
+  void it('lists the columns no span touches', () => {
     const spans = [{ start: day('2026-12-16'), end: day('2026-12-17') }];
-    assert.deepEqual(emptyWeeks(spans, window), [true, false]);
+    const weeks = [
+      { start: day('2026-12-07'), end: day('2026-12-14') },
+      { start: day('2026-12-14'), end: day('2026-12-21') },
+    ];
+    const months = [
+      { start: day('2026-11-01'), end: day('2026-12-01') },
+      { start: day('2026-12-01'), end: day('2027-01-01') },
+    ];
+    assert.deepEqual(emptyColumns(spans, weeks), [true, false]);
+    assert.deepEqual(emptyColumns(spans, months), [true, false]);
   });
 
   void it('sizes rows as 56 + maxBand x 24 px', () => {

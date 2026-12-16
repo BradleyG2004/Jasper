@@ -3,17 +3,17 @@ import { useMemo } from 'react';
 import type * as React from 'react';
 import { GridEnvRow } from './GridEnvRow';
 import { GridHeader } from './GridHeader';
+import { periodColumns, type GridScale, type PeriodColumn } from './lib/scales';
 import {
-  addDays,
   computeLayers,
-  DAYS_PER_WEEK,
-  emptyWeeks,
-  MAX_LAYERS,
+  emptyColumns,
+  GRID_ROW_HEIGHT,
   occupationSpan,
   placeSpan,
-  rowHeight,
+  ROW_LAYERS,
   todayDay,
   toDayNumber,
+  type DaySpan,
   type GridWindow,
   type Placement,
 } from './lib/weeks';
@@ -24,14 +24,25 @@ import './grid.css';
 export interface GridViewProps {
   environments: readonly Environment[];
   occupations: readonly Occupation[];
-  /** Monday of the first visible week. */
-  weekStart: string;
-  weeksCount: number;
+  scale: GridScale;
+  /** First day of the first column. */
+  start: string;
+  columnsCount: number;
   onOccupationClick: (occupation: Occupation) => void;
-  onEmptyCellClick: (envCode: string, weekStart: string) => void;
+  /** Click on an empty cell: environment and first day of the column. */
+  onEmptyCellClick: (envCode: string, columnStart: string) => void;
   /** Jasper `highlight_cells`: these occupations pulse; `nonce` replays the pulse. */
   highlight?: { ids: readonly string[]; nonce: number } | null;
 }
+
+/** Narrowest column per scale, before the grid scrolls horizontally. */
+const MIN_COLUMN_PX: Record<GridScale, number> = {
+  week: 80,
+  month: 140,
+  quarter: 200,
+  semester: 240,
+  year: 300,
+};
 
 interface PlacedBlock {
   occupation: Occupation;
@@ -49,8 +60,7 @@ interface PlacedChip {
 interface RowLayout {
   blocks: PlacedBlock[];
   chips: PlacedChip[];
-  emptyWeeks: boolean[];
-  height: number;
+  emptyColumns: boolean[];
 }
 
 function groupByEnv(occupations: readonly Occupation[]): Map<string, Occupation[]> {
@@ -64,9 +74,13 @@ function groupByEnv(occupations: readonly Occupation[]): Map<string, Occupation[
   return byEnv;
 }
 
-function layoutRow(items: readonly Occupation[], window: GridWindow): RowLayout {
+function layoutRow(
+  items: readonly Occupation[],
+  window: GridWindow,
+  columns: readonly DaySpan[],
+): RowLayout {
   const inputs = items.map((item) => ({ item, span: occupationSpan(item) }));
-  const { layers, overflow, maxBand } = computeLayers(inputs, window);
+  const { layers, overflow } = computeLayers(inputs, window, ROW_LAYERS);
   const blocks = layers.flatMap(({ item, layer }) => {
     const placement = placeSpan(occupationSpan(item), window);
     return placement ? [{ occupation: item, placement, band: layer }] : [];
@@ -74,16 +88,15 @@ function layoutRow(items: readonly Occupation[], window: GridWindow): RowLayout 
   const chips = overflow.flatMap((group) => {
     const placement = placeSpan(group.span, window);
     const key = group.items.map((o) => o.id).join('|');
-    return placement ? [{ key, occupations: group.items, placement, band: MAX_LAYERS }] : [];
+    return placement ? [{ key, occupations: group.items, placement, band: ROW_LAYERS }] : [];
   });
   return {
     blocks,
     chips,
-    emptyWeeks: emptyWeeks(
+    emptyColumns: emptyColumns(
       inputs.map((input) => input.span),
-      window,
+      columns,
     ),
-    height: rowHeight(maxBand),
   };
 }
 
@@ -91,18 +104,32 @@ function layoutRow(items: readonly Occupation[], window: GridWindow): RowLayout 
 function layoutRows(
   occupations: readonly Occupation[],
   window: GridWindow,
+  columns: readonly DaySpan[],
 ): Map<string, RowLayout> {
   const rows = new Map<string, RowLayout>();
-  for (const [code, items] of groupByEnv(occupations)) rows.set(code, layoutRow(items, window));
+  for (const [code, items] of groupByEnv(occupations)) {
+    rows.set(code, layoutRow(items, window, columns));
+  }
   return rows;
 }
 
-/** Matrix view: environments in rows, weeks (graduated in days) in columns. */
+/** Column widths proportional to their days, minimums too, so headers and tracks align. */
+function columnTemplates(columns: readonly PeriodColumn[], scale: GridScale) {
+  const average = columns.reduce((sum, c) => sum + c.days, 0) / Math.max(1, columns.length);
+  const min = (c: PeriodColumn) => (MIN_COLUMN_PX[scale] * c.days) / average;
+  return {
+    outer: columns.map((c) => `minmax(${String(min(c))}px, ${String(c.days)}fr)`).join(' '),
+    inner: columns.map((c) => `${String(c.days)}fr`).join(' '),
+  };
+}
+
+/** Matrix view: environments in rows, periods (weeks to years) in columns. */
 export function GridView({
   environments,
   occupations,
-  weekStart,
-  weeksCount,
+  scale,
+  start,
+  columnsCount,
   onOccupationClick,
   onEmptyCellClick,
   highlight = null,
@@ -110,45 +137,55 @@ export function GridView({
   const highlighted = useMemo(() => new Set(highlight?.ids), [highlight]);
   const pulseOf = (ids: readonly string[]) =>
     highlight && ids.some((id) => highlighted.has(id)) ? highlight.nonce : undefined;
-  const weeks = useMemo(
-    () => Array.from({ length: weeksCount }, (_, i) => addDays(weekStart, i * DAYS_PER_WEEK)),
-    [weekStart, weeksCount],
+  const columns = useMemo(
+    () => periodColumns(start, scale, columnsCount),
+    [start, scale, columnsCount],
   );
-  const rows = useMemo(
-    () =>
-      layoutRows(occupations, {
-        start: toDayNumber(weekStart),
-        days: weeksCount * DAYS_PER_WEEK,
-      }),
-    [occupations, weekStart, weeksCount],
-  );
-  const allEmpty = useMemo(() => weeks.map(() => true), [weeks]);
+  const { window, spans } = useMemo(() => {
+    const first = toDayNumber(start);
+    const daySpans: DaySpan[] = [];
+    let cursor = first;
+    for (const column of columns) {
+      daySpans.push({ start: cursor, end: cursor + column.days });
+      cursor += column.days;
+    }
+    return { window: { start: first, days: cursor - first }, spans: daySpans };
+  }, [columns, start]);
+  const rows = useMemo(() => layoutRows(occupations, window, spans), [occupations, window, spans]);
+  const allEmpty = useMemo(() => columns.map(() => true), [columns]);
   const today = todayDay();
-  const windowDays = weeksCount * DAYS_PER_WEEK;
-  const todayOffset = toDayNumber(today) - toDayNumber(weekStart);
+  const todayOffset = toDayNumber(today) - window.start;
   // Middle of today's column, so the line reads as "today" rather than a day boundary.
   const todayPct =
-    todayOffset >= 0 && todayOffset < windowDays ? ((todayOffset + 0.5) / windowDays) * 100 : null;
+    todayOffset >= 0 && todayOffset < window.days
+      ? ((todayOffset + 0.5) / window.days) * 100
+      : null;
+  const templates = columnTemplates(columns, scale);
   // CSS custom properties are not part of React's CSSProperties type.
-  const style = { '--weeks-count': weeksCount } as React.CSSProperties;
+  const style = {
+    '--weeks-count': columnsCount,
+    '--grid-columns': templates.outer,
+    '--grid-cells': templates.inner,
+  } as React.CSSProperties;
 
   return (
     <div
       role="grid"
-      aria-label="Occupation des environnements par semaine"
+      aria-label="Occupation des environnements par période"
       className="eenv-grid"
+      data-scale={scale}
       style={style}
     >
-      <GridHeader weeks={weeks} today={today} />
+      <GridHeader columns={columns} scale={scale} today={today} />
       {environments.map((environment) => {
         const row = rows.get(environment.code);
         return (
           <GridEnvRow
             key={environment.id}
             environment={environment}
-            weeks={weeks}
-            emptyWeeks={row?.emptyWeeks ?? allEmpty}
-            height={row?.height ?? rowHeight(0)}
+            columns={columns}
+            emptyColumns={row?.emptyColumns ?? allEmpty}
+            height={GRID_ROW_HEIGHT}
             todayPct={todayPct}
             onEmptyCellClick={onEmptyCellClick}
           >

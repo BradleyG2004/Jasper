@@ -100,10 +100,10 @@ export function weekRangeLabel(day: string): string {
     : `${first.date} ${first.month}-${last.date} ${last.month}`;
 }
 
-/** Title of a window of weeks: "7 déc. 2026 – 28 févr. 2027". */
-export function windowTitle(monday: string, weeksCount: number): string {
-  const first = dayAndMonth(monday);
-  const last = dayAndMonth(addDays(monday, weeksCount * DAYS_PER_WEEK - 1));
+/** Title of a window of `days` days: "7 déc. 2026 – 28 févr. 2027". */
+export function windowTitle(firstDay: string, days: number): string {
+  const first = dayAndMonth(firstDay);
+  const last = dayAndMonth(addDays(firstDay, days - 1));
   const format = (d: { date: number; month: string; year: number }) =>
     `${String(d.date)} ${d.month} ${String(d.year)}`;
   return `${format(first)} – ${format(last)}`;
@@ -173,6 +173,13 @@ export function rowHeight(maxBand: number): number {
   return MIN_ROW_HEIGHT + Math.max(0, maxBand) * BAND_HEIGHT;
 }
 
+/**
+ * Layers of blocks per grid row, the same at every scale: the next band holds the
+ * "+N supplément" chips, so every row is rowHeight(ROW_LAYERS) high.
+ */
+export const ROW_LAYERS = 2;
+export const GRID_ROW_HEIGHT = MIN_ROW_HEIGHT + ROW_LAYERS * BAND_HEIGHT;
+
 export function bandTop(band: number): number {
   return ROW_PADDING_TOP + band * BAND_HEIGHT;
 }
@@ -210,16 +217,11 @@ export function placeSpan(span: DaySpan, window: GridWindow): Placement | null {
   };
 }
 
-/** Per visible week: true when none of the spans touches it. */
-export function emptyWeeks(spans: readonly DaySpan[], window: GridWindow): boolean[] {
-  const weeks = Math.ceil(window.days / DAYS_PER_WEEK);
-  return Array.from({ length: weeks }, (_, i) => {
-    const week = {
-      start: window.start + i * DAYS_PER_WEEK,
-      end: window.start + (i + 1) * DAYS_PER_WEEK,
-    };
-    return !spans.some((span) => span.start < week.end && span.end > week.start);
-  });
+/** Per column (week, month...): true when none of the spans touches it. */
+export function emptyColumns(spans: readonly DaySpan[], columns: readonly DaySpan[]): boolean[] {
+  return columns.map(
+    (column) => !spans.some((span) => span.start < column.end && span.end > column.start),
+  );
 }
 
 // ---------------------------------------------------------------------------

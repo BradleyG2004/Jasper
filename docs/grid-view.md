@@ -1,7 +1,8 @@
-# Vue Grille — matrice environnements × semaines
+# Vue Grille — matrice environnements × périodes
 
 La vue Grille montre le planning comme un tableau de réservation : **environnements en lignes,
-semaines en colonnes**, chaque semaine graduée en 7 jours comme une règle. Les occupations sont
+périodes en colonnes**. L'**échelle** se choisit à côté du sélecteur de vue : semaine (chaque
+semaine graduée en 7 jours comme une règle), mois, trimestre, semestre ou année. Les occupations sont
 des blocs colorés qui commencent et finissent au jour près. C'est la vue par défaut ; les vues
 Mois et Semaine (FullCalendar) restent disponibles via le sélecteur **Grille | Mois | Semaine**.
 
@@ -24,7 +25,7 @@ Les vues Mois et Semaine gardent **exactement** le FullCalendar de l'itération 
 ## Structure DOM
 
 ```
-div.eenv-grid  role=grid  (display:grid; colonnes = [env-col] 140px [weeks] repeat(N, minmax(80px,1fr)))
+div.eenv-grid  role=grid  data-scale  (display:grid; colonnes = [env-col] 140px [weeks] var(--grid-columns))
 ├─ div role=row (display:contents)
 │  ├─ div.eenv-grid-corner   role=columnheader   sticky top + left, z-index 3
 │  └─ div.eenv-grid-week ×N  role=columnheader   sticky top, z-index 2, flou « vibrancy »
@@ -45,16 +46,16 @@ div.eenv-grid  role=grid  (display:grid; colonnes = [env-col] 140px [weeks] repe
 
 Fichiers (`apps/frontend/src/features/grid/`) :
 
-| Fichier                                                  | Rôle                                                                                    |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `lib/weeks.ts`                                           | Calculs purs : jours, semaines ISO, libellés, placement, couches. Aucun import exécuté. |
-| `GridView.tsx`                                           | Racine : fenêtre visible, mise en page mémoïsée de chaque ligne.                        |
-| `GridHeader.tsx` / `GridEnvRow.tsx`                      | Ligne des semaines ; ligne d'un environnement (cellule figée + piste).                  |
-| `OccupationBlock.tsx` / `TypeIcon.tsx`                   | Bloc coloré, icône du type.                                                             |
-| `OverflowChip.tsx`                                       | « +N supplément » et popover des occupations masquées.                                  |
-| `WeekNavigator.tsx` / `ViewSwitcher.tsx`                 | Navigation par semaine ; choix de vue.                                                  |
-| `usePulse.ts` / `useWeeksCount.ts` / `viewPreference.ts` | Pulse Jasper ; 12 ou 6 semaines ; vue mémorisée.                                        |
-| `grid.css`                                               | Grille, éléments figés, règle, blocs, chip.                                             |
+| Fichier                                                          | Rôle                                                                                    |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `lib/weeks.ts`                                                   | Calculs purs : jours, semaines ISO, libellés, placement, couches. Aucun import exécuté. |
+| `GridView.tsx`                                                   | Racine : fenêtre visible, mise en page mémoïsée de chaque ligne.                        |
+| `GridHeader.tsx` / `GridEnvRow.tsx`                              | Ligne des semaines ; ligne d'un environnement (cellule figée + piste).                  |
+| `OccupationBlock.tsx` / `TypeIcon.tsx`                           | Bloc coloré, icône du type.                                                             |
+| `OverflowChip.tsx`                                               | « +N supplément » et popover des occupations masquées.                                  |
+| `PeriodNavigator.tsx` / `ViewSwitcher.tsx` / `ScaleSwitcher.tsx` | Navigation par période ; choix de vue ; choix d’échelle.                                |
+| `usePulse.ts` / `useWeeksCount.ts` / `viewPreference.ts`         | Pulse Jasper ; 12 ou 6 semaines ; vue et échelle mémorisées.                            |
+| `grid.css`                                                       | Grille, éléments figés, règle, blocs, chip.                                             |
 
 ## Calculs
 
@@ -62,20 +63,28 @@ Les jours sont manipulés comme des **numéros de jour UTC** (jours depuis le 19
 occupations sur la journée sont stockées à minuit UTC, avec une fin exclusive, donc aucun
 décalage de fuseau n'est possible.
 
-- **Fenêtre** : `start` = lundi de `weekStart` ; `days` = semaines × 7.
+- **Échelles** (`lib/scales.ts`) : `startOfPeriod`, `addPeriods`, `columnsBetween`,
+  `labelForPeriod`, `periodColumns`. Colonnes par défaut : 12 semaines (6 sous 900 px),
+  6 mois, 4 trimestres, 4 semestres, 3 années ; au-delà, défilement horizontal.
+- **Largeur des colonnes** : proportionnelle aux jours de la période (`minmax(min × jours /
+moyenne, jours fr)`), minimums compris, pour que les blocs placés au jour restent alignés sur
+  les en-têtes (un février est plus étroit qu'un mars).
+- **Fenêtre** : `start` = premier jour de la première colonne ; `days` = somme des jours des
+  colonnes.
 - **Placement** (`placeSpan`) : la plage de l'occupation est coupée aux bornes de la fenêtre,
   puis
   - `left = (début − fenêtre.début) / fenêtre.jours × 100 %` ;
   - `width = (fin − début) / fenêtre.jours × 100 %` ;
   - les côtés coupés sont signalés par `clippedStart` / `clippedEnd` : « … », coins carrés et
     pas de barre colorée de ce côté.
-- **Hauteur de ligne** : `56 + maxBand × 24` px. Blocs de 20 px, une bande tous les 24 px,
-  18 px de marge en haut.
-- **Cellules vides** (`emptyWeeks`) : une semaine sans aucune occupation de la ligne reçoit
-  le halo et le clic (toast d'attente, `onEmptyCellClick(envCode, weekStart)` prêt à brancher
-  sur le CRUD).
+- **Hauteur de ligne** : **fixe**, la même à toutes les échelles : `GRID_ROW_HEIGHT` =
+  56 + 2 × 24 = 104 px (2 couches de blocs + la bande des chips). Blocs de 20 px, une bande
+  tous les 24 px, 18 px de marge en haut. `ROW_LAYERS` règle ce seuil.
+- **Cellules vides** (`emptyColumns`) : une colonne sans aucune occupation de la ligne reçoit
+  le halo et le clic (`onEmptyCellClick(envCode, débutDeColonne)` : création sur 5 jours pour
+  un valideur).
 
-La mise en page est calculée une seule fois par `[occupations, weekStart, weeksCount]`
+La mise en page est calculée une seule fois par `[occupations, scale, start, columnsCount]`
 (`useMemo` dans `GridView`), jamais pendant le rendu.
 
 ## Chevauchements (`computeLayers`)
@@ -85,8 +94,9 @@ La mise en page est calculée une seule fois par `[occupations, weekStart, weeks
 3. Les répartir dans des couches, de manière gloutonne (_interval partitioning_) : chaque
    occupation prend la première couche libre, c'est-à-dire dont la dernière occupation se
    termine au plus tard à son début. Une couche libérée est donc réutilisée.
-4. **3 couches au maximum.** Au-delà, les occupations sont masquées et regroupées par zones de
-   chevauchement. Chaque groupe devient un chip **« +N supplément »** en bande 3, placé sur la plus petite
+4. **2 couches au maximum** dans la grille (`ROW_LAYERS`, 3 par défaut pour `computeLayers`).
+   Au-delà, les occupations sont masquées et regroupées par zones de chevauchement. Chaque
+   groupe devient un chip **« +N supplément »** dans la bande suivante, placé sur la plus petite
    plage qui couvre ses occupations. Son popover liste type, titre, dates et demandeur ; un clic
    ouvre la modale détail.
 
@@ -98,16 +108,19 @@ règle graduée a été demandée à la place.
 
 - **Clic sur un bloc** : ouvre la modale détail, la même qu'en vue FullCalendar.
 - **Navigation** :
-  - Semaine préc. / Semaine suiv. décalent la fenêtre d'une semaine ;
-  - Aujourd'hui revient à la semaine courante (grisé quand on y est déjà) ;
-  - « Aller à » (champ date natif) met la semaine choisie en première colonne.
-- **URL** : `?view=grid&weekStart=2026-W50&envs=…&types=…&q=…`, mise à jour par
-  `history.replaceState`.
-  - La vue est toujours écrite ; `weekStart` l'est toujours en vue Grille, pour qu'un lien
-    rouvre la même fenêtre.
+  - Préc. / Suiv. décalent la fenêtre d'une période de l'échelle (semaine, mois…) ;
+  - Aujourd'hui revient à la période courante (grisé quand on y est déjà) ;
+  - « Aller à » (champ date natif) met la période choisie en première colonne.
+- **URL** : `?view=grid&scale=week&weekStart=2026-W50&envs=…&types=…&q=…`, ou
+  `?view=grid&scale=quarter&start=2026-10-01`, mise à jour par `history.replaceState`.
+  - La vue est toujours écrite ; en vue Grille l'échelle et le début de fenêtre aussi
+    (`weekStart` par semaines, `start` sinon), pour qu'un lien rouvre la même fenêtre.
+  - Les anciens liens `weekStart` restent valides. La vue Liste travaille toujours par
+    semaines.
   - Les liens de l'itération 2 (`?period=`) ouvrent la vue correspondante.
-- **Préférence** : la dernière vue choisie est gardée dans localStorage (`eenv-view`). Ordre
-  de priorité : URL, puis localStorage, puis Grille.
+- **Préférence** : la dernière vue et la dernière échelle choisies sont gardées dans
+  localStorage (`eenv-view`, `grid_scale`). Ordre de priorité : URL, puis localStorage, puis
+  Grille par semaines.
 - **Filtres** (bannière) : environnements, types et recherche s'appliquent aux trois vues, et
   Réinitialiser garde la vue et la fenêtre. Le filtre de période de l'itération 2 est retiré :
   il faisait doublon avec le sélecteur de vue.
@@ -117,7 +130,7 @@ règle graduée a été demandée à la place.
 
 ## Accessibilité et charte
 
-- **Fond des blocs** : couleur du type à 85 %, mélangée au **bleu nuit** en clair et à la
+- **Fond des blocs** : couleur du type à 85 %, mélangée au **bordeaux** (`--mh-ink`) en clair et à la
   surface en sombre. Le texte blanc passe ainsi l'AA pour toutes les couleurs MH (5,4 à
   7,6:1), alors que 85 % sur fond blanc descendait à 3,5:1. Au survol, on passe à 92 % et non
   100 %, qui ferait retomber certaines couleurs sous 4,5:1.

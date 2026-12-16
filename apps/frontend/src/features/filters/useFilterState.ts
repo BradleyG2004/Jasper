@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { readStoredView, storeView } from '@/features/grid/viewPreference';
+import {
+  readStoredScale,
+  readStoredView,
+  storeScale,
+  storeView,
+} from '@/features/grid/viewPreference';
 import {
   DEFAULT_VIEW,
   parseFilters,
@@ -9,13 +14,18 @@ import {
 } from './filterState';
 
 /**
- * View and filters initialised from the URL (then the stored view preference); every
- * change is written back with history.replaceState (no navigation, no extra render) and
- * the view is remembered in localStorage.
+ * View and filters initialised from the URL (then the stored view and scale preferences);
+ * every change is written back with history.replaceState (no navigation, no extra render)
+ * and the view and grid scale are remembered in localStorage.
  */
 export function useFilterState() {
   const [filters, setFilters] = useState<CalendarFilters>(() =>
-    parseFilters(window.location.search, readStoredView() ?? DEFAULT_VIEW),
+    parseFilters(
+      window.location.search,
+      readStoredView() ?? DEFAULT_VIEW,
+      undefined,
+      readStoredScale() ?? 'week',
+    ),
   );
 
   useEffect(() => {
@@ -30,6 +40,10 @@ export function useFilterState() {
   useEffect(() => {
     storeView(filters.view);
   }, [filters.view]);
+
+  useEffect(() => {
+    storeScale(filters.scale);
+  }, [filters.scale]);
 
   const update = useCallback((patch: Partial<CalendarFilters>) => {
     setFilters((previous) => ({ ...previous, ...patch }));
