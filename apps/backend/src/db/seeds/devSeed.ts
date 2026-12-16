@@ -164,26 +164,26 @@ const RELEASES: Record<string, [label: string, installedOn: string][]> = {
   ],
 };
 
-// Colours from the Malakoff Humanis secondary palette (malakoffhumanis.com custom properties).
-// Corail is deliberately absent: it is reserved for the brand (primary actions, today).
+// Utilisation in blue, interventions in shades of red (see migration 009); the brand red
+// #E2230F stays reserved for today and selection.
 const OCCUPATION_TYPES: {
   code: string;
   label: string;
   category: OccupationCategory;
   colorHex: string;
 }[] = [
-  { code: 'utilisation', label: 'Utilisation', category: 'utilisation', colorHex: '#2964AE' }, // bleu_texte
-  { code: 'preparation', label: 'Préparation', category: 'intervention', colorHex: '#008275' }, // vert_dark
-  { code: 'derogation', label: 'Dérogations', category: 'intervention', colorHex: '#6D4CA7' }, // violet_light
-  { code: 'refresh', label: 'Refresh', category: 'intervention', colorHex: '#008299' }, // bleu_turquoise_middle
+  { code: 'utilisation', label: 'Utilisation', category: 'utilisation', colorHex: '#2964AE' },
+  { code: 'preparation', label: 'Préparation', category: 'intervention', colorHex: '#B4442F' },
+  { code: 'derogation', label: 'Dérogations', category: 'intervention', colorHex: '#A85A52' },
+  { code: 'refresh', label: 'Refresh', category: 'intervention', colorHex: '#8B1E1E' },
   {
     code: 'version_upgrade',
     label: 'Montée de version',
     category: 'intervention',
-    colorHex: '#D81E88', // rose_dark
+    colorHex: '#7A0F2E',
   },
-  { code: 'update', label: 'MAJ', category: 'intervention', colorHex: '#5F65E3' }, // bleu_klein_light
-  { code: 'intervention', label: 'Intervention', category: 'intervention', colorHex: '#636363' }, // gris_dark
+  { code: 'update', label: 'MAJ', category: 'intervention', colorHex: '#C0262D' },
+  { code: 'intervention', label: 'Intervention', category: 'intervention', colorHex: '#5C1A14' },
 ];
 
 interface FakeOccupationBase {
