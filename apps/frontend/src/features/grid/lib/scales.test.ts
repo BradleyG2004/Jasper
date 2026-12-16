@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addPeriods,
+  clusterDots,
   columnsBetween,
+  DOT_MAX_PX,
   isGridScale,
   labelForPeriod,
+  minPxPerDay,
   periodColumns,
   periodContains,
+  rendersAsDot,
   startOfPeriod,
 } from './scales.ts';
 
@@ -97,5 +101,38 @@ void describe('isGridScale', () => {
     assert.equal(isGridScale('semester'), true);
     assert.equal(isGridScale('day'), false);
     assert.equal(isGridScale(null), false);
+  });
+});
+
+void describe('rendersAsDot', () => {
+  void it('turns short occupations into dots on wide scales only', () => {
+    assert.equal(rendersAsDot(3, 'year'), true);
+    assert.equal(rendersAsDot(3, 'quarter'), true);
+    assert.equal(rendersAsDot(3, 'week'), false);
+    assert.equal(rendersAsDot(3, 'month'), false);
+    assert.equal(rendersAsDot(60, 'year'), false);
+  });
+
+  void it('switches at 28 px of the narrowest column', () => {
+    const limit = DOT_MAX_PX / minPxPerDay('quarter');
+    assert.equal(rendersAsDot(Math.floor(limit), 'quarter'), true);
+    assert.equal(rendersAsDot(Math.ceil(limit), 'quarter'), false);
+  });
+});
+
+void describe('clusterDots', () => {
+  void it('groups dots within the tolerance, in day order', () => {
+    const clusters = clusterDots(
+      [
+        { item: 'c', day: 20 },
+        { item: 'a', day: 10 },
+        { item: 'b', day: 12 },
+      ],
+      2,
+    );
+    assert.deepEqual(clusters, [
+      { day: 10, items: ['a', 'b'] },
+      { day: 20, items: ['c'] },
+    ]);
   });
 });

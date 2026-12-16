@@ -100,6 +100,16 @@ La mise en page est calculée une seule fois par `[occupations, scale, start, co
    plage qui couvre ses occupations. Son popover liste type, titre, dates et demandeur ; un clic
    ouvre la modale détail.
 
+### Points colorés (trimestre, semestre, année)
+
+Une occupation qui ferait moins de **28 px** de large devient un **point** de 10 px, de la
+couleur de son type, cerclé de blanc, à sa date de début et centré sur la ligne
+(`rendersAsDot`). La largeur est estimée sur la colonne la plus étroite de l'échelle
+(`MIN_COLUMN_PX`) : le rendu ne dépend pas de l'écran. Les points ne prennent pas de couche.
+Ceux à moins de 2 px l'un de l'autre sont regroupés (`clusterDots`) avec un badge « ×N » qui
+ouvre la liste. Survol : info-bulle ; clic : modale détail. Les échelles semaine et mois
+gardent toujours des blocs.
+
 Le placement étant **au jour près**, deux occupations de la même semaine qui ne partagent aucun
 jour restent côte à côte sur la même couche. Le brief proposait un placement à la semaine ; la
 règle graduée a été demandée à la place.

@@ -2,8 +2,8 @@ import type { Occupation } from '@eenv/shared';
 import { useState } from 'react';
 import type * as React from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { bandTop, occupationDatesLabel, type Placement } from './lib/weeks';
-import { TypeIcon } from './TypeIcon';
+import { bandTop, type Placement } from './lib/weeks';
+import { OccupationList } from './OccupationList';
 import { usePulse } from './usePulse';
 
 interface OverflowChipProps {
@@ -13,44 +13,6 @@ interface OverflowChipProps {
   /** Set when Jasper highlights one of the hidden occupations. */
   pulseNonce?: number | undefined;
   onOccupationClick: (occupation: Occupation) => void;
-}
-
-function HiddenItem({
-  occupation,
-  onPick,
-}: {
-  occupation: Occupation;
-  onPick: (occupation: Occupation) => void;
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={() => {
-          onPick(occupation);
-        }}
-        className="grid w-full grid-cols-[auto_1fr] items-start gap-x-2 rounded-control px-2 py-1.5 text-left outline-none hover:bg-fill focus-visible:ring-4 focus-visible:ring-ring"
-      >
-        <TypeIcon
-          code={occupation.type.code}
-          className="mt-0.5 size-3.5"
-          style={{ color: occupation.type.colorHex }}
-        />
-        <span className="min-w-0">
-          <span className="block text-[11px] font-semibold text-label-2">
-            {occupation.type.label}
-          </span>
-          <span className="block truncate text-[13px] font-medium text-label">
-            {occupation.title}
-          </span>
-          <span className="block text-[11px] text-label-2 tabular-nums">
-            {occupationDatesLabel(occupation)}
-            {occupation.requesterLabel !== null && ` · ${occupation.requesterLabel}`}
-          </span>
-        </span>
-      </button>
-    </li>
-  );
 }
 
 /** "+N supplément(s)" for occupations beyond the third layer; the popover lists them all. */
@@ -88,18 +50,13 @@ export function OverflowChip({
         <p className="px-2 pt-1 pb-1.5 text-[11px] font-semibold tracking-wide text-label-3 uppercase">
           {occupations.length} occupations masquées
         </p>
-        <ul className="flex flex-col">
-          {occupations.map((occupation) => (
-            <HiddenItem
-              key={occupation.id}
-              occupation={occupation}
-              onPick={(picked) => {
-                setOpen(false);
-                onOccupationClick(picked);
-              }}
-            />
-          ))}
-        </ul>
+        <OccupationList
+          occupations={occupations}
+          onPick={(picked) => {
+            setOpen(false);
+            onOccupationClick(picked);
+          }}
+        />
       </PopoverContent>
     </Popover>
   );

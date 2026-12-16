@@ -101,6 +101,12 @@ export function LegendButton() {
               >
                 Campagnes masquées faute de place : clique pour les voir.
               </Item>
+              <Item
+                sample={<span className="size-2.5 rounded-full bg-brand ring-1 ring-surface" />}
+              >
+                Campagne trop courte pour l’échelle (trimestre, semestre, année) : un point à sa
+                date de début ; « ×N » quand plusieurs se touchent.
+              </Item>
               <Item sample={<Sparkles className="size-4 text-brand" aria-hidden />}>
                 Environnement suggéré, ou campagne mise en avant par Jasper (pulsation).
               </Item>

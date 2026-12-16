@@ -146,3 +146,63 @@ export function periodColumns(day: string, scale: GridScale, count: number): Per
 export function periodContains(start: string, scale: GridScale, day: string): boolean {
   return startOfPeriod(day, scale) === startOfPeriod(start, scale);
 }
+
+// ---------------------------------------------------------------------------
+// Short occupations on wide scales: coloured dots instead of blocks
+// ---------------------------------------------------------------------------
+
+/** Narrowest column per scale, before the grid scrolls horizontally. */
+export const MIN_COLUMN_PX: Record<GridScale, number> = {
+  week: 80,
+  month: 140,
+  quarter: 200,
+  semester: 240,
+  year: 300,
+};
+
+const AVERAGE_DAYS: Record<GridScale, number> = {
+  week: 7,
+  month: 365.25 / 12,
+  quarter: 365.25 / 4,
+  semester: 365.25 / 2,
+  year: 365.25,
+};
+
+/** Below this width an occupation turns into a dot (quarter, semester and year only). */
+export const DOT_MAX_PX = 28;
+/** Dots closer than this are drawn as one cluster with a « ×N » badge. */
+export const DOT_CLUSTER_PX = 2;
+const DOT_SCALES: readonly GridScale[] = ['quarter', 'semester', 'year'];
+
+/**
+ * Pixels per day at the narrowest column width. Columns are never narrower, so a block is
+ * at least this wide: deterministic, no measuring of the screen.
+ */
+export function minPxPerDay(scale: GridScale): number {
+  return MIN_COLUMN_PX[scale] / AVERAGE_DAYS[scale];
+}
+
+/** True when an occupation of `days` days is drawn as a dot at this scale. */
+export function rendersAsDot(days: number, scale: GridScale): boolean {
+  return DOT_SCALES.includes(scale) && days * minPxPerDay(scale) < DOT_MAX_PX;
+}
+
+export interface DotCluster<T> {
+  /** Day number of the first dot of the cluster. */
+  day: number;
+  items: T[];
+}
+
+/** Groups dots, sorted by day, whose days are at most `toleranceDays` from the cluster's first. */
+export function clusterDots<T>(
+  dots: readonly { item: T; day: number }[],
+  toleranceDays: number,
+): DotCluster<T>[] {
+  const clusters: DotCluster<T>[] = [];
+  for (const { item, day } of [...dots].sort((a, b) => a.day - b.day)) {
+    const last = clusters.at(-1);
+    if (last && day - last.day <= toleranceDays) last.items.push(item);
+    else clusters.push({ day, items: [item] });
+  }
+  return clusters;
+}

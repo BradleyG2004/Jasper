@@ -3,7 +3,16 @@ import { useMemo } from 'react';
 import type * as React from 'react';
 import { GridEnvRow } from './GridEnvRow';
 import { GridHeader } from './GridHeader';
-import { periodColumns, type GridScale, type PeriodColumn } from './lib/scales';
+import {
+  clusterDots,
+  DOT_CLUSTER_PX,
+  MIN_COLUMN_PX,
+  minPxPerDay,
+  periodColumns,
+  rendersAsDot,
+  type GridScale,
+  type PeriodColumn,
+} from './lib/scales';
 import {
   computeLayers,
   emptyColumns,
@@ -18,6 +27,7 @@ import {
   type Placement,
 } from './lib/weeks';
 import { OccupationBlock } from './OccupationBlock';
+import { OccupationDot } from './OccupationDot';
 import { OverflowChip } from './OverflowChip';
 import './grid.css';
 
@@ -35,15 +45,6 @@ export interface GridViewProps {
   highlight?: { ids: readonly string[]; nonce: number } | null;
 }
 
-/** Narrowest column per scale, before the grid scrolls horizontally. */
-const MIN_COLUMN_PX: Record<GridScale, number> = {
-  week: 80,
-  month: 140,
-  quarter: 200,
-  semester: 240,
-  year: 300,
-};
-
 interface PlacedBlock {
   occupation: Occupation;
   placement: Placement;
@@ -57,9 +58,16 @@ interface PlacedChip {
   band: number;
 }
 
+interface PlacedDot {
+  key: string;
+  occupations: Occupation[];
+  leftPct: number;
+}
+
 interface RowLayout {
   blocks: PlacedBlock[];
   chips: PlacedChip[];
+  dots: PlacedDot[];
   emptyColumns: boolean[];
 }
 
@@ -74,13 +82,36 @@ function groupByEnv(occupations: readonly Occupation[]): Map<string, Occupation[
   return byEnv;
 }
 
+/** Short occupations become dots at their (visible) start day, clustered within 2 px. */
+function layoutDots(
+  inputs: readonly { item: Occupation; span: DaySpan }[],
+  window: GridWindow,
+  scale: GridScale,
+): PlacedDot[] {
+  const visible = inputs.filter(
+    ({ span }) => span.start < window.start + window.days && span.end > window.start,
+  );
+  const dots = visible.map(({ item, span }) => ({ item, day: Math.max(span.start, window.start) }));
+  return clusterDots(dots, DOT_CLUSTER_PX / minPxPerDay(scale)).map((cluster) => ({
+    key: cluster.items.map((o) => o.id).join('|'),
+    occupations: cluster.items,
+    leftPct: ((cluster.day - window.start) / window.days) * 100,
+  }));
+}
+
 function layoutRow(
   items: readonly Occupation[],
   window: GridWindow,
   columns: readonly DaySpan[],
+  scale: GridScale,
 ): RowLayout {
   const inputs = items.map((item) => ({ item, span: occupationSpan(item) }));
-  const { layers, overflow } = computeLayers(inputs, window, ROW_LAYERS);
+  const isDot = ({ span }: { span: DaySpan }) => rendersAsDot(span.end - span.start, scale);
+  const { layers, overflow } = computeLayers(
+    inputs.filter((input) => !isDot(input)),
+    window,
+    ROW_LAYERS,
+  );
   const blocks = layers.flatMap(({ item, layer }) => {
     const placement = placeSpan(occupationSpan(item), window);
     return placement ? [{ occupation: item, placement, band: layer }] : [];
@@ -93,6 +124,7 @@ function layoutRow(
   return {
     blocks,
     chips,
+    dots: layoutDots(inputs.filter(isDot), window, scale),
     emptyColumns: emptyColumns(
       inputs.map((input) => input.span),
       columns,
@@ -105,10 +137,11 @@ function layoutRows(
   occupations: readonly Occupation[],
   window: GridWindow,
   columns: readonly DaySpan[],
+  scale: GridScale,
 ): Map<string, RowLayout> {
   const rows = new Map<string, RowLayout>();
   for (const [code, items] of groupByEnv(occupations)) {
-    rows.set(code, layoutRow(items, window, columns));
+    rows.set(code, layoutRow(items, window, columns, scale));
   }
   return rows;
 }
@@ -151,7 +184,10 @@ export function GridView({
     }
     return { window: { start: first, days: cursor - first }, spans: daySpans };
   }, [columns, start]);
-  const rows = useMemo(() => layoutRows(occupations, window, spans), [occupations, window, spans]);
+  const rows = useMemo(
+    () => layoutRows(occupations, window, spans, scale),
+    [occupations, window, spans, scale],
+  );
   const allEmpty = useMemo(() => columns.map(() => true), [columns]);
   const today = todayDay();
   const todayOffset = toDayNumber(today) - window.start;
@@ -206,6 +242,15 @@ export function GridView({
                 placement={chip.placement}
                 band={chip.band}
                 pulseNonce={pulseOf(chip.occupations.map((o) => o.id))}
+                onOccupationClick={onOccupationClick}
+              />
+            ))}
+            {row?.dots.map((dot) => (
+              <OccupationDot
+                key={dot.key}
+                occupations={dot.occupations}
+                leftPct={dot.leftPct}
+                pulseNonce={pulseOf(dot.occupations.map((o) => o.id))}
                 onOccupationClick={onOccupationClick}
               />
             ))}
