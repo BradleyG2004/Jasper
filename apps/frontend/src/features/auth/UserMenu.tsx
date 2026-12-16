@@ -59,7 +59,7 @@ export function UserMenu() {
           <DropdownMenu.Content
             align="end"
             sideOffset={6}
-            className="z-50 min-w-48 rounded-control bg-surface p-1 shadow-float ring-1 ring-separator"
+            className="z-50 min-w-48 rounded-control surface-elevated p-1 shadow-float ring-1 ring-separator"
           >
             <DropdownMenu.Label className="truncate px-2 py-1.5 text-xs text-label-2">
               {user.email}

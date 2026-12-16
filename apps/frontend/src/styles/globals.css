@@ -121,9 +121,14 @@
   }
 }
 
-/* macOS-like vibrancy for floating chrome (top bar, popovers). */
+/* macOS-like vibrancy for chrome that never covers dense content (top bar, tooltips, toasts). */
 @utility vibrancy {
   background-color: var(--vibrancy);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Opaque floating panel: menus and popovers that open over the grid must stay readable. */
+@utility surface-elevated {
+  background-color: var(--surface-elevated);
 }

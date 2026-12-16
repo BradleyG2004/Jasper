@@ -42,6 +42,8 @@
   --status-pending: #8a5a00;
   --status-approved: #00705f;
   --vibrancy: rgba(254, 240, 237, 0.8);
+  /* Opaque floating panels (menus, filter popovers) that sit over dense content. */
+  --surface-elevated: #ffffff;
   --overlay: rgba(42, 10, 8, 0.25);
   --focus-ring: rgba(226, 35, 15, 0.32);
   --weekend: rgba(251, 213, 207, 0.25);
@@ -87,6 +89,7 @@
     --status-pending: #f5c451;
     --status-approved: #4fd1b5;
     --vibrancy: rgba(26, 8, 6, 0.82);
+    --surface-elevated: #2a110d;
     --overlay: rgba(0, 0, 0, 0.5);
     --focus-ring: rgba(255, 85, 68, 0.4);
     --weekend: rgba(255, 220, 210, 0.03);
@@ -128,6 +131,7 @@
   --status-pending: #f5c451;
   --status-approved: #4fd1b5;
   --vibrancy: rgba(26, 8, 6, 0.82);
+  --surface-elevated: #2a110d;
   --overlay: rgba(0, 0, 0, 0.5);
   --focus-ring: rgba(255, 85, 68, 0.4);
   --weekend: rgba(255, 220, 210, 0.03);

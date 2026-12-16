@@ -6,7 +6,7 @@ const Popover = PopoverPrimitive.Root;
 const PopoverTrigger = PopoverPrimitive.Trigger;
 const PopoverAnchor = PopoverPrimitive.Anchor;
 
-/** Floating panel with macOS vibrancy, anchored to its trigger. */
+/** Opaque floating panel anchored to its trigger: it often opens over the filled grid. */
 function PopoverContent({
   className,
   align = 'start',
@@ -20,7 +20,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={12}
         className={cn(
-          'vibrancy z-50 max-h-[min(70vh,var(--radix-popover-content-available-height))] overflow-y-auto',
+          'surface-elevated z-50 max-h-[min(70vh,var(--radix-popover-content-available-height))] overflow-y-auto',
           'rounded-card p-3 shadow-float ring-1 ring-separator outline-none',
           'data-[state=open]:animate-pop-in',
           className,
