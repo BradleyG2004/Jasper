@@ -59,22 +59,6 @@ export async function listDeployments(
   return rows.map(toDeployment);
 }
 
-/** Version of an application currently deployed on an environment, or null. */
-export async function currentVersionId(
-  db: Pool | PoolConnection,
-  envCode: string,
-  applicationId: string,
-): Promise<string | null> {
-  const [rows] = await db.query<(RowDataPacket & { version_id: string })[]>(
-    `SELECT d.version_id FROM eenv_env_app_deployments d
-       JOIN eenv_environments e ON e.id = d.environment_id
-      WHERE e.code = ? AND d.application_id = ?
-      ORDER BY d.deployed_on DESC, d.created_at DESC LIMIT 1`,
-    [envCode, applicationId],
-  );
-  return rows[0]?.version_id ?? null;
-}
-
 export async function addDeployment(
   pool: Pool,
   actor: User,

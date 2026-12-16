@@ -159,7 +159,7 @@ function zip(files: [name: string, content: string][]): Buffer {
 }
 
 /** The workbook: entry sheet (saved as CSV), « Listes » (drop-down values), « Aide ». */
-export function templateXlsx(sheetName: string, columns: readonly TemplateColumn[]): Buffer {
+function templateXlsx(sheetName: string, columns: readonly TemplateColumn[]): Buffer {
   const listed = columns.filter((c) => c.list !== undefined);
   const listRefs = new Map(
     listed.map((c, i) => {

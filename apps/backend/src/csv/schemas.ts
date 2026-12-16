@@ -21,7 +21,7 @@ const required = (column: string) =>
 const optional = cell.pipe(z.string().optional());
 const email = (column: string) => required(column).pipe(z.email(`${column} : email invalide`));
 /** `16/12/2026` (a date cell of a French Excel saved as CSV) → `2026-12-16`; else as is. */
-export function isoFromFrench(value: string): string {
+function isoFromFrench(value: string): string {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
   return match ? `${match[3] ?? ''}-${match[2] ?? ''}-${match[1] ?? ''}` : value;
 }

@@ -5,7 +5,7 @@
  */
 import type { Knex } from 'knex';
 
-export const MIG_CODE = /^MIG\d+$/;
+const MIG_CODE = /^MIG\d+$/;
 
 export interface MigCounts {
   occupations: number;
