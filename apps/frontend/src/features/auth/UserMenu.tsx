@@ -51,6 +51,11 @@ export function UserMenu() {
           <Button variant="ghost" className="gap-2 px-2">
             <UserIcon aria-hidden />
             <span className="max-w-40 truncate">{user.displayName}</span>
+            {user.isTestAccount && (
+              <Badge variant="danger" title="Compte de test, à supprimer avant la production">
+                Test
+              </Badge>
+            )}
             <Badge variant={user.role === 'valideur' ? 'brand' : 'neutral'}>{user.role}</Badge>
             <ChevronDown className="size-3.5 text-label-2" aria-hidden />
           </Button>

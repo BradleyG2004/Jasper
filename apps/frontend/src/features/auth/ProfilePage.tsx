@@ -284,7 +284,16 @@ export function ProfilePage() {
         <Card>
           <h2 className="mb-2 text-[15px] font-semibold text-label">Compte</h2>
           <dl className="divide-y divide-separator">
-            <Row label="Nom affiché">{user.displayName}</Row>
+            <Row label="Nom affiché">
+              <span className="inline-flex items-center gap-2">
+                {user.displayName}
+                {user.isTestAccount && (
+                  <Badge variant="danger" title="Compte de test, à supprimer avant la production">
+                    Test
+                  </Badge>
+                )}
+              </span>
+            </Row>
             <Row label="Email">{user.email}</Row>
             <Row label="Rôle">
               <Badge variant={user.role === 'valideur' ? 'brand' : 'neutral'}>{user.role}</Badge>
