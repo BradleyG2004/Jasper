@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type * as React from 'react';
-import type { Occupation, ReservationConflictDetails } from '@eenv/shared';
+import type { Occupation, OccupationCategory, ReservationConflictDetails } from '@eenv/shared';
 import { occupationCreateSchema, occupationPatchSchema } from '@eenv/shared/reservations';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
@@ -12,6 +12,13 @@ import { useEnvironments, useOccupationTypes } from '@/hooks/useCalendarData';
 import { ApiError, api } from '@/lib/api';
 import { formatPeriod } from '@/lib/format';
 import { formOf, patchOf, type OccupationFormValues } from './occupationEdit';
+
+// Interventions (MAJ, montée de version, préparation, refresh, dérogations…) are the
+// valideurs' own; every request from a demandeur is an utilisation.
+const TYPE_GROUPS: { category: OccupationCategory; label: string }[] = [
+  { category: 'utilisation', label: 'Utilisation' },
+  { category: 'intervention', label: 'Interventions' },
+];
 
 const isConflict = (err: unknown): err is ApiError =>
   err instanceof ApiError && err.code === 'OCCUPATION_CONFLICTS';
@@ -113,10 +120,16 @@ export function OccupationForm({ target, onDone, onBack }: OccupationFormProps) 
         <Field label="Type" error={fields.typeCode}>
           {(aria) => (
             <Select {...aria} {...control('typeCode')}>
-              {types.data?.map((type) => (
-                <option key={type.code} value={type.code}>
-                  {type.label}
-                </option>
+              {TYPE_GROUPS.map(({ category, label }) => (
+                <optgroup key={category} label={label}>
+                  {types.data
+                    ?.filter((type) => type.category === category)
+                    .map((type) => (
+                      <option key={type.code} value={type.code}>
+                        {type.label}
+                      </option>
+                    ))}
+                </optgroup>
               ))}
             </Select>
           )}

@@ -4,36 +4,29 @@ import { useMemo, useState } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatPeriod } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import {
+  compareOccupations,
+  requesterOf,
+  situationOf,
+  type Situation,
+  type SortKey,
+} from './lib/listSort';
 import { TypeIcon } from './TypeIcon';
-
-type SortKey = 'start' | 'env' | 'title' | 'type';
 
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'title', label: 'Campagne' },
   { key: 'env', label: 'Environnement' },
   { key: 'type', label: 'Type' },
   { key: 'start', label: 'Période' },
+  { key: 'requester', label: 'Interlocuteur' },
+  { key: 'situation', label: 'Situation' },
 ];
 
-function compare(a: Occupation, b: Occupation, key: SortKey): number {
-  switch (key) {
-    case 'env':
-      return a.environment.code.localeCompare(b.environment.code, 'fr');
-    case 'title':
-      return a.title.localeCompare(b.title, 'fr');
-    case 'type':
-      return a.type.label.localeCompare(b.type.label, 'fr');
-    case 'start':
-      return a.startAt.localeCompare(b.startAt) || a.endAt.localeCompare(b.endAt);
-  }
-}
-
-/** "En cours", "À venir" or "Terminée", from the dates (the Excel's Statut column is empty). */
-function situation(o: Occupation, now: number): { label: string; className: string } {
-  if (Date.parse(o.endAt) <= now) return { label: 'Terminée', className: 'text-label-3' };
-  if (Date.parse(o.startAt) > now) return { label: 'À venir', className: 'text-pending' };
-  return { label: 'En cours', className: 'text-approved' };
-}
+const SITUATIONS: Record<Situation, { label: string; className: string }> = {
+  current: { label: 'En cours', className: 'text-approved' },
+  upcoming: { label: 'À venir', className: 'text-pending' },
+  past: { label: 'Terminée', className: 'text-label-3' },
+};
 
 /** Sortable table of the occupations of the window, same filters as the grid. */
 export function ListView({
@@ -44,12 +37,15 @@ export function ListView({
   onOccupationClick: (occupation: Occupation) => void;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'start', asc: true });
-  const rows = useMemo(
-    () => [...occupations].sort((a, b) => (sort.asc ? 1 : -1) * compare(a, b, sort.key)),
-    [occupations, sort],
-  );
   // Fixed at mount: "En cours / À venir" need not tick while the page stays open.
   const [now] = useState(() => Date.now());
+  const rows = useMemo(
+    () =>
+      [...occupations].sort(
+        (a, b) => (sort.asc ? 1 : -1) * compareOccupations(a, b, sort.key, now),
+      ),
+    [occupations, sort, now],
+  );
 
   return (
     <div className="max-h-[calc(100dvh-15rem)] min-h-64 overflow-auto rounded-control">
@@ -82,13 +78,11 @@ export function ListView({
                 </th>
               );
             })}
-            <th className="px-3 py-2.5 font-medium">Interlocuteur</th>
-            <th className="px-3 py-2.5 font-medium">Situation</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-separator">
           {rows.map((o) => {
-            const state = situation(o, now);
+            const state = SITUATIONS[situationOf(o, now)];
             return (
               <tr
                 key={o.id}
@@ -125,7 +119,7 @@ export function ListView({
                 </td>
                 <td className="px-3 py-2 whitespace-nowrap text-label-2">{formatPeriod(o)}</td>
                 <td className="max-w-[12rem] truncate px-3 py-2 text-label-2">
-                  {o.requesterLabel ?? o.requesterUpn ?? '—'}
+                  {requesterOf(o) || '—'}
                 </td>
                 <td className={cn('px-3 py-2 text-xs font-semibold', state.className)}>
                   {state.label}

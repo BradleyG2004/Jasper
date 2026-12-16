@@ -72,11 +72,18 @@ export function OccupationDetailsModal({
               </Link>
             </p>
           )}
-          {occupation.description && (
-            <p className="mb-3 rounded-control bg-fill px-3 py-2.5 text-[13px] leading-relaxed text-label">
-              {occupation.description}
+          <section aria-labelledby="occupation-description" className="mb-3">
+            <h3 id="occupation-description" className="mb-1 text-[12px] font-medium text-label-2">
+              Description
+            </h3>
+            <p className="rounded-control bg-fill px-3 py-2.5 text-[13px] leading-relaxed whitespace-pre-line text-label">
+              {occupation.description ?? (
+                <span className="text-label-3">
+                  Aucune description.{canEdit && ' « Modifier » pour en ajouter une.'}
+                </span>
+              )}
             </p>
-          )}
+          </section>
           <dl className="divide-y divide-separator">
             <Row label="Environnement">
               <Badge variant="brand">{occupation.environment.code}</Badge>
