@@ -8,6 +8,7 @@ import * as csvSource from './migrations/20261210_004_csv_source.js';
 import * as pilotage from './migrations/20261211_005_pilotage.js';
 import * as testAccounts from './migrations/20261216_006_test_accounts.js';
 import * as deployments from './migrations/20261216_007_env_app_deployments.js';
+import * as vacationsCleanup from './migrations/20261216_008_vacations_and_env_cleanup.js';
 
 interface Migration {
   up(knex: Knex): Promise<void>;
@@ -23,6 +24,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '20261211_005_pilotage': pilotage,
   '20261216_006_test_accounts': testAccounts,
   '20261216_007_env_app_deployments': deployments,
+  '20261216_008_vacations_and_env_cleanup': vacationsCleanup,
 };
 
 const migrationSource: Knex.MigrationSource<string> = {

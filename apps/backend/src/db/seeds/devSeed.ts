@@ -12,7 +12,6 @@ const ENVIRONMENTS: { code: string; label: string; description?: string }[] = [
   { code: 'PERF', label: 'Performance' },
   { code: 'FORM', label: 'Formation' },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ code: `PROJ${n}`, label: `Projet ${n}` })),
-  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ code: `MIG${n}`, label: `Migration ${n}` })),
   { code: 'PROD', label: 'Production' },
 ];
 
@@ -156,21 +155,6 @@ const RELEASES: Record<string, [label: string, installedOn: string][]> = {
     ['4.43', '2025-12-11'],
     ['4.44', '2026-05-18'],
   ],
-  MIG7: [
-    ['4.39', '2024-09-02'],
-    ['4.40', '2025-02-10'],
-    ['4.41', '2025-07-07'],
-  ],
-  MIG8: [
-    ['4.39', '2024-09-02'],
-    ['4.40', '2025-02-03'],
-    ['4.41', '2025-07-09'],
-  ],
-  MIG9: [
-    ['4.39', '2024-11-04'],
-    ['4.40', '2025-02-05'],
-    ['4.41', '2025-06-30'],
-  ],
   PROD: [
     ['4.42', '2025-10-09'],
     ['4.43', '2026-01-29'],
@@ -190,7 +174,6 @@ const OCCUPATION_TYPES: {
 }[] = [
   { code: 'utilisation', label: 'Utilisation', category: 'utilisation', colorHex: '#2964AE' }, // bleu_texte
   { code: 'preparation', label: 'Préparation', category: 'intervention', colorHex: '#008275' }, // vert_dark
-  { code: 'vacation', label: 'Vacations', category: 'intervention', colorHex: '#D14600' }, // orange_dark
   { code: 'derogation', label: 'Dérogations', category: 'intervention', colorHex: '#6D4CA7' }, // violet_light
   { code: 'refresh', label: 'Refresh', category: 'intervention', colorHex: '#008299' }, // bleu_turquoise_middle
   {
@@ -250,13 +233,6 @@ const FAKE_OCCUPATIONS: FakeOccupation[] = [
     requesterLabel: 'Équipe env.',
   },
   {
-    env: 'FTPM',
-    type: 'vacation',
-    days: [16, 27],
-    title: 'Vacations batch v-janv27 (4.46)',
-    requesterLabel: 'DPI',
-  },
-  {
     env: 'CTPM',
     type: 'derogation',
     days: [23, 26],
@@ -287,7 +263,7 @@ const FAKE_OCCUPATIONS: FakeOccupation[] = [
     requesterLabel: 'Équipe env.',
   },
   {
-    env: 'MIG2',
+    env: 'PROJ2',
     type: 'intervention',
     days: [25, 25],
     title: 'Intervention technique',
@@ -353,6 +329,14 @@ const FAKE_OCCUPATIONS: FakeOccupation[] = [
   },
 ];
 
+// Vacations are their own entity (eenv_env_vacations): shown on the grid, never blocking.
+const FAKE_VACATIONS: { env: string; days: [number, number]; reason: string }[] = [
+  { env: 'FTPM', days: [16, 27], reason: 'Vacations batch v-janv27 (4.46) (DPI)' },
+];
+
+// Shown on the calendar without making the environment unavailable for requests.
+const NON_BLOCKING_TYPES = new Set(['derogation']);
+
 /** All-day [start, endExclusive) in UTC for an inclusive day range of the current month. */
 function monthDayRange([first, last]: [number, number], now: Date): [Date, Date] {
   const year = now.getUTCFullYear();
@@ -388,6 +372,8 @@ function required(map: Map<string, string>, code: string): string {
 export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
   await knex.transaction(async (trx) => {
     for (const table of [
+      'eenv_env_vacations',
+      'eenv_env_app_deployments',
       'eenv_env_releases',
       'eenv_occupations',
       'eenv_reservation_apps',
@@ -418,6 +404,7 @@ export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
         color_hex: t.colorHex,
         requires_requester: t.category === 'utilisation',
         allows_conflict: t.category === 'intervention',
+        blocks_availability: !NON_BLOCKING_TYPES.has(t.code),
         created_by: SEED_AUTHOR,
       })),
     );
@@ -477,6 +464,19 @@ export async function runDevSeed(knex: Knex, now = new Date()): Promise<void> {
         };
       }),
     );
+
+    await trx('eenv_env_vacations').insert(
+      FAKE_VACATIONS.map((v) => {
+        const [start, endExclusive] = monthDayRange(v.days, now);
+        return {
+          id: randomUUID(),
+          environment_id: required(envIds, v.env),
+          start_on: start.toISOString().slice(0, 10),
+          end_on: new Date(endExclusive.getTime() - DAY_MS).toISOString().slice(0, 10),
+          reason: v.reason,
+        };
+      }),
+    );
   });
 }
 
@@ -487,4 +487,5 @@ export const SEED_SUMMARY = {
   occupationTypes: OCCUPATION_TYPES.length,
   releases: Object.values(RELEASES).flat().length,
   occupations: FAKE_OCCUPATIONS.length,
+  vacations: FAKE_VACATIONS.length,
 };
