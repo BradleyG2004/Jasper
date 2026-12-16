@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Clipboard, Plus } from 'pixelarticons/react';
 import { Link } from 'react-router';
+import { EmptyState } from '@/components/ui/empty-state';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -38,9 +39,9 @@ export function MyReservationsPage() {
           </p>
         )}
         {reservations.data?.length === 0 && (
-          <p className="flex items-center gap-3 p-5 text-[13px] text-label-2">
-            <Clipboard className="size-5" aria-hidden /> Aucune demande pour l’instant.
-          </p>
+          <EmptyState icon={Clipboard} seed={3}>
+            Aucune demande pour l’instant.
+          </EmptyState>
         )}
         <ul className="divide-y divide-separator">
           {reservations.data?.map((r) => (

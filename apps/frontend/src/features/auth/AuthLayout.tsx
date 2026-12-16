@@ -1,6 +1,7 @@
 import type { ComponentType, SVGProps } from 'react';
 import type * as React from 'react';
 import logoUrl from '@/assets/mh-logo-placeholder.svg';
+import { Blob } from '@/components/decor/Blob';
 import { Card } from '@/components/ui/card';
 import { NeonBackground } from '@/components/layout/NeonBackground';
 
@@ -18,6 +19,14 @@ export function AuthLayout({ title, description, icon: Icon, footer, children }:
   return (
     <main className="relative isolate flex min-h-full flex-col items-center justify-center gap-6 overflow-hidden bg-app px-4 py-10">
       <NeonBackground />
+      <Blob size={520} seed={11} className="absolute -top-40 -right-40 -z-10 opacity-40" />
+      <Blob size={360} seed={23} className="absolute -bottom-32 -left-24 -z-10 opacity-30" />
+      <Blob
+        size={180}
+        seed={31}
+        color="var(--mh-red)"
+        className="absolute right-[12%] bottom-[10%] -z-10 opacity-20"
+      />
       <div className="flex items-center gap-2.5">
         <img src={logoUrl} alt="" className="size-9" />
         <div className="leading-tight">

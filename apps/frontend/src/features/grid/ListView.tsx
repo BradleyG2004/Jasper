@@ -1,5 +1,7 @@
 import type { Occupation } from '@eenv/shared';
+import { Search } from 'pixelarticons/react';
 import { useMemo, useState } from 'react';
+import { EmptyState } from '@/components/ui/empty-state';
 import { formatPeriod } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { TypeIcon } from './TypeIcon';
@@ -134,9 +136,9 @@ export function ListView({
         </tbody>
       </table>
       {rows.length === 0 && (
-        <p className="p-6 text-center text-[13px] text-label-2">
+        <EmptyState icon={Search} seed={7}>
           Aucune campagne sur cette période avec ces filtres.
-        </p>
+        </EmptyState>
       )}
     </div>
   );

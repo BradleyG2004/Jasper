@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Inbox } from 'pixelarticons/react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/ui/empty-state';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { CsvExportButton } from '@/features/csv/CsvExportButton';
 import { Card } from '@/components/ui/card';
@@ -99,9 +100,9 @@ export function ReservationsInboxPage() {
             </p>
           )}
           {all.isSuccess && shown.length === 0 && (
-            <p className="flex items-center gap-3 p-5 text-[13px] text-label-2">
-              <Inbox className="size-5" aria-hidden /> Aucune demande.
-            </p>
+            <EmptyState icon={Inbox} seed={5}>
+              Aucune demande.
+            </EmptyState>
           )}
           <ul className="divide-y divide-separator">
             {shown.map((r) => (
