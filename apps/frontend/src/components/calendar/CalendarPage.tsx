@@ -169,20 +169,9 @@ export function CalendarPage() {
 
   return (
     <AppLayout
-      title={
-        isGrid
-          ? windowTitle(gridStart, toDayNumber(gridEnd) - toDayNumber(gridStart))
-          : periodTitle || 'Calendrier'
-      }
+      title="Calendrier"
       actions={
         <div className="flex items-center gap-2">
-          {!isGrid && (
-            <CalendarToolbar
-              onPrev={() => calendar()?.prev()}
-              onNext={() => calendar()?.next()}
-              onToday={() => calendar()?.today()}
-            />
-          )}
           {isValideur && (
             <Button
               size="sm"
@@ -239,8 +228,19 @@ export function CalendarPage() {
               }}
             />
           )}
+          {!isGrid && (
+            <CalendarToolbar
+              title={periodTitle}
+              onPrev={() => calendar()?.prev()}
+              onNext={() => calendar()?.next()}
+              onToday={() => calendar()?.today()}
+            />
+          )}
           {usesGridWindow(view) && (
-            <div className="ml-auto">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 aria-live="polite" className="text-[15px] font-semibold text-label">
+                {windowTitle(gridStart, toDayNumber(gridEnd) - toDayNumber(gridStart))}
+              </h2>
               <PeriodNavigator
                 scale={scale}
                 start={gridStart}

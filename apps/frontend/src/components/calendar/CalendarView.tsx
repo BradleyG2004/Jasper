@@ -2,7 +2,6 @@ import type { DatesSetArg, EventClickArg, EventContentArg, EventInput } from '@f
 import frLocale from '@fullcalendar/core/locales/fr';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import FullCalendar from '@fullcalendar/react';
-import timeGridPlugin from '@fullcalendar/timegrid';
 import type { Occupation } from '@eenv/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import type * as React from 'react';
@@ -17,7 +16,8 @@ interface CalendarViewProps {
   onOccupationClick: (occupation: Occupation) => void;
 }
 
-const PLUGINS = [dayGridPlugin, timeGridPlugin];
+// Day granularity everywhere: the week view is a day grid too, never hours.
+const PLUGINS = [dayGridPlugin];
 
 function toEvent(o: Occupation): EventInput {
   return {
@@ -87,10 +87,6 @@ export function CalendarView({
         fixedWeekCount={false}
         dayMaxEvents={4}
         eventDisplay="block"
-        nowIndicator
-        slotMinTime="07:00:00"
-        slotMaxTime="20:00:00"
-        allDayText="Journée"
         events={events}
         eventContent={renderPill}
         eventClick={handleClick}

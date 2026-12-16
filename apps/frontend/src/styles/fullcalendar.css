@@ -51,9 +51,7 @@
 
 /* Weekends slightly tinted. */
 .eenv-calendar .fc .fc-daygrid-day.fc-day-sat,
-.eenv-calendar .fc .fc-daygrid-day.fc-day-sun,
-.eenv-calendar .fc .fc-timegrid-col.fc-day-sat,
-.eenv-calendar .fc .fc-timegrid-col.fc-day-sun {
+.eenv-calendar .fc .fc-daygrid-day.fc-day-sun {
   background: var(--weekend);
 }
 
@@ -214,26 +212,7 @@
   font-weight: 600;
 }
 
-/* Week / day grids. */
-.eenv-calendar .fc .fc-timegrid-slot {
-  height: 2.5em;
-}
-
-.eenv-calendar .fc .fc-timegrid-slot-minor {
-  border-top-style: none;
-}
-
-.eenv-calendar .fc .fc-timegrid-slot-label-cushion,
-.eenv-calendar .fc .fc-timegrid-axis-cushion {
-  font-size: 11px;
-  color: var(--label-2);
-}
-
-.eenv-calendar .fc .fc-timegrid-now-indicator-line {
-  border-width: 2px 0 0;
-}
-
-.eenv-calendar .fc .fc-timegrid-divider {
-  padding: 0 0 2px;
-  background: var(--sep);
+/* Week: a day grid (no hours), with room for the day's campaigns. */
+.eenv-calendar .fc .fc-dayGridWeek-view .fc-daygrid-day-frame {
+  min-height: 16rem;
 }
