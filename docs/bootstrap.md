@@ -48,3 +48,36 @@ Copier chaque résultat dans le `.env` (`SESSION_SECRET=…`, `ARGON2_PEPPER=…
 
 `ARGON2_PEPPER` est optionnel, mais il faut le définir **avant** de créer le premier compte :
 le changer ensuite invalide tous les mots de passe. Voir [auth.md](auth.md).
+
+## Comptes de test — à clôturer avant la production
+
+Pour tester les parcours demandeur sans adresse `@malakoffhumanis.com`, l'API peut créer au
+démarrage un compte de test :
+
+| Champ        | Valeur                                                            |
+| ------------ | ----------------------------------------------------------------- |
+| Email        | `demandeur-test@local.test` (domaine réservé, aucun mail ne part) |
+| Rôle         | `demandeur`, email déjà vérifié                                   |
+| Mot de passe | la valeur de `TEST_DEMANDEUR_PASSWORD`                            |
+| Marqueur     | `is_test_account = 1`, badge « Test » dans la barre du haut       |
+
+1. Choisir un mot de passe conforme aux règles habituelles et le mettre dans
+   `TEST_DEMANDEUR_PASSWORD` (`.env` en local, tableau de bord Render en ligne). Il n'est écrit
+   nulle part dans le dépôt : seul son hash argon2id est stocké en base.
+2. Redémarrer l'API : le log indique « Compte de test … créé ». Un compte existant n'est
+   jamais écrasé ; pour changer son mot de passe, passer par le profil.
+3. Se connecter avec `demandeur-test@local.test` et ce mot de passe.
+
+**Avant toute vraie mise en production** :
+
+```powershell
+# Liste les comptes de test sans rien supprimer (par défaut)
+pnpm --filter @eenv/backend purge:test-accounts
+# Supprime ces comptes, leurs demandes, les occupations nées de ces demandes,
+# leurs demandes de promotion, sessions et jetons
+pnpm --filter @eenv/backend purge:test-accounts --execute
+```
+
+Sur Render (shell du service) : `node apps/backend/dist/scripts/purge-test-accounts.js`.
+Chaque passage écrit un journal horodaté dans `data/logs/test-cleanup-<date>.log`.
+Retirer ensuite `TEST_DEMANDEUR_PASSWORD`, sinon le compte est recréé au démarrage suivant.
