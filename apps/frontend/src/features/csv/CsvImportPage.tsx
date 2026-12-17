@@ -1,17 +1,12 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload } from 'pixelarticons/react';
 import { useState } from 'react';
 import type * as React from 'react';
-import type { ImportResult } from '@eenv/shared';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { toast } from '@/components/ui/toast';
-import { FormAlert } from '@/features/auth/FormAlert';
-import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { CsvExportButton } from './CsvExportButton';
+import { ImportReview } from './ImportReview';
 import { previewRows } from './csvPreview';
 
 type Kind = 'occupations' | 'reservation-requests';
@@ -28,58 +23,16 @@ const COLUMNS: Record<Kind, string> = {
     'demandeur_email ; team_name ; test_type ; environment_code ; start_at ; end_at (+ project_name, needs_performance, mep_date, apps_versions_free_text, note, status = pending)',
 };
 
-export function ResultTable({ result, summary }: { result: ImportResult; summary?: string }) {
-  return (
-    <div className="mt-4 flex flex-col gap-2 text-[13px]">
-      <p role="status" className="font-medium text-label">
-        {summary ??
-          `${String(result.successCount)} ligne(s) importée(s), ${String(result.failedRows.length)} en erreur.`}
-      </p>
-      {result.failedRows.length > 0 && (
-        <table className="w-full text-left">
-          <thead className="text-label-2">
-            <tr>
-              <th className="w-20 py-1 font-medium">Ligne</th>
-              <th className="py-1 font-medium">Erreurs</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-separator">
-            {result.failedRows.map((row) => (
-              <tr key={row.rowNumber}>
-                <td className="py-1.5 align-top tabular-nums">{row.rowNumber}</td>
-                <td className="py-1.5 text-danger">{row.errors.join(' · ')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
-
 /** Valideurs import CSV files (Excel « CSV UTF-8 ») and export the data. */
 export function CsvImportPage() {
-  const queryClient = useQueryClient();
   const [kind, setKind] = useState<Kind>('occupations');
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string[][]>([]);
-  const [strict, setStrict] = useState(true);
   const [dragging, setDragging] = useState(false);
-
-  const upload = useMutation({
-    mutationFn: (selected: File) => api.importCsv(kind, selected, strict),
-    onSuccess: async (result) => {
-      if (result.successCount > 0) {
-        await queryClient.invalidateQueries(); // occupations and requests both change
-        toast(`${result.successCount} ligne(s) importée(s)`);
-      }
-    },
-  });
 
   function choose(selected: File | undefined) {
     if (!selected) return;
     setFile(selected);
-    upload.reset();
     void selected.text().then((text) => {
       setPreview(previewRows(text));
     });
@@ -103,7 +56,6 @@ export function CsvImportPage() {
               value={kind}
               onValueChange={(next) => {
                 setKind(next);
-                upload.reset();
               }}
               options={KINDS}
             />
@@ -175,28 +127,16 @@ export function CsvImportPage() {
             </div>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-[13px] text-label">
-              <input
-                type="checkbox"
-                checked={strict}
-                onChange={(event) => {
-                  setStrict(event.target.checked);
-                }}
-              />
-              Tout ou rien (rien n’est importé si une ligne est en erreur)
-            </label>
-            <Button
-              disabled={!file || upload.isPending}
-              onClick={() => {
-                if (file) upload.mutate(file);
-              }}
-            >
-              {upload.isPending ? 'Import…' : 'Importer'}
-            </Button>
-          </div>
-          {upload.isError && <FormAlert>{upload.error.message}</FormAlert>}
-          {upload.data && <ResultTable result={upload.data} />}
+          <p className="mt-4 mb-2 text-xs text-label-2">
+            L’analyse ne modifie rien : elle liste les lignes illisibles, les doublons et les
+            incohérences avec les données existantes, que tu arbitres avant de valider.
+          </p>
+          {/* A new file or kind starts a new review. */}
+          <ImportReview
+            key={`${kind}-${file ? `${file.name}-${String(file.lastModified)}` : 'none'}`}
+            kind={kind}
+            file={file}
+          />
         </Card>
 
         <Card>

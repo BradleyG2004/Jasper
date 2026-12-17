@@ -324,17 +324,51 @@ export type JasperEvent =
   | { type: 'done'; model?: string }
   | { type: 'error'; code: JasperErrorCode; message: string; retryable: boolean };
 
-/** POST /api/csv/import/* — lines are numbered as in Excel (header = line 1). */
-export interface ImportResult {
-  successCount: number;
-  failedRows: { rowNumber: number; errors: string[] }[];
+/**
+ * Every import is reviewed before anything is written. Step 1 (POST the file): the analysis.
+ * Step 2 (POST the same file with `?decisions=`): the changes, by the user's choices.
+ * Lines are numbered as in Excel.
+ */
+export interface ImportFailedRow {
+  rowNumber: number;
+  errors: string[];
 }
 
-/** POST /api/env-releases/import: all or nothing, `successCount` = added + updated. */
-export interface PlanningImportResult extends ImportResult {
+/** One option offered for a conflict; `skip` is always one of them. */
+export interface ImportChoice {
+  value: string;
+  label: string;
+}
+
+export interface ImportItem {
+  /** Stable from one analysis to the next of the same file: the key of the decisions. */
+  key: string;
+  rowNumber: number;
+  /** What the line holds, in a few words: « FTPM · 4.46 · 28/01/2027 ». */
+  label: string;
+  /**
+   * new: added unless the user leaves it out · same: already there, ignored ·
+   * conflict: an inconsistency (date mismatch, duplicate, overlap…) the user must settle.
+   */
+  status: 'new' | 'same' | 'conflict';
+  issues: string[];
+  /** For a conflict: the options, none preselected. */
+  choices: ImportChoice[];
+}
+
+export interface ImportAnalysis {
+  items: ImportItem[];
+  /** Unreadable lines: never imported, listed so the file can be fixed. */
+  failedRows: ImportFailedRow[];
+}
+
+/** key → choice value; a `new` item set to `skip` is left out. */
+export type ImportDecisions = Record<string, string>;
+
+export interface ImportOutcome {
   added: number;
   updated: number;
-  unchanged: number;
+  skipped: number;
 }
 
 // ---------------------------------------------------------------------------

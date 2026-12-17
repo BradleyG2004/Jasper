@@ -1,6 +1,8 @@
 /**
  * /api/csv — imports (valideur only) and exports; /api/me/recap. An imported file is the raw
- * request body (Content-Type: text/csv), so no multipart parser is needed. Behind requireAuth.
+ * request body, so no multipart parser is needed: text/csv for the CSV imports, anything for
+ * the campaigns table (.xlsx or CSV). Every import is analysed first, then applied with the
+ * user's decisions (review.ts). Behind requireAuth.
  */
 import express, { Router, type Request, type Response } from 'express';
 import type { Pool } from 'mysql2/promise';
@@ -17,19 +19,14 @@ import { listOccupationTypes } from '../modules/occupationTypes/occupationTypes.
 import { listRequestOptions } from '../modules/requestOptions/requestOptions.js';
 import { listReservations } from '../reservations/service.js';
 import { occupationsCsv, recapCsv, reservationsCsv } from './export.js';
-import { importOccupations, importReservations } from './import.service.js';
+import { campaignTemplate, planCampaigns } from './campaigns.js';
+import { planCsvOccupations, planCsvReservations } from './import.service.js';
 import { decodeUtf8, parseCsv } from './parse.js';
+import { reviewImport } from './review.js';
 import { OCCUPATION_REQUIRED, RESERVATION_REQUIRED } from './schemas.js';
 import { occupationTemplate, reservationTemplate, type TemplateLists } from './template.js';
 
 const MAX_UPLOAD = '2mb';
-
-const importQuery = z.object({
-  strict: z
-    .enum(['true', 'false'])
-    .optional()
-    .transform((value) => value === 'true'),
-});
 
 const templateParams = z.object({ kind: z.enum(['occupations', 'reservation-requests']) });
 
@@ -81,15 +78,32 @@ export function csvRouter({ pool }: { pool: Pool }): Router {
   const csvBody = express.raw({ type: 'text/csv', limit: MAX_UPLOAD });
 
   router.post('/csv/import/occupations', valideurOnly, csvBody, async (req, res) => {
-    const { strict } = importQuery.parse(req.query);
     const rows = csvRows(req, OCCUPATION_REQUIRED);
-    res.json(await importOccupations(pool, currentUser(req.user), rows, strict));
+    await reviewImport(req, res, pool, () => planCsvOccupations(pool, currentUser(req.user), rows));
   });
 
   router.post('/csv/import/reservation-requests', valideurOnly, csvBody, async (req, res) => {
-    const { strict } = importQuery.parse(req.query);
     const rows = csvRows(req, RESERVATION_REQUIRED);
-    res.json(await importReservations(pool, currentUser(req.user), rows, strict));
+    await reviewImport(req, res, pool, () =>
+      planCsvReservations(pool, currentUser(req.user), rows),
+    );
+  });
+
+  // The Excel's « Occupation des env » table: .xlsx or CSV, whatever its declared type.
+  const fileBody = express.raw({ type: () => true, limit: MAX_UPLOAD });
+  router.post('/csv/import/campaigns', valideurOnly, fileBody, async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      throw new HttpError(400, 'EMPTY_FILE', 'Fichier vide.');
+    }
+    const bytes = req.body;
+    await reviewImport(req, res, pool, () => planCampaigns(pool, currentUser(req.user), bytes));
+  });
+
+  router.get('/csv/templates/campaigns', valideurOnly, async (_req, res) => {
+    res
+      .attachment('modele-occupation-des-env.xlsx')
+      .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .send(await campaignTemplate(pool));
   });
 
   router.get('/csv/templates/:kind', valideurOnly, async (req, res) => {

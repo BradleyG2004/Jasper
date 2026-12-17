@@ -35,7 +35,7 @@ import { todayDay } from '@/features/grid/lib/weeks';
 import { formatDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { capacityLabel, ENVIRONMENTS_KEY, RELEASES_KEY } from './envDisplay';
-import { PlanningImportModal } from './PlanningImportModal';
+import { ImportModal } from '@/features/csv/ImportModal';
 import { ReleaseChip } from './ReleaseChip';
 
 const DAY_MS = 86_400_000;
@@ -643,11 +643,16 @@ export function EnvironmentsPage() {
           setEditing(null);
         }}
       />
-      <PlanningImportModal
+      <ImportModal
+        kind="planning"
         open={importing}
         onClose={() => {
           setImporting(false);
         }}
+        title="Importer le planning des versions"
+        description="Une ligne par version P@, une colonne par environnement, la date d’installation dans la case : le tableau de l’onglet Param de l’Excel."
+        help="Le modèle contient le planning actuel : complète-le ou corrige des dates, puis dépose-le tel quel (.xlsx) ou enregistré en « CSV UTF-8 ». L’analyse montre les dates qui changent, les doublons et les versions dans le désordre : tu choisis avant que rien ne soit écrit. Rien n’est jamais supprimé."
+        templatePath="/api/env-releases/template"
       />
       <ReleaseModal
         envCode={releaseFor}

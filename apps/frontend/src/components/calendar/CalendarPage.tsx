@@ -2,12 +2,13 @@ import type { Occupation, ReservationDraftBody } from '@eenv/shared';
 import { PROD_ENV_CODE, type OccupationPatch } from '@eenv/shared/reservations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
-import { Plus, Printer, WarningDiamond } from 'pixelarticons/react';
+import { Plus, Printer, Upload, WarningDiamond } from 'pixelarticons/react';
 import { useMemo, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
+import { ImportModal } from '@/features/csv/ImportModal';
 import { FilterBanner } from '@/features/filters/FilterBanner';
 import { gridScaleOf, matchesQuery } from '@/features/filters/filterState';
 import { useFilterState } from '@/features/filters/useFilterState';
@@ -48,6 +49,7 @@ const DEFAULT_TYPE = 'intervention';
 
 export function CalendarPage() {
   const { filters, update, reset } = useFilterState();
+  const [importing, setImporting] = useState(false);
   const [selected, setSelected] = useState<Occupation | null>(null);
   // A Jasper creation draft is dismissed once its occupation exists.
   const [creating, setCreating] = useState<(CreateRequest & { actionId?: string }) | null>(null);
@@ -144,16 +146,27 @@ export function CalendarPage() {
       actions={
         <div className="flex items-center gap-2">
           {isValideur && (
-            <Button
-              size="sm"
-              aria-label="Créer une campagne"
-              onClick={() => {
-                const today = todayDay();
-                openCreate(today, today);
-              }}
-            >
-              <Plus aria-hidden />
-            </Button>
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setImporting(true);
+                }}
+              >
+                <Upload aria-hidden /> Importer
+              </Button>
+              <Button
+                size="sm"
+                aria-label="Créer une campagne"
+                onClick={() => {
+                  const today = todayDay();
+                  openCreate(today, today);
+                }}
+              >
+                <Plus aria-hidden />
+              </Button>
+            </>
           )}
         </div>
       }
@@ -329,6 +342,17 @@ export function CalendarPage() {
           }}
         />
       </div>
+      <ImportModal
+        kind="campaigns"
+        open={importing}
+        onClose={() => {
+          setImporting(false);
+        }}
+        title="Importer des campagnes"
+        description="Le tableau de l’onglet « Occupation des env » de l’Excel : Env, Campagne, Début, Fin, Interlocuteur, Type, Utilisation, Commentaire."
+        help="Remplis le modèle, ou dépose directement l’Excel de contexte (son onglet « Occupation des env » est lu). L’analyse liste les doublons, les campagnes déjà présentes à d’autres dates, les dépassements de capacité et les utilisations pendant une intervention : tu choisis avant que rien ne soit écrit."
+        templatePath="/api/csv/templates/campaigns"
+      />
     </AppLayout>
   );
 }

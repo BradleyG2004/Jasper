@@ -2,23 +2,28 @@
  * P@ release planning, in the shape of the Excel's Param!TAB_versions table: one row per
  * release (« Version P@ » first), one column per environment, the install date in the cell.
  * Valideurs download it filled with today's releases, edit it in Excel and import it back
- * (.xlsx as is, or saved as CSV UTF-8). The import adds new releases and moves changed
- * dates, all or nothing; it never deletes.
+ * (.xlsx as is, or saved as CSV UTF-8), after reviewing what differs from the base: a date
+ * that moves, a release listed twice, versions installed out of order. It never deletes.
  */
 import { randomUUID } from 'node:crypto';
-import Papa from 'papaparse';
-import type { Pool, RowDataPacket } from 'mysql2/promise';
-import type { PlanningImportResult, User } from '@eenv/shared';
+import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
+import type { EnvRelease, ImportFailedRow, User } from '@eenv/shared';
 import { PROD_ENV_CODE, releaseInputSchema } from '@eenv/shared/reservations';
 import { writeAudit } from '../audit.js';
-import { DELIMITER, decodeUtf8 } from '../csv/parse.js';
-import { isoFromFrench } from '../csv/schemas.js';
+import {
+  ADD,
+  cellDay,
+  flag,
+  frDay,
+  type ImportPlan,
+  type PlannedItem,
+  skipChoice,
+  tableRows,
+  type Write,
+} from '../csv/review.js';
 import { templateXlsx } from '../csv/template.js';
-import { readFirstSheet } from '../csv/xlsx.js';
-import { withTransaction } from '../db/transaction.js';
 import { listReleases } from '../modules/environments/environments.repository.js';
 
-const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
 /** The Excel names FTPM « TST » (docs/unification.md). */
 const ALIASES: Record<string, string> = { TST: 'FTPM' };
 
@@ -26,26 +31,18 @@ export interface PlannedRelease {
   envCode: string;
   releaseLabel: string;
   installedOn: string;
-}
-
-/** A cell date: Excel serial day (.xlsx), JJ/MM/AAAA (CSV of a French Excel) or AAAA-MM-JJ. */
-function dayOf(cell: string): string {
-  if (/^\d+(\.\d+)?$/.test(cell)) {
-    return new Date(EXCEL_EPOCH + Math.floor(Number(cell)) * 86_400_000).toISOString().slice(0, 10);
-  }
-  return isoFromFrench(cell);
+  rowNumber: number;
 }
 
 /**
- * Releases of a planning table. The header is the first row naming an environment (else the
- * first non-empty one); a column whose header
- * is not a known environment is an error only where it holds dates. A release listed twice
- * for an environment keeps its last date (the Excel's TST 4.38). Rows are numbered as in Excel.
+ * Every dated cell of a planning table, duplicates included. The header is the first row naming
+ * an environment (else the first non-empty one); a column whose header is not a known
+ * environment is an error only where it holds dates. Rows are numbered as in Excel.
  */
 export function parsePlanning(
   rows: readonly (readonly string[])[],
   envCodes: ReadonlySet<string>,
-): { releases: PlannedRelease[]; failedRows: PlanningImportResult['failedRows'] } {
+): { releases: PlannedRelease[]; failedRows: ImportFailedRow[] } {
   const trimmed = rows.map((row) => row.map((cell) => cell.trim()));
   const codesOf = (row: readonly string[]) =>
     row.map((cell) => {
@@ -56,9 +53,10 @@ export function parsePlanning(
   const found = trimmed.findIndex((row) => codesOf(row).some((code) => envCodes.has(code)));
   const headerAt = found < 0 ? trimmed.findIndex((row) => row.some((cell) => cell !== '')) : found;
   const header = codesOf(trimmed[headerAt] ?? []);
-  const releases = new Map<string, PlannedRelease>();
-  const failedRows: PlanningImportResult['failedRows'] = [];
+  const releases: PlannedRelease[] = [];
+  const failedRows: ImportFailedRow[] = [];
   trimmed.slice(headerAt + 1).forEach((row, i) => {
+    const rowNumber = headerAt + i + 2;
     const errors: string[] = [];
     const label = row[0] ?? '';
     row.slice(1).forEach((cell, c) => {
@@ -70,7 +68,7 @@ export function parsePlanning(
       }
       const parsed = releaseInputSchema.safeParse({
         releaseLabel: label,
-        installedOn: dayOf(cell),
+        installedOn: cellDay(cell),
       });
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
@@ -79,20 +77,40 @@ export function parsePlanning(
         errors.push(`${envCode} : ${what ?? 'valeur invalide'}`);
         return;
       }
-      releases.set(`${envCode} ${parsed.data.releaseLabel}`, { envCode, ...parsed.data });
+      releases.push({ envCode, ...parsed.data, rowNumber });
     });
-    if (errors.length > 0) failedRows.push({ rowNumber: headerAt + i + 2, errors });
+    if (errors.length > 0) failedRows.push({ rowNumber, errors });
   });
-  return { releases: [...releases.values()], failedRows };
+  return { releases, failedRows };
 }
 
-/** The rows of an uploaded planning: .xlsx (zip signature) or CSV UTF-8 with « ; ». */
-export function planningRows(bytes: Buffer): string[][] {
-  if (bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))) {
-    return readFirstSheet(bytes);
+/** `4.46` → [4, 46]; null for labels that are not a plain version (`LIC 4.37.1`). */
+const versionOf = (label: string): number[] | null =>
+  /^\d+(\.\d+)+$/.test(label) ? label.split('.').map(Number) : null;
+
+function compareVersions(a: number[], b: number[]): number {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    if (d !== 0) return d;
   }
-  return Papa.parse<string[]>(decodeUtf8(bytes), { delimiter: DELIMITER, skipEmptyLines: true })
-    .data;
+  return 0;
+}
+
+/**
+ * Pairs of versions installed out of order on one environment once `planned` replaces the
+ * current dates: a later version dated before an earlier one (the Excel's PROD 4.46).
+ */
+export function outOfOrder(
+  dates: ReadonlyMap<string, string>,
+): { earlier: string; later: string }[] {
+  const versions = [...dates]
+    .map(([label, day]) => ({ label, day, version: versionOf(label) }))
+    .filter((v): v is { label: string; day: string; version: number[] } => v.version !== null)
+    .sort((a, b) => compareVersions(a.version, b.version));
+  return versions.flatMap((v, i) => {
+    const previous = versions[i - 1];
+    return previous && v.day < previous.day ? [{ earlier: previous.label, later: v.label }] : [];
+  });
 }
 
 interface EnvRow extends RowDataPacket {
@@ -100,54 +118,147 @@ interface EnvRow extends RowDataPacket {
   code: string;
 }
 
-export async function importPlanning(
-  pool: Pool,
-  actor: User,
-  bytes: Buffer,
-): Promise<PlanningImportResult> {
+/** The review of an uploaded planning against the releases in base. */
+export async function planPlanning(pool: Pool, actor: User, bytes: Buffer): Promise<ImportPlan> {
   const [envs] = await pool.query<EnvRow[]>('SELECT id, code FROM eenv_environments');
   const envIds = new Map(envs.map((e) => [e.code, e.id]));
-  const { releases, failedRows } = parsePlanning(planningRows(bytes), new Set(envIds.keys()));
-  const result = { added: 0, updated: 0, unchanged: 0, successCount: 0, failedRows };
-  if (failedRows.length > 0) return result;
+  const { releases, failedRows } = parsePlanning(tableRows(bytes), new Set(envIds.keys()));
+  return { items: reviewPlanning(actor, envIds, releases, await listReleases(pool)), failedRows };
+}
 
-  await withTransaction(pool, async (conn) => {
-    const existing = new Map(
-      (await listReleases(conn)).map((r) => [`${r.envCode} ${r.releaseLabel}`, r]),
-    );
-    for (const release of releases) {
-      const before = existing.get(`${release.envCode} ${release.releaseLabel}`);
-      if (before?.installedOn === release.installedOn) {
-        result.unchanged++;
-        continue;
+/** The items of the review; pure, the writes run only when chosen. */
+export function reviewPlanning(
+  actor: User,
+  envIds: ReadonlyMap<string, string>,
+  releases: readonly PlannedRelease[],
+  current: readonly EnvRelease[],
+): PlannedItem[] {
+  const existing = new Map(current.map((r) => [keyOf(r), r]));
+
+  const groups = new Map<string, PlannedRelease[]>();
+  for (const r of releases) groups.set(keyOf(r), [...(groups.get(keyOf(r)) ?? []), r]);
+
+  const write =
+    (release: PlannedRelease, before: EnvRelease | undefined): Write =>
+    async (conn) =>
+      saveRelease(conn, actor, envIds, release, before);
+
+  const items: PlannedItem[] = [];
+  const byKey = new Map<string, PlannedItem>();
+  for (const [key, cells] of groups) {
+    const [first] = cells;
+    if (!first) continue;
+    const before = existing.get(key);
+    const days = [...new Set(cells.map((c) => c.installedOn))];
+    const item: PlannedItem = {
+      key: `${first.envCode}|${first.releaseLabel}`,
+      rowNumber: first.rowNumber,
+      label: `${first.envCode} · ${first.releaseLabel} · ${days.map(frDay).join(' ou ')}`,
+      status: 'new',
+      issues: [],
+      choices: [],
+      writes: {},
+    };
+    if (days.length > 1) {
+      // Listed twice with different dates: the user keeps one.
+      item.status = 'conflict';
+      item.issues.push(
+        `En double dans le fichier : ${cells.map((c) => `${frDay(c.installedOn)} (ligne ${String(c.rowNumber)})`).join(', ')}`,
+      );
+      if (before) item.issues.push(`En base : ${frDay(before.installedOn)}`);
+      // The file date equal to the stored one is the « keep » choice below.
+      for (const day of days.filter((d) => d !== before?.installedOn)) {
+        const cell = cells.find((c) => c.installedOn === day) ?? first;
+        item.choices.push({ value: day, label: `Garder le ${frDay(day)}` });
+        item.writes[day] = write(cell, before);
       }
-      const id = before?.id ?? randomUUID();
-      if (before) {
-        await conn.execute('UPDATE eenv_env_releases SET installed_on = ? WHERE id = ?', [
-          release.installedOn,
-          id,
-        ]);
-        result.updated++;
-      } else {
-        await conn.execute(
-          `INSERT INTO eenv_env_releases (id, environment_id, release_label, installed_on)
-           VALUES (?, ?, ?, ?)`,
-          [id, envIds.get(release.envCode) ?? null, release.releaseLabel, release.installedOn],
-        );
-        result.added++;
-      }
-      await writeAudit(conn, {
-        entityType: 'env_release',
-        entityId: id,
-        action: before ? 'update' : 'create',
-        actor: actor.email,
-        before: before && { installedOn: before.installedOn },
-        after: { ...release, source: 'planning' },
-      });
+      item.choices.push(
+        skipChoice(before ? `Garder la date en base (${frDay(before.installedOn)})` : 'Ignorer'),
+      );
+    } else if (before?.installedOn === first.installedOn) {
+      item.status = 'same';
+      if (cells.length > 1) item.issues.push('En double dans le fichier, même date');
+    } else if (before) {
+      item.status = 'conflict';
+      item.issues.push(
+        `Date différente : ${frDay(before.installedOn)} en base, ${frDay(first.installedOn)} dans le fichier`,
+      );
+      item.choices = [
+        { value: 'file', label: `Prendre le ${frDay(first.installedOn)} (fichier)` },
+        skipChoice(`Garder le ${frDay(before.installedOn)} (base)`),
+      ];
+      item.writes.file = write(first, before);
+    } else {
+      item.writes[ADD] = write(first, undefined);
     }
+    items.push(item);
+    byKey.set(key, item);
+  }
+
+  // Versions out of order once the file's dates are taken (duplicates left aside).
+  const planned = new Map<string, Map<string, string>>();
+  for (const r of existing.values()) setDay(planned, r.envCode, r.releaseLabel, r.installedOn);
+  for (const [key, cells] of groups) {
+    const days = new Set(cells.map((c) => c.installedOn));
+    const [first] = cells;
+    if (first && days.size === 1 && byKey.get(key)?.status !== 'same') {
+      setDay(planned, first.envCode, first.releaseLabel, first.installedOn);
+    }
+  }
+  for (const [envCode, dates] of planned) {
+    for (const { earlier, later } of outOfOrder(dates)) {
+      const message = `Ordre incohérent sur ${envCode} : ${later} le ${frDay(dates.get(later) ?? '')}, avant ${earlier} le ${frDay(dates.get(earlier) ?? '')}`;
+      for (const label of [earlier, later]) {
+        const item = byKey.get(`${envCode} ${label}`);
+        if (item && item.status !== 'same') flag(item, message);
+      }
+    }
+  }
+  return items;
+}
+
+const keyOf = (r: { envCode: string; releaseLabel: string }) => `${r.envCode} ${r.releaseLabel}`;
+
+function setDay(map: Map<string, Map<string, string>>, env: string, label: string, day: string) {
+  const dates = map.get(env) ?? new Map<string, string>();
+  dates.set(label, day);
+  map.set(env, dates);
+}
+
+async function saveRelease(
+  conn: PoolConnection,
+  actor: User,
+  envIds: ReadonlyMap<string, string>,
+  release: PlannedRelease,
+  before: EnvRelease | undefined,
+): Promise<'added' | 'updated'> {
+  const id = before?.id ?? randomUUID();
+  if (before) {
+    await conn.execute('UPDATE eenv_env_releases SET installed_on = ? WHERE id = ?', [
+      release.installedOn,
+      id,
+    ]);
+  } else {
+    await conn.execute(
+      `INSERT INTO eenv_env_releases (id, environment_id, release_label, installed_on)
+       VALUES (?, ?, ?, ?)`,
+      [id, envIds.get(release.envCode) ?? null, release.releaseLabel, release.installedOn],
+    );
+  }
+  await writeAudit(conn, {
+    entityType: 'env_release',
+    entityId: id,
+    action: before ? 'update' : 'create',
+    actor: actor.email,
+    before: before && { installedOn: before.installedOn },
+    after: {
+      envCode: release.envCode,
+      releaseLabel: release.releaseLabel,
+      installedOn: release.installedOn,
+      source: 'planning',
+    },
   });
-  result.successCount = result.added + result.updated;
-  return result;
+  return before ? 'updated' : 'added';
 }
 
 /** Today's planning as the template: active environments, PROD last, releases by date. */

@@ -1,5 +1,5 @@
 /**
- * Reads the first sheet of an .xlsx as rows of text: shared and inline strings as written,
+ * Reads one sheet of an .xlsx as rows of text: shared and inline strings as written,
  * numbers (dates included: Excel serial days) as their stored value. Zip and XML by hand,
  * like template.ts: no spreadsheet dependency for one table.
  */
@@ -69,11 +69,20 @@ function columnIndex(ref: string): number {
   return n - 1;
 }
 
-export function readFirstSheet(bytes: Buffer): string[][] {
+/** The sheet called `name` (case and spaces ignored), else the first one. */
+export function readSheet(bytes: Buffer, name?: string): string[][] {
   const files = unzip(bytes);
-  const read = (name: string) => files.get(name)?.toString('utf8');
-  const workbook = read('xl/workbook.xml') ?? '';
-  const relId = /<sheet\b[^>]*\br:id="([^"]+)"/.exec(workbook)?.[1];
+  const read = (entry: string) => files.get(entry)?.toString('utf8');
+  const sheets = [...(read('xl/workbook.xml') ?? '').matchAll(/<sheet\b[^>]*>/g)].map((m) => m[0]);
+  const wanted = name?.trim().toLowerCase();
+  const tag =
+    sheets.find(
+      (t) =>
+        decode(/\bname="([^"]*)"/.exec(t)?.[1] ?? '')
+          .trim()
+          .toLowerCase() === wanted,
+    ) ?? sheets[0];
+  const relId = /\br:id="([^"]+)"/.exec(tag ?? '')?.[1];
   const rels = read('xl/_rels/workbook.xml.rels') ?? '';
   const target = [...rels.matchAll(/<Relationship\b[^>]*>/g)]
     .map((m) => m[0])

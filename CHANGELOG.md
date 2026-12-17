@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.13.0] — 2026-12-17 — Imports arbitrés, tableau des campagnes, avertissement MEP
+
+### Ajouté
+
+- **Import du tableau des campagnes** depuis le Calendrier (valideurs) : l'onglet
+  « Occupation des env » de l'Excel de contexte (ou l'Excel entier), ou le modèle fourni.
+  Types déduits des noms (Refresh, Montée de version, MAJ…), vacations reconnues
+  ([docs/csv-formats.md](docs/csv-formats.md)).
+- **Tous les imports s'analysent avant d'écrire** : lignes illisibles, doublons dans le
+  fichier ou avec la base, campagne déjà présente à d'autres dates, capacité dépassée,
+  utilisation pendant une intervention, date de version différente ou dans le désordre, MEP
+  antérieure au début. Le valideur arbitre chaque conflit, peut écarter des lignes, puis valide.
+
+### Modifié
+
+- Date de MEP antérieure au début de l'utilisation : avertissement encadré sous les dates du
+  formulaire de demande, pastille sur la fiche de la demande, conflit à l'import.
+- La case « Tout ou rien » de l'import CSV disparaît : l'analyse la remplace.
+
+### Corrigé
+
+- Deux lignes ne peuvent plus « remplacer » la même campagne dans un import : la validation
+  est refusée, rien n'est écrit.
+- Tests d'intégration MySQL de nouveau au vert (194/194) : jeu de données chargé par le
+  nouvel import, libellé d'équipe du récap, option d'équipe recréée à chaque passage.
+
 ## [0.12.0] — 2026-12-17 — Import du planning, barre du calendrier, thème sombre noir
 
 ### Ajouté

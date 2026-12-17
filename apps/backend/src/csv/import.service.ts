@@ -1,16 +1,16 @@
 /**
- * CSV imports. Strict: one transaction, nothing is written if a row fails. Tolerant: each row
- * in its own transaction, valid rows are kept. Imports send no mail.
+ * CSV imports, reviewed like every import (review.ts): unreadable lines are reported, the
+ * others become new, already there, or conflicts the user settles. Imports send no mail.
  */
-import { randomUUID } from 'node:crypto';
-import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
-import type { ImportResult, User } from '@eenv/shared';
-import { createReservationSchema, PROD_ENV_CODE } from '@eenv/shared/reservations';
-import { writeAudit } from '../audit.js';
-import { withTransaction } from '../db/transaction.js';
-import { HttpError } from '../http/errors.js';
+import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { ImportFailedRow, User } from '@eenv/shared';
+import { createReservationSchema, mepWarning, PROD_ENV_CODE } from '@eenv/shared/reservations';
+import { listRequestOptions } from '../modules/requestOptions/requestOptions.js';
 import { insertReservation } from '../reservations/service.js';
+import { dayPeriod } from '../reservations/suggest.js';
+import { loadRefs, type OccupationCandidate, planOccupations } from './occupationPlan.js';
 import type { CsvRow } from './parse.js';
+import { ADD, flag, frDay, type ImportPlan, type PlannedItem, skipChoice } from './review.js';
 import {
   issuesOf,
   occupationRowSchema,
@@ -18,148 +18,67 @@ import {
   reservationRowSchema,
 } from './schemas.js';
 
-/** A problem of one row, reported to the user; any other error aborts the import. */
-class RowError extends Error {
-  constructor(readonly errors: string[]) {
-    super(errors.join(' ; '));
-  }
-}
-
-class StrictRollback extends Error {}
-
-/** `prepare` checks a row without the DB (throws RowError); `write` stores it. */
-async function runImport<T>(
-  pool: Pool,
-  rows: CsvRow[],
-  strict: boolean,
-  prepare: (row: CsvRow) => T,
-  write: (conn: PoolConnection, value: T) => Promise<void>,
-): Promise<ImportResult> {
-  const failedRows: ImportResult['failedRows'] = [];
-  const record = (line: number, err: unknown): void => {
-    if (err instanceof RowError) failedRows.push({ rowNumber: line, errors: err.errors });
-    // Lookups inside write (unknown environment, application…) answer 400.
-    else if (err instanceof HttpError && err.status === 400) {
-      failedRows.push({ rowNumber: line, errors: [err.message] });
-    } else throw err;
-  };
-
-  if (!strict) {
-    let successCount = 0;
-    for (const row of rows) {
-      try {
-        const value = prepare(row);
-        await withTransaction(pool, (conn) => write(conn, value));
-        successCount++;
-      } catch (err) {
-        record(row.line, err);
-      }
-    }
-    return { successCount, failedRows };
-  }
-
-  try {
-    await withTransaction(pool, async (conn) => {
-      // Every row is still checked, so the report lists all the problems at once.
-      for (const row of rows) {
-        try {
-          await write(conn, prepare(row));
-        } catch (err) {
-          record(row.line, err);
-        }
-      }
-      if (failedRows.length > 0) throw new StrictRollback();
-    });
-  } catch (err) {
-    if (!(err instanceof StrictRollback)) throw err;
-  }
-  return { successCount: failedRows.length > 0 ? 0 : rows.length, failedRows };
-}
-
 interface CodeRow extends RowDataPacket {
   id: string;
   code: string;
-  requires_requester?: number;
-  category?: 'utilisation' | 'intervention';
 }
 
-async function codeMap(pool: Pool, sql: string): Promise<Map<string, CodeRow>> {
-  const [rows] = await pool.query<CodeRow[]>(sql);
-  return new Map(rows.map((row) => [row.code, row]));
-}
-
-const isMidnight = (date: Date): boolean => date.getTime() % 86_400_000 === 0;
-
-export async function importOccupations(
+export async function planCsvOccupations(
   pool: Pool,
   actor: User,
   rows: CsvRow[],
-  strict: boolean,
-): Promise<ImportResult> {
-  // Reference tables are small: loaded once rather than looked up per row.
-  const [envs, types, apps] = await Promise.all([
-    codeMap(pool, 'SELECT id, code FROM eenv_environments WHERE is_active = 1'),
-    codeMap(pool, 'SELECT id, code, requires_requester, category FROM eenv_occupation_types'),
-    codeMap(pool, 'SELECT id, code FROM eenv_applications WHERE is_active = 1'),
-  ]);
-
-  const prepare = ({ values }: CsvRow) => {
+): Promise<ImportPlan> {
+  const refs = await loadRefs(pool);
+  const [apps] = await pool.query<CodeRow[]>(
+    'SELECT id, code FROM eenv_applications WHERE is_active = 1',
+  );
+  const appIds = new Map(apps.map((a) => [a.code, a.id]));
+  const failedRows: ImportFailedRow[] = [];
+  const candidates: OccupationCandidate[] = [];
+  for (const { line, values } of rows) {
     const parsed = occupationRowSchema.safeParse(values);
-    if (!parsed.success) throw new RowError(issuesOf(parsed.error));
+    if (!parsed.success) {
+      failedRows.push({ rowNumber: line, errors: issuesOf(parsed.error) });
+      continue;
+    }
     const row = parsed.data;
-    const env = envs.get(row.environment_code);
-    const type = types.get(row.type_code);
-    const app = row.application_code === undefined ? null : apps.get(row.application_code);
+    const env = refs.envs.get(row.environment_code);
+    const type = refs.types.get(row.type_code);
+    const appId = row.application_code === undefined ? null : appIds.get(row.application_code);
     const errors: string[] = [];
-    if (!env) errors.push(`environment_code : ${row.environment_code} inconnu ou inactif`);
+    if (!env?.isActive) {
+      errors.push(`environment_code : ${row.environment_code} inconnu ou inactif`);
+    }
     if (!type) errors.push(`type_code : ${row.type_code} inconnu`);
-    else if (type.requires_requester === 1 && row.requester_email === undefined) {
+    else if (type.requiresRequester && row.requester_email === undefined) {
       errors.push(`requester_email : obligatoire pour le type ${row.type_code}`);
     }
     if (row.environment_code === PROD_ENV_CODE && type?.category === 'utilisation') {
       errors.push('environment_code : la production n’est pas réservable');
     }
-    if (app === undefined) {
+    if (appId === undefined) {
       errors.push(`application_code : ${row.application_code ?? ''} inconnue ou inactive`);
     }
-    if (!env || !type || app === undefined || errors.length > 0) throw new RowError(errors);
-    return { row, envId: env.id, typeId: type.id, appId: app?.id ?? null };
-  };
-
-  // shortcut: no overlap check (the legacy Excel holds overlaps); add one if imports go live.
-  const write = async (conn: PoolConnection, p: ReturnType<typeof prepare>): Promise<void> => {
-    const id = randomUUID();
-    const { row } = p;
-    await conn.execute(
-      `INSERT INTO eenv_occupations
-         (id, environment_id, application_id, type_id, start_at, end_at, all_day, title,
-          description, author_upn, requester_upn, status, source)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'csv')`,
-      [
-        id,
-        p.envId,
-        p.appId,
-        p.typeId,
-        row.start,
-        row.end,
-        isMidnight(row.start) && isMidnight(row.end) ? 1 : 0,
-        row.title,
-        row.description ?? null,
-        row.author_email,
-        row.requester_email ?? null,
-        row.status,
-      ],
-    );
-    await writeAudit(conn, {
-      entityType: 'occupation',
-      entityId: id,
-      action: 'create',
-      actor: actor.email,
-      after: { source: 'csv', envCode: row.environment_code, typeCode: row.type_code },
+    if (!env?.isActive || !type || appId === undefined || errors.length > 0) {
+      failedRows.push({ rowNumber: line, errors });
+      continue;
+    }
+    candidates.push({
+      rowNumber: line,
+      env,
+      type,
+      title: row.title,
+      start: row.start,
+      end: row.end,
+      description: row.description ?? null,
+      requesterUpn: row.requester_email ?? null,
+      requesterLabel: null,
+      authorUpn: row.author_email,
+      appId,
+      status: row.status,
     });
-  };
-
-  return runImport(pool, rows, strict, prepare, write);
+  }
+  return planOccupations(pool, actor, candidates, [], failedRows);
 }
 
 interface UserRow extends RowDataPacket {
@@ -167,30 +86,113 @@ interface UserRow extends RowDataPacket {
   email: string;
 }
 
-/** Imported requests are pending, owned by an existing account (`demandeur_email`). */
-export async function importReservations(
+interface OpenRequestRow extends RowDataPacket {
+  demandeur_id: string;
+  env_code: string | null;
+  start_at: Date;
+  end_at: Date;
+}
+
+/**
+ * Imported requests are pending, owned by an existing account (`demandeur_email`). Conflicts:
+ * the same request already open (pending or approved) or twice in the file, a MEP before the
+ * test starts.
+ */
+export async function planCsvReservations(
   pool: Pool,
   actor: User,
   rows: CsvRow[],
-  strict: boolean,
-): Promise<ImportResult> {
-  const [users] = await pool.query<UserRow[]>('SELECT id, LOWER(email) AS email FROM eenv_users');
+): Promise<ImportPlan> {
+  const [[users], [open], options, refs] = await Promise.all([
+    pool.query<UserRow[]>('SELECT id, LOWER(email) AS email FROM eenv_users'),
+    pool.query<OpenRequestRow[]>(
+      `SELECT r.demandeur_id, e.code AS env_code, r.start_at, r.end_at
+         FROM eenv_reservation_requests r
+         LEFT JOIN eenv_environments e ON e.id = r.environment_id
+        WHERE r.status IN ('pending', 'approved')`,
+    ),
+    listRequestOptions(pool),
+    loadRefs(pool),
+  ]);
   const userIds = new Map(users.map((user) => [user.email, user.id]));
+  const keyOf = (demandeurId: string, envCode: string | null, start: Date, end: Date) =>
+    `${demandeurId}|${envCode ?? ''}|${start.toISOString()}|${end.toISOString()}`;
+  const existing = new Set(
+    open.map((r) => keyOf(r.demandeur_id, r.env_code, r.start_at, r.end_at)),
+  );
+  const activeOption = (kind: string, label: string) =>
+    options.some((o) => o.kind === kind && o.label === label && o.isActive);
 
-  const prepare = ({ values }: CsvRow) => {
+  const failedRows: ImportFailedRow[] = [];
+  const items: PlannedItem[] = [];
+  const seen = new Map<string, number>();
+  for (const { line, values } of rows) {
     const parsed = reservationRowSchema.safeParse(values);
-    if (!parsed.success) throw new RowError(issuesOf(parsed.error));
+    if (!parsed.success) {
+      failedRows.push({ rowNumber: line, errors: issuesOf(parsed.error) });
+      continue;
+    }
     const input = createReservationSchema.safeParse(parsed.data.input);
     const errors = input.success ? [] : issuesOf(input.error, RESERVATION_FIELD_COLUMNS);
-    const demandeurId = userIds.get(parsed.data.demandeurEmail);
-    if (demandeurId === undefined) {
-      errors.push(`demandeur_email : aucun compte ${parsed.data.demandeurEmail}`);
+    const { demandeurEmail } = parsed.data;
+    const { envCode, teamName, testType, startDate, endDate, mepDate } = parsed.data.input;
+    const demandeurId = userIds.get(demandeurEmail);
+    if (demandeurId === undefined) errors.push(`demandeur_email : aucun compte ${demandeurEmail}`);
+    if (envCode === PROD_ENV_CODE) {
+      errors.push('environment_code : la production n’est pas réservable');
+    } else if (!refs.envs.get(envCode)?.isActive) {
+      errors.push(`environment_code : ${envCode} inconnu ou inactif`);
     }
-    if (!input.success || demandeurId === undefined) throw new RowError(errors);
-    return { demandeurId, input: input.data, envCode: parsed.data.input.envCode };
-  };
-
-  return runImport(pool, rows, strict, prepare, async (conn, p) => {
-    await insertReservation(conn, { ...p, auditActor: actor.email });
-  });
+    if (!activeOption('team', teamName))
+      errors.push(`team_name : ${teamName} inconnue ou inactive`);
+    if (!activeOption('test_type', testType)) {
+      errors.push(`test_type : ${testType} inconnu ou inactif`);
+    }
+    if (!input.success || demandeurId === undefined || errors.length > 0) {
+      failedRows.push({ rowNumber: line, errors });
+      continue;
+    }
+    const period = dayPeriod(startDate, endDate);
+    const key = keyOf(demandeurId, envCode, period.start, period.end);
+    const item: PlannedItem = {
+      key: String(line),
+      rowNumber: line,
+      label: `${demandeurEmail} · ${envCode} · du ${frDay(startDate)} au ${frDay(endDate)}`,
+      status: 'new',
+      issues: [],
+      choices: [],
+      writes: {
+        [ADD]: async (conn) => {
+          await insertReservation(conn, {
+            demandeurId,
+            auditActor: actor.email,
+            input: input.data,
+            envCode,
+          });
+          return 'added';
+        },
+      },
+    };
+    items.push(item);
+    const twin = seen.get(key);
+    if (twin !== undefined) {
+      item.status = 'conflict';
+      item.issues.push(`En double dans le fichier (ligne ${String(twin)})`);
+      item.choices = [
+        skipChoice('Ignorer le doublon'),
+        { value: ADD, label: 'Importer quand même' },
+      ];
+      continue;
+    }
+    seen.set(key, line);
+    if (existing.has(key)) {
+      flag(
+        item,
+        'Déjà demandée : même demandeur, environnement et dates (en attente ou approuvée)',
+      );
+    }
+    const mep = mepDate === undefined ? undefined : mepWarning(startDate, mepDate);
+    if (mep) flag(item, mep);
+  }
+  return { items, failedRows };
 }

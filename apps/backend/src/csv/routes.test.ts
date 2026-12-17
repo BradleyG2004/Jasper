@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
-import type { ImportResult } from '@eenv/shared';
+import type { ImportAnalysis } from '@eenv/shared';
 import { openTestDb, seedTestDb, skipWithoutDb, wipeAuthTables } from '../testing/db.js';
 import { signedInClient, startTestApp, type TestApp, type TestClient } from '../testing/http.js';
 
@@ -16,6 +16,9 @@ const OCCUPATIONS = [
   'PERF;utilisation;2027-03-05T08:00:00Z;2027-03-05T12:00:00Z;Matin;ops@example.com;dev@example.com',
   'PROD;utilisation;2027-03-06;2027-03-06;Recette en prod;ops@example.com;dev@example.com',
 ].join('\r\n');
+
+/** Step 2 with no choice to make. */
+const NONE = `decisions=${encodeURIComponent('{}')}`;
 
 async function count(pool: Pool, sql: string): Promise<number> {
   const [rows] = await pool.query<RowDataPacket[]>(sql);
@@ -52,27 +55,28 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
     assert.equal(json.status, 415);
   });
 
-  void it('strict mode writes nothing when a row fails, and lists every failure', async () => {
-    const res = await valideur.upload('/api/csv/import/occupations?strict=true', OCCUPATIONS);
+  void it('analyses first: lists unreadable lines and what would change, writes nothing', async () => {
+    const res = await valideur.upload('/api/csv/import/occupations', `\uFEFF${OCCUPATIONS}`);
     assert.equal(res.status, 200);
-    const result = res.body as ImportResult;
-    assert.equal(result.successCount, 0);
-    assert.deepEqual(result.failedRows, [
+    const analysis = res.body as ImportAnalysis;
+    assert.deepEqual(analysis.failedRows, [
       { rowNumber: 3, errors: ['environment_code : NOPE inconnu ou inactif'] },
       { rowNumber: 4, errors: ['requester_email : obligatoire pour le type utilisation'] },
       { rowNumber: 6, errors: ['environment_code : la production n’est pas réservable'] },
     ]);
+    assert.deepEqual(
+      analysis.items.map((i) => [i.key, i.status]),
+      [
+        ['2', 'new'],
+        ['5', 'new'],
+      ],
+    );
     assert.equal(await csvOccupations(), 0);
   });
 
-  void it('tolerant mode keeps the valid rows, all-day when bounds are midnights', async () => {
-    const res = await valideur.upload('/api/csv/import/occupations', `\uFEFF${OCCUPATIONS}`);
-    const result = res.body as ImportResult;
-    assert.equal(result.successCount, 2);
-    assert.deepEqual(
-      result.failedRows.map((r) => r.rowNumber),
-      [3, 4, 6],
-    );
+  void it('applies the decisions: new lines, all-day when bounds are midnights', async () => {
+    const res = await valideur.upload(`/api/csv/import/occupations?${NONE}`, OCCUPATIONS);
+    assert.deepEqual(res.body, { added: 2, updated: 0, skipped: 0 });
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT title, all_day, end_at FROM eenv_occupations WHERE source = 'csv' ORDER BY start_at",
     );
@@ -87,24 +91,78 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
       await count(pool, "SELECT COUNT(*) AS n FROM eenv_audit_log WHERE action = 'create'"),
       2,
     );
+    // The same file again: everything is already there.
+    const again = (await valideur.upload('/api/csv/import/occupations', OCCUPATIONS))
+      .body as ImportAnalysis;
+    assert.deepEqual(
+      again.items.map((i) => i.status),
+      ['same', 'same'],
+    );
+  });
+
+  void it('makes the user settle a campaign found at other dates', async () => {
+    await valideur.upload(`/api/csv/import/occupations?${NONE}`, OCCUPATIONS);
+    const moved = OCCUPATIONS.replace(
+      '2027-03-01;2027-03-01;Refresh',
+      '2027-03-08;2027-03-09;Refresh',
+    );
+    const analysis = (await valideur.upload('/api/csv/import/occupations', moved))
+      .body as ImportAnalysis;
+    const [conflict] = analysis.items.filter((i) => i.status === 'conflict');
+    assert.equal(conflict?.key, '2');
+    const replace = conflict.choices.find((c) => c.value.startsWith('replace:'));
+    assert.ok(replace, JSON.stringify(conflict.choices));
+
+    const blind = await valideur.upload(`/api/csv/import/occupations?${NONE}`, moved);
+    assert.equal(blind.status, 409);
+    const decided = await valideur.upload(
+      `/api/csv/import/occupations?decisions=${encodeURIComponent(JSON.stringify({ 2: replace.value }))}`,
+      moved,
+    );
+    assert.deepEqual(decided.body, { added: 0, updated: 1, skipped: 1 });
+    assert.equal(
+      await count(
+        pool,
+        "SELECT COUNT(*) AS n FROM eenv_occupations WHERE title = 'Refresh import' AND start_at = '2027-03-08'",
+      ),
+      1,
+    );
+    assert.equal(await csvOccupations(), 2);
   });
 
   void it('imports pending requests for existing accounts, without mails', async () => {
     app.mails.sent.length = 0;
     const csv = [
-      'demandeur_email;project_name;team_name;test_type;environment_code;start_at;end_at;status',
-      `${DEMANDEUR.toUpperCase()};Projet CSV;Intégration;Recette fonctionnelle;perf;2027-04-01;2027-04-03;`,
-      'inconnu@example.com;Projet X;Intégration;Recette fonctionnelle;PERF;2027-04-01;2027-04-03;pending',
-      `${DEMANDEUR};Projet Y;Intégration;Recette fonctionnelle;PERF;2027-04-05;2027-04-04;approved`,
+      'demandeur_email;project_name;team_name;test_type;environment_code;start_at;end_at;mep_date;status',
+      `${DEMANDEUR.toUpperCase()};Projet CSV;Intégration;Recette fonctionnelle;perf;2027-04-01;2027-04-03;;`,
+      'inconnu@example.com;Projet X;Intégration;Recette fonctionnelle;PERF;2027-04-01;2027-04-03;;pending',
+      `${DEMANDEUR};Projet Y;Intégration;Recette fonctionnelle;PERF;2027-04-05;2027-04-04;;approved`,
+      `${DEMANDEUR};Projet Z;Intégration;Recette fonctionnelle;PERF;2027-05-03;2027-05-07;2027-04-30;`,
     ].join('\n');
-    const res = await valideur.upload('/api/csv/import/reservation-requests', csv);
-    assert.equal(res.status, 200);
-    const result = res.body as ImportResult;
-    assert.equal(result.successCount, 1);
-    assert.deepEqual(result.failedRows, [
+    const analysis = (await valideur.upload('/api/csv/import/reservation-requests', csv))
+      .body as ImportAnalysis;
+    assert.deepEqual(analysis.failedRows, [
       { rowNumber: 3, errors: ['demandeur_email : aucun compte inconnu@example.com'] },
       { rowNumber: 4, errors: ['status : seul pending est importable'] },
     ]);
+    assert.deepEqual(
+      analysis.items.map((i) => [i.key, i.status, i.issues]),
+      [
+        ['2', 'new', []],
+        [
+          '5',
+          'conflict',
+          [
+            'La date de MEP est antérieure au début de l’utilisation : vérifie les dates (la demande reste possible).',
+          ],
+        ],
+      ],
+    );
+    const res = await valideur.upload(
+      `/api/csv/import/reservation-requests?decisions=${encodeURIComponent(JSON.stringify({ 5: 'skip' }))}`,
+      csv,
+    );
+    assert.deepEqual(res.body, { added: 1, updated: 0, skipped: 1 });
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT r.status, u.email FROM eenv_reservation_requests r
          JOIN eenv_users u ON u.id = r.demandeur_id WHERE r.project_name = 'Projet CSV'`,
@@ -114,11 +172,17 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
       [['pending', DEMANDEUR]],
     );
     assert.equal(app.mails.sent.length, 0);
+    // Imported again: the open request is flagged, not silently doubled.
+    const again = (await valideur.upload('/api/csv/import/reservation-requests', csv))
+      .body as ImportAnalysis;
+    assert.deepEqual(again.items[0]?.issues, [
+      'Déjà demandée : même demandeur, environnement et dates (en attente ou approuvée)',
+    ]);
   });
 
   void it('exports occupations to valideurs, in a file the import reads back', async () => {
     assert.equal((await demandeur.get('/api/csv/export/occupations')).status, 403);
-    await valideur.upload('/api/csv/import/occupations', OCCUPATIONS);
+    await valideur.upload(`/api/csv/import/occupations?${NONE}`, OCCUPATIONS);
     const res = await valideur.get(
       '/api/csv/export/occupations?from=2027-03-01&to=2027-03-31&env=PERF',
     );
@@ -134,8 +198,8 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
     assert.ok(text.includes('2027-03-05T08:00:00.000Z;2027-03-05T12:00:00.000Z;Matin'), text);
 
     await pool.query("DELETE FROM eenv_occupations WHERE source = 'csv'");
-    const back = await valideur.upload('/api/csv/import/occupations?strict=true', text);
-    assert.deepEqual(back.body, { successCount: 2, failedRows: [] });
+    const back = await valideur.upload(`/api/csv/import/occupations?${NONE}`, text);
+    assert.deepEqual(back.body, { added: 2, updated: 0, skipped: 0 });
   });
 
   void it('limits a demandeur to their own requests, and recaps their period', async () => {
@@ -144,7 +208,7 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
       `${DEMANDEUR};Projet A;Intégration;Recette fonctionnelle;PERF;2027-04-01;2027-04-03`,
       `${VALIDEUR};Projet V;Intégration;Recette fonctionnelle;PERF;2027-04-01;2027-04-03`,
     ].join('\n');
-    await valideur.upload('/api/csv/import/reservation-requests', csv);
+    await valideur.upload(`/api/csv/import/reservation-requests?${NONE}`, csv);
 
     const mine = await demandeur.get('/api/csv/export/reservations?demandeur=' + VALIDEUR);
     assert.match(mine.headers.get('content-disposition') ?? '', /reservations-mine-/);
@@ -172,7 +236,7 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
       /recap-moi-2027-04-01-au-2027-04-30\.csv/,
     );
     assert.deepEqual((recap.body as string).trim().split('\r\n').slice(1), [
-      'demande;PERF;2027-04-01;2027-04-03;Projet A — Équipe A;;pending',
+      'demande;PERF;2027-04-01;2027-04-03;Projet A — Intégration;;pending',
     ]);
     assert.equal((await demandeur.get('/api/me/recap?period_start=2027-04-01')).status, 400);
   });

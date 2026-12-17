@@ -88,20 +88,51 @@ part. Importer une demande déjà approuvée demanderait de créer l'occupation 
 conflits : on l'approuve ensuite dans « Demandes à traiter ». À l'export, un demandeur
 n'obtient que ses propres demandes, quel que soit le filtre `demandeur`.
 
-## Tout ou rien, ou tolérant
+## Analyse, arbitrage, validation
 
-- **Tout ou rien** (`?strict=true`, coché par défaut) : une seule transaction ; si une ligne
-  est en erreur, rien n'est importé et le rapport liste toutes les lignes fautives.
-- **Tolérant** : chaque ligne valide est enregistrée, les autres sont listées.
+Tout import (CSV campagnes et demandes, tableau des campagnes, planning des versions) se fait
+en deux temps, sans jamais rien écrire avant la validation :
 
-Réponse :
+1. **Analyse** — `POST` du fichier sans paramètre. Rien n'est écrit. La réponse classe chaque
+   ligne : `new` (sera ajoutée), `same` (déjà présente, ignorée), `conflict` (incohérence à
+   arbitrer) ; les lignes illisibles sont dans `failedRows` et ne sont jamais importées.
+2. **Validation** — le même fichier, avec `?decisions={"<key>":"<choix>"}`. L'analyse est
+   refaite sur les données du moment : un conflit sans choix valide (ou apparu entre-temps)
+   renvoie un 409 et rien n'est écrit. Sinon tout est écrit dans une seule transaction.
 
-```json
-{
-  "successCount": 1,
-  "failedRows": [{ "rowNumber": 3, "errors": ["environment_code : NOPE inconnu ou inactif"] }]
-}
-```
+Incohérences détectées :
+
+| Import                         | Conflits                                                                       | Choix proposés                                |
+| ------------------------------ | ------------------------------------------------------------------------------ | --------------------------------------------- |
+| Campagnes (CSV, tableau Excel) | même campagne (environnement + nom, casse et accents ignorés) à d'autres dates | remplacer ses dates, ajouter en plus, ignorer |
+|                                | ligne en double dans le fichier                                                | ignorer le doublon, importer quand même       |
+|                                | capacité de l'environnement dépassée (utilisations simultanées)                | importer quand même, ignorer                  |
+|                                | utilisation pendant une intervention bloquante (MAJ, refresh…)                 | importer quand même, ignorer                  |
+| Demandes                       | même demandeur, environnement et dates déjà en attente ou approuvée            | importer quand même, ignorer                  |
+|                                | ligne en double, MEP antérieure au début                                       | idem                                          |
+| Planning des versions          | date différente de la base                                                     | prendre le fichier, garder la base            |
+|                                | version listée deux fois avec des dates différentes                            | garder l'une des dates, ignorer               |
+|                                | versions dans le désordre (4.46 datée avant 4.45)                              | importer quand même, ignorer                  |
+
+Une ligne nouvelle peut aussi être laissée de côté (`"<key>":"skip"`). Réponse de la
+validation : `{ "added": 2, "updated": 1, "skipped": 3 }`.
+
+## Tableau des campagnes (onglet « Occupation des env »)
+
+Bouton « Importer » du Calendrier (valideurs) : `POST /api/csv/import/campaigns`, `.xlsx` ou
+CSV `;`. On peut déposer **l'Excel de contexte entier** : la feuille « Occupation des env » est
+lue (sinon la première). Modèle vide : `GET /api/csv/templates/campaigns`.
+
+- En-tête : la ligne qui contient `Env` et `Campagne` (les lignes au-dessus sont ignorées).
+  Colonnes lues : Env, Campagne, Début, Fin, Interlocuteur, Type, Utilisation, Commentaire ;
+  les autres (Date demande, Statut, Date Validation, verif saisie) sont ignorées.
+- `TST` = FTPM ; un environnement désactivé (MIG…) rend la ligne illisible.
+- Fin incluse ; Fin avant Début = ligne illisible.
+- Type : `Utilisation`, un type précis (MAJ, Refresh…), ou `Intervention` : le type suit le
+  premier mot du nom (« REFRESH 4.44 » → Refresh, « Montée AD » → Montée de version, sinon
+  Intervention). « Vacations … » devient une vacation de l'environnement.
+- Interlocuteur : un e-mail, ou des noms (gardés en texte, retours à la ligne → virgules) ;
+  obligatoire pour une utilisation. Utilisation et Commentaire forment la description.
 
 ## Récapitulatif personnel
 

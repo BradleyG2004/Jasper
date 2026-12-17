@@ -268,6 +268,12 @@ export const requestOptionInputSchema = z.object({
 
 export type RequestOptionInput = z.input<typeof requestOptionInputSchema>;
 
+/** Not blocking: a MEP before the test starts is most likely a typo (form, import, detail). */
+export function mepWarning(startDate: string, mepDate: string): string | undefined {
+  if (startDate === '' || mepDate === '' || mepDate >= startDate) return undefined;
+  return 'La date de MEP est antérieure au début de l’utilisation : vérifie les dates (la demande reste possible).';
+}
+
 /** Effective limit: 1 for an exclusive environment, `maxConcurrent` for a shared one. */
 export function capacityLimit(env: {
   capacityMode: 'shared' | 'exclusive' | null;

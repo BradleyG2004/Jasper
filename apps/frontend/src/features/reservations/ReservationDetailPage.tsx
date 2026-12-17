@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarText } from 'pixelarticons/react';
+import { ArrowLeft, CalendarText, WarningDiamond } from 'pixelarticons/react';
 import type * as React from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { ReservationRequest } from '@eenv/shared';
@@ -125,8 +125,9 @@ export function ReservationDetailPage() {
                 <Row label="Date de MEP">
                   {r.mepDate ? day.format(new Date(r.mepDate)) : none}
                   {r.mepDate !== null && mepWarning(r.startAt.slice(0, 10), r.mepDate) && (
-                    <span className="ml-2 text-xs font-medium text-pending">
-                      avant le début du test
+                    <span className="ml-2 inline-flex items-center gap-1 rounded-chip bg-pending/12 px-1.5 text-xs font-medium text-pending">
+                      <WarningDiamond className="size-3.5" aria-hidden />
+                      antérieure au début de l’utilisation
                     </span>
                   )}
                 </Row>

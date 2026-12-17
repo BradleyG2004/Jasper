@@ -11,8 +11,9 @@ import type {
   EnvDeployment,
   EnvRelease,
   EnvVacation,
-  ImportResult,
-  PlanningImportResult,
+  ImportAnalysis,
+  ImportDecisions,
+  ImportOutcome,
   Occupation,
   OccupationQuery,
   OccupationType,
@@ -114,15 +115,26 @@ async function send<T>(
   return (text === '' ? undefined : JSON.parse(text)) as T;
 }
 
-/** Posts a CSV file as the raw body (no multipart). */
-async function uploadCsv<T = ImportResult>(
-  path: string,
+/** Where each import posts its file (raw body, no multipart) and how it declares it. */
+export const IMPORTS = {
+  planning: { path: '/api/env-releases/import', type: 'application/octet-stream' },
+  campaigns: { path: '/api/csv/import/campaigns', type: 'application/octet-stream' },
+  occupations: { path: '/api/csv/import/occupations', type: 'text/csv' },
+  'reservation-requests': { path: '/api/csv/import/reservation-requests', type: 'text/csv' },
+} as const;
+export type ImportKind = keyof typeof IMPORTS;
+
+/** Step 1 without `decisions` (the analysis), step 2 with them (the outcome). */
+async function uploadImport<T>(
+  kind: ImportKind,
   file: Blob,
-  contentType = 'text/csv',
+  decisions?: ImportDecisions,
 ): Promise<T> {
-  const res = await fetch(path, {
+  const { path, type } = IMPORTS[kind];
+  const query = decisions ? `?decisions=${encodeURIComponent(JSON.stringify(decisions))}` : '';
+  const res = await fetch(path + query, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': contentType, ...csrfHeader() },
+    headers: { Accept: 'application/json', 'Content-Type': type, ...csrfHeader() },
     body: file,
   });
   if (!res.ok) throw await toApiError(res);
@@ -155,9 +167,6 @@ export const api = {
   setEnvironmentActive: (code: string, active: boolean) =>
     post<Environment>(`${envPath(code)}/${active ? 'reactivate' : 'deactivate'}`),
   releases: () => getJson<EnvRelease[]>('/api/env-releases'),
-  /** .xlsx or CSV: the API reads the content, not the type. */
-  importPlanning: (file: Blob) =>
-    uploadCsv<PlanningImportResult>('/api/env-releases/import', file, 'application/octet-stream'),
   addRelease: (code: string, input: ReleaseInput) =>
     post<EnvRelease>(`${envPath(code)}/releases`, input),
   deleteRelease: (id: string) => send<undefined>('DELETE', `/api/env-releases/${id}`),
@@ -180,8 +189,9 @@ export const api = {
   createOccupation: (input: OccupationCreateInput) => post<Occupation>('/api/occupations', input),
   updateOccupation: (id: string, change: OccupationPatch) =>
     patch<Occupation>(`/api/occupations/${id}`, change),
-  importCsv: (kind: 'occupations' | 'reservation-requests', file: Blob, strict: boolean) =>
-    uploadCsv(`/api/csv/import/${kind}${strict ? '?strict=true' : ''}`, file),
+  analyseImport: (kind: ImportKind, file: Blob) => uploadImport<ImportAnalysis>(kind, file),
+  applyImport: (kind: ImportKind, file: Blob, decisions: ImportDecisions) =>
+    uploadImport<ImportOutcome>(kind, file, decisions),
 
   me: () => getJson<User>('/api/auth/me'),
   signup: (input: SignupInput) => post<User>('/api/auth/signup', input),

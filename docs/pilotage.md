@@ -86,10 +86,12 @@ tel quel en `.xlsx`, ou enregistré en CSV `;`. `POST /api/env-releases/import` 
   ignoré) ; seule la première feuille d'un `.xlsx` est lue ;
 - dates `JJ/MM/AAAA` ou dates Excel ; cellule vide = rien à faire ; une colonne d'un
   environnement inconnu n'est une erreur que si elle contient des dates ;
-- **tout ou rien** : une seule cellule illisible et rien n'est écrit, le rapport donne la ligne
-  Excel et la cause ;
-- une version déjà connue sur l'environnement voit sa date mise à jour, une nouvelle est
-  ajoutée ; rien n'est jamais supprimé. Chaque changement est audité (`source: planning`).
+- **analyse d'abord** ([csv-formats.md](csv-formats.md#analyse-arbitrage-validation)) : les
+  cellules illisibles sont listées avec leur ligne Excel ; une date différente de la base, une
+  version listée deux fois ou des versions dans le désordre (la 4.46 de PROD datée avant la
+  4.43) sont des conflits que le valideur arbitre avant de valider ;
+- une version nouvelle est ajoutée, une date n'est changée que si le valideur prend celle du
+  fichier ; rien n'est jamais supprimé. Chaque changement est audité (`source: planning`).
   CHECK ENV affiche 4.46 sur PROJ1 et PROJ3 : la version lue en direct (itération 3) gagnera
   toujours sur la date prévue.
 

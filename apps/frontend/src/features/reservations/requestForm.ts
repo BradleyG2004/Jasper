@@ -70,11 +70,7 @@ export function parseDraft(raw: string | null): RequestDraft | null {
   }
 }
 
-/** Not blocking: a MEP before the test starts is most likely a typo. */
-export function mepWarning(startDate: string, mepDate: string): string | undefined {
-  if (startDate === '' || mepDate === '' || mepDate >= startDate) return undefined;
-  return 'La MEP précède le début du test : vérifie les dates.';
-}
+export { mepWarning } from '@eenv/shared/reservations';
 
 /**
  * Environments made unavailable on the period by an occupation (dérogations and vacations

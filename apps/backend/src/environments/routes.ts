@@ -22,9 +22,10 @@ import {
   deleteVacation,
   listVacations,
 } from '../modules/vacations/vacations.service.js';
+import { reviewImport } from '../csv/review.js';
 import { HttpError } from '../http/errors.js';
 import { addDeployment, deleteDeployment, listDeployments } from './deployments.service.js';
-import { importPlanning, planningTemplate } from './planning.js';
+import { planningTemplate, planPlanning } from './planning.js';
 import {
   addRelease,
   createEnvironment,
@@ -103,7 +104,8 @@ export function environmentsRouter({ pool }: { pool: Pool }): Router {
     if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
       throw new HttpError(400, 'EMPTY_FILE', 'Fichier vide.');
     }
-    res.json(await importPlanning(pool, currentUser(req.user), req.body));
+    const bytes = req.body;
+    await reviewImport(req, res, pool, () => planPlanning(pool, currentUser(req.user), bytes));
   });
 
   router.delete('/env-releases/:id', valideurOnly, async (req, res) => {

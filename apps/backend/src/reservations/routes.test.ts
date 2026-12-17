@@ -271,6 +271,8 @@ void describe('reservation request workflow', { skip: skipWithoutDb }, () => {
   });
 
   void it('takes team and test type from the lists, and lets the valideur move the request', async () => {
+    // The seed keeps added options: drop the one a previous run created.
+    await pool.query("DELETE FROM eenv_request_options WHERE kind = 'team' AND label = 'Nouvelle'");
     const offList = await alice.post('/api/reservation-requests', {
       ...REQUEST,
       testType: 'Tests au hasard',

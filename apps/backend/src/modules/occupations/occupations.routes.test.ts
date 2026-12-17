@@ -43,7 +43,11 @@ void describe('occupation editing', { skip: skipWithoutDb }, () => {
     await seedTestDb();
     demandeur = await signedInClient(app, pool, DEMANDEUR);
     valideur = await signedInClient(app, pool, VALIDEUR, 'valideur');
-    await valideur.upload('/api/csv/import/occupations?strict=true', FIXTURES);
+    const imported = await valideur.upload(
+      '/api/csv/import/occupations?decisions=%7B%7D',
+      FIXTURES,
+    );
+    assert.equal(imported.status, 200, JSON.stringify(imported.body));
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT id, title FROM eenv_occupations WHERE source = 'csv'",
     );

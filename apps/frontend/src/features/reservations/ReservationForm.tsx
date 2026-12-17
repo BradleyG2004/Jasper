@@ -337,20 +337,13 @@ export function ReservationForm() {
           <Field
             label="Date de MEP (optionnelle)"
             error={errors.mepDate}
-            hint={
-              mep === undefined ? (
-                'Utile si les versions ne sont pas encore connues.'
-              ) : (
-                <span role="status" className="font-medium text-pending">
-                  {mep}
-                </span>
-              )
-            }
+            hint="Utile si les versions ne sont pas encore connues."
           >
             {(control) => (
               <Input {...control} type="date" value={form.mepDate} onChange={set('mepDate')} />
             )}
           </Field>
+          {mep !== undefined && <FormAlert tone="warning">{mep}</FormAlert>}
 
           <Field
             label="Environnement (optionnel)"

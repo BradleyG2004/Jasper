@@ -146,8 +146,10 @@ aussi le catalogue des applications et de leurs versions. Détails :
 ## Import / export CSV
 
 Page « Import / export » (valideurs) : déposer un fichier « CSV UTF-8 » d'Excel (séparateur
-`;`), vérifier l'aperçu, choisir « tout ou rien » ou tolérant, lire le rapport ligne par
-ligne. Boutons « Exporter » sur « Mes demandes » et « Demandes à traiter », récapitulatif
+`;`), vérifier l'aperçu, lancer l'analyse (rien n'est écrit), arbitrer les incohérences
+(doublons, campagnes déjà présentes à d'autres dates, capacité dépassée, MEP antérieure au
+début…), puis valider. Le Calendrier importe aussi le tableau « Occupation des env » de l'Excel
+de contexte, la page Environnements le planning des versions, avec la même analyse. Boutons « Exporter » sur « Mes demandes » et « Demandes à traiter », récapitulatif
 personnel dans le profil. Le bouton « Modèle Excel » télécharge un classeur prêt à remplir
 (listes déroulantes, dates contrôlées). Colonnes et règles :
 [docs/csv-formats.md](docs/csv-formats.md).
