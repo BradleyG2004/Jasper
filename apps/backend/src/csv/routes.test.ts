@@ -130,6 +130,42 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
     assert.equal(await csvOccupations(), 2);
   });
 
+  void it('moves the approved request along when « Remplacer » moves its campaign', async () => {
+    const request = [
+      'demandeur_email;project_name;team_name;test_type;environment_code;start_at;end_at',
+      `${DEMANDEUR};Projet R;Intégration;Recette fonctionnelle;PERF;2027-06-01;2027-06-04`,
+    ].join('\n');
+    await valideur.upload(`/api/csv/import/reservation-requests?${NONE}`, request);
+    const [[row]] = await pool.query<RowDataPacket[]>(
+      "SELECT id FROM eenv_reservation_requests WHERE project_name = 'Projet R'",
+    );
+    const id = String(row?.id);
+    const approved = await valideur.post(`/api/reservation-requests/${id}/approve`, {
+      force: true,
+    });
+    assert.equal(approved.status, 200, JSON.stringify(approved.body));
+
+    const moved = [
+      'environment_code;type_code;start_at;end_at;title;author_email;requester_email',
+      `PERF;utilisation;2027-06-08;2027-06-10;Projet R — Intégration;ops@example.com;${DEMANDEUR}`,
+    ].join('\n');
+    const analysis = (await valideur.upload('/api/csv/import/occupations', moved))
+      .body as ImportAnalysis;
+    const replace = analysis.items[0]?.choices.find((c) => c.value.startsWith('replace:'));
+    assert.ok(replace, JSON.stringify(analysis));
+    const decided = await valideur.upload(
+      `/api/csv/import/occupations?decisions=${encodeURIComponent(JSON.stringify({ 2: replace.value }))}`,
+      moved,
+    );
+    assert.deepEqual(decided.body, { added: 0, updated: 1, skipped: 0 });
+    const mine = (await demandeur.get(`/api/reservation-requests/${id}`)).body as {
+      startAt: string;
+      endAt: string;
+    };
+    assert.equal(mine.startAt, '2027-06-08T00:00:00.000Z');
+    assert.equal(mine.endAt, '2027-06-11T00:00:00.000Z');
+  });
+
   void it('imports pending requests for existing accounts, without mails', async () => {
     app.mails.sent.length = 0;
     const csv = [

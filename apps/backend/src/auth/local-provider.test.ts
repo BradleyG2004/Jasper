@@ -186,6 +186,17 @@ void describe('LocalAuthProvider', { skip: skipWithoutDb }, () => {
       );
     });
 
+    void it('mails one link per 5 min, so the route cannot flood an inbox', async () => {
+      await signupVerified();
+      const before = mails.sent.length;
+      await auth.requestPasswordReset(EMAIL);
+      await auth.requestPasswordReset(EMAIL);
+      assert.equal(mails.sent.length, before + 1);
+      clock.advance(5 * MINUTE + 1);
+      await auth.requestPasswordReset(EMAIL);
+      assert.equal(mails.sent.length, before + 2);
+    });
+
     void it('lifts a login lock', async () => {
       await signupVerified();
       for (let i = 0; i < 5; i++) {

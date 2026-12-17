@@ -12,6 +12,12 @@
 
 - Les exports se téléchargent sous leur vrai nom (`calendrier-….xlsx`, `occupations-….csv`)
   et non plus « export.csv ».
+- « Remplacer ses dates » à l'import déplace aussi la demande approuvée liée, comme une
+  modification depuis le calendrier (« Mes demandes » gardait les anciennes dates).
+- « Mot de passe oublié » n'envoie plus qu'un lien par compte toutes les 5 minutes : la route
+  ne peut plus servir à inonder une boîte mail ni épuiser le quota d'envoi.
+- Les mails aux valideurs d'une nouvelle demande partent en parallèle : le demandeur n'attend
+  plus un délai d'envoi par valideur.
 
 ## [0.13.0] — 2026-12-17 — Imports arbitrés, tableau des campagnes, avertissement MEP
 

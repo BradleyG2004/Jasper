@@ -395,6 +395,12 @@ async function replaceOccupation(
     'UPDATE eenv_occupations SET start_at = ?, end_at = ?, all_day = ? WHERE id = ?',
     [c.start, c.end, isMidnight(c.start) && isMidnight(c.end) ? 1 : 0, before.id],
   );
+  // An approved request follows its occupation, as when it is moved from the calendar.
+  await conn.execute(
+    `UPDATE eenv_reservation_requests r JOIN eenv_occupations o ON o.reservation_request_id = r.id
+        SET r.start_at = ?, r.end_at = ? WHERE o.id = ?`,
+    [c.start, c.end, before.id],
+  );
   await writeAudit(conn, {
     entityType: 'occupation',
     entityId: before.id,

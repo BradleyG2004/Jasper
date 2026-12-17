@@ -17,6 +17,8 @@ import {
 
 const HOUR_MS = 3_600_000;
 const TOKEN_TTL_MS = { email_verification: 24 * HOUR_MS, password_reset: HOUR_MS };
+/** One reset mail per user in this window: the previous link still works meanwhile. */
+const RESET_COOLDOWN_MS = 5 * 60_000;
 /** `last_seen_at` / expiry are rewritten at most this often per session. */
 const SESSION_TOUCH_MS = 5 * 60_000;
 
@@ -167,6 +169,13 @@ export class LocalAuthProvider implements AuthProvider {
   async requestPasswordReset(email: string): Promise<void> {
     const row = await this.findUser('u.email = ?', email);
     if (!row) return;
+    // Anyone may call this route: without a cooldown, a script could flood the inbox.
+    const [recent] = await this.pool.query<RowDataPacket[]>(
+      `SELECT 1 FROM eenv_auth_tokens
+        WHERE user_id = ? AND kind = 'password_reset' AND consumed_at IS NULL AND created_at > ?`,
+      [row.id, new Date(this.now().getTime() - RESET_COOLDOWN_MS)],
+    );
+    if (recent.length > 0) return;
     const token = await this.issueToken(this.pool, row.id, 'password_reset');
     await this.mail(row.email, 'Réinitialisation de ton mot de passe', [
       `Bonjour ${row.display_name},`,

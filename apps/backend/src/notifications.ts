@@ -47,7 +47,8 @@ export function emailHooks({ pool, notifier, appBaseUrl, logger }: EmailHooksDep
       "SELECT email FROM eenv_users WHERE role = 'valideur' AND email <> ?",
       [except],
     );
-    for (const { email } of rows) await notifier.send({ to: email, subject, text });
+    // In parallel: the demandeur waits for these mails, at most one timeout instead of one each.
+    await Promise.all(rows.map(({ email }) => notifier.send({ to: email, subject, text })));
   }
 
   const link = (reservation: ReservationRequest) => `${appBaseUrl}/reservations/${reservation.id}`;
