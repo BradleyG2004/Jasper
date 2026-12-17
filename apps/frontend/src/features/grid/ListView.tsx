@@ -62,6 +62,7 @@ export function ListView({
                 >
                   <button
                     type="button"
+                    title={`Trier par ${column.label.toLowerCase()}`}
                     className={cn(
                       'flex items-center gap-1 hover:text-label',
                       active && 'text-label',
@@ -71,8 +72,9 @@ export function ListView({
                     }}
                   >
                     {column.label}
-                    <span aria-hidden className="text-[10px]">
-                      {active ? (sort.asc ? '▲' : '▼') : ''}
+                    {/* ↕ on every other column: they all sort. */}
+                    <span aria-hidden className={cn('text-[10px]', !active && 'opacity-50')}>
+                      {active ? (sort.asc ? '▲' : '▼') : '↕'}
                     </span>
                   </button>
                 </th>

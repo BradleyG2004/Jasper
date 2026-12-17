@@ -72,14 +72,19 @@ function sheet(rows: string[][], options: { cols?: string; extra?: string; heade
   );
 }
 
-function entrySheet(columns: readonly TemplateColumn[], listRefs: Map<string, string>): string {
+function entrySheet(
+  columns: readonly TemplateColumn[],
+  listRefs: Map<string, string>,
+  rows: readonly string[][],
+): string {
   const cols =
     '<cols>' +
     columns
       .map((c, i) => {
         const n = String(i + 1);
-        // Date columns keep the date style, so new rows are dates too.
-        return `<col min="${n}" max="${n}" width="${c.date ? 14 : 24}" customWidth="1"${c.date ? ' style="2"' : ''}/>`;
+        // New rows keep the column style: dates stay dates, and text stays text (Excel would
+        // turn a typed 4.40 into the number 4.4).
+        return `<col min="${n}" max="${n}" width="${c.date ? 14 : 24}" customWidth="1" style="${c.date ? '2' : '3'}"/>`;
       })
       .join('') +
     '</cols>';
@@ -99,7 +104,7 @@ function entrySheet(columns: readonly TemplateColumn[], listRefs: Map<string, st
     }
     return [`<dataValidation allowBlank="1" ${prompt} sqref="${range}"/>`];
   });
-  return sheet([columns.map((c) => c.name), columns.map((c) => c.example ?? '')], {
+  return sheet([columns.map((c) => c.name), ...rows], {
     header: true,
     cols,
     extra: `<dataValidations count="${String(validations.length)}">${validations.join('')}</dataValidations>`,
@@ -114,7 +119,7 @@ const STYLES =
   '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
   '<borders count="1"><border/></borders>' +
   '<cellStyleXfs count="1"><xf/></cellStyleXfs>' +
-  '<cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs>' +
+  '<cellXfs count="4"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="49" applyNumberFormat="1"/></cellXfs>' +
   '</styleSheet>';
 
 /** Stored (uncompressed) zip: enough for a few kilobytes of XML. */
@@ -158,8 +163,15 @@ function zip(files: [name: string, content: string][]): Buffer {
   return Buffer.concat([...locals, ...centrals, end]);
 }
 
-/** The workbook: entry sheet (saved as CSV), « Listes » (drop-down values), « Aide ». */
-function templateXlsx(sheetName: string, columns: readonly TemplateColumn[]): Buffer {
+/**
+ * The workbook: entry sheet (saved as CSV), « Listes » (drop-down values) when a column has
+ * one, « Aide ». `rows` replaces the example row; `importHelp`, the default import advice.
+ */
+export function templateXlsx(
+  sheetName: string,
+  columns: readonly TemplateColumn[],
+  options: { rows?: string[][]; importHelp?: string } = {},
+): Buffer {
   const listed = columns.filter((c) => c.list !== undefined);
   const listRefs = new Map(
     listed.map((c, i) => {
@@ -178,12 +190,18 @@ function templateXlsx(sheetName: string, columns: readonly TemplateColumn[]): Bu
     [
       'Import',
       '',
-      `Remplir la feuille « ${sheetName} » (une ligne par élément, la ligne 2 est un exemple à remplacer), puis Fichier → Enregistrer sous → « CSV UTF-8 (délimité par des points-virgules) » et importer ce fichier. Les listes déroulantes reprennent le catalogue du jour du téléchargement.`,
+      options.importHelp ??
+        `Remplir la feuille « ${sheetName} » (une ligne par élément, la ligne 2 est un exemple à remplacer), puis Fichier → Enregistrer sous → « CSV UTF-8 (délimité par des points-virgules) » et importer ce fichier. Les listes déroulantes reprennent le catalogue du jour du téléchargement.`,
     ],
   ];
   const sheets: [string, string][] = [
-    [sheetName, entrySheet(columns, listRefs)],
-    ['Listes', sheet(listRows, { header: true })],
+    [
+      sheetName,
+      entrySheet(columns, listRefs, options.rows ?? [columns.map((c) => c.example ?? '')]),
+    ],
+    ...(listed.length > 0
+      ? [['Listes', sheet(listRows, { header: true })] as [string, string]]
+      : []),
     [
       'Aide',
       sheet(help, {

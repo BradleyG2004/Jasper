@@ -3,25 +3,23 @@
 La vue Grille montre le planning comme un tableau de réservation : **environnements en lignes,
 périodes en colonnes**. L'**échelle** se choisit à côté du sélecteur de vue : semaine (chaque
 semaine graduée en 7 jours comme une règle), mois, trimestre, semestre ou année. Les occupations sont
-des blocs colorés qui commencent et finissent au jour près. C'est la vue par défaut ; les vues
-Liste, Mois et Semaine restent disponibles via le sélecteur **Grille | Liste | Mois | Semaine**.
-La vue Semaine (FullCalendar `dayGridWeek`) montre des journées entières, sans heures.
+des blocs colorés qui commencent et finissent au jour près. C'est la vue par défaut ; le sélecteur
+**Grille | Liste** ouvre la liste triable de la même fenêtre. Les vues Mois et Semaine
+(FullCalendar) sont retirées en v0.12 : la grille les couvre (échelles semaine et mois).
 
 | Clair                                         | Sombre                                        |
 | --------------------------------------------- | --------------------------------------------- |
 | ![Grille, thème clair](images/grid-light.png) | ![Grille, thème sombre](images/grid-dark.png) |
 
-## Décision : CSS Grid fait main plutôt que FullCalendar Premium
+## Décision : CSS Grid fait main plutôt qu'une bibliothèque de calendrier
 
 La vue « ressources × temps » de FullCalendar (Resource Timeline / Scheduler) est sous
-**licence Premium payante**. Nous la codons à la main en CSS Grid, **sans aucune dépendance
-ajoutée** :
+**licence Premium payante**. Nous la codons à la main en CSS Grid, **sans dépendance** :
 
 - environ 600 lignes (composants, CSS et fonctions pures), testées ;
 - maîtrise complète du rendu MH (règle graduée, contrastes AA, mise en évidence Jasper) ;
-- aucun poids ajouté au bundle, déjà au-dessus de 500 kB à cause de FullCalendar.
-
-Les vues Mois et Semaine gardent **exactement** le FullCalendar de l'itération 1.
+- aucun poids de bibliothèque ; FullCalendar, qui servait aux vues Mois et Semaine, est
+  retiré avec elles.
 
 ## Structure DOM
 
@@ -138,9 +136,9 @@ PDF » comme imprimante.
 
 ## Interactions et état
 
-- **Clic sur un bloc** : ouvre la modale détail, la même qu'en vue FullCalendar.
+- **Clic sur un bloc** : ouvre la modale détail, la même qu'en vue Liste.
 - **Navigation** :
-  - Préc. / Suiv. décalent la fenêtre d'une période de l'échelle (semaine, mois…) ;
+  - les flèches ‹ › (infobulle « Semaine précédente »…) décalent la fenêtre d'une période de l'échelle (semaine, mois…) ;
   - Aujourd'hui revient à la période courante (grisé quand on y est déjà) ;
   - « Aller à » (champ date natif) met la période choisie en première colonne.
 - **URL** : `?view=grid&scale=week&weekStart=2026-W50&envs=…&types=…&q=…`, ou
@@ -149,11 +147,12 @@ PDF » comme imprimante.
     (`weekStart` par semaines, `start` sinon), pour qu'un lien rouvre la même fenêtre.
   - Les anciens liens `weekStart` restent valides. La vue Liste travaille toujours par
     semaines.
-  - Les liens de l'itération 2 (`?period=`) ouvrent la vue correspondante.
+  - Les liens de l'itération 2 (`?period=`) et les anciens `?view=month` / `?view=week`
+    ouvrent la grille.
 - **Préférence** : la dernière vue et la dernière échelle choisies sont gardées dans
   localStorage (`eenv-view`, `grid_scale`). Ordre de priorité : URL, puis localStorage, puis
   Grille par semaines.
-- **Filtres** (bannière) : environnements, types et recherche s'appliquent aux trois vues, et
+- **Filtres** (bannière) : environnements, types et recherche s'appliquent aux deux vues, et
   Réinitialiser garde la vue et la fenêtre. Le filtre de période de l'itération 2 est retiré :
   il faisait doublon avec le sélecteur de vue.
 - **Jasper** : `highlight_cells` fait pulser les blocs concernés (échelle 1 → 1.08 → 1, 2 cycles

@@ -330,6 +330,13 @@ export interface ImportResult {
   failedRows: { rowNumber: number; errors: string[] }[];
 }
 
+/** POST /api/env-releases/import: all or nothing, `successCount` = added + updated. */
+export interface PlanningImportResult extends ImportResult {
+  added: number;
+  updated: number;
+  unchanged: number;
+}
+
 // ---------------------------------------------------------------------------
 // Pilotage: dashboard (GET /api/dashboard) and history (GET /api/audit)
 // ---------------------------------------------------------------------------

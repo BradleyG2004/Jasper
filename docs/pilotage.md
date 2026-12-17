@@ -43,7 +43,7 @@ Tout le monde consulte ; les valideurs créent, modifient, désactivent et réac
 - **Désactiver** plutôt que supprimer. Refusé tant que l'environnement a des demandes en
   attente ; la confirmation donne le nombre de campagnes en cours ou à venir, qui sont
   gardées et restent modifiables et annulables. Un environnement désactivé disparaît de la
-  grille, de la liste, des vues Mois / Semaine, des filtres, des formulaires, du tableau de
+  grille, de la liste, des filtres, des formulaires, du tableau de
   bord, de la suggestion et de Jasper ; une demande en attente dessus ne peut plus être
   approuvée.
 - **Capacité** : `capacity_mode` (`shared` / `exclusive`) et `max_concurrent` = nombre
@@ -73,12 +73,29 @@ qui manquent ; elle ne modifie ni ne supprime rien. Deux corrections,
 Le seed précédent avait trois lignes absentes de la V2 de l'Excel : 4.46 sur `PROJ1` et
 `PROJ3` (30/10/2026), 4.47 sur `PROJ5` (19/11/2026). Elles ne sont plus dans le seed ; les
 bases qui les ont les gardent (un valideur peut les retirer depuis la page Environnements).
-CHECK ENV affiche 4.46 sur PROJ1 et PROJ3 : la version lue en direct (itération 3) gagnera
-toujours sur la date prévue.
+
+### Import du planning (page Environnements, valideurs)
+
+« Importer le planning » reprend un tableau au format de `TAB_versions` : une colonne
+`Version P@`, puis une colonne par environnement (son code, `TST` lu comme `FTPM`), une date
+par cellule. `GET /api/env-releases/template` télécharge ce tableau pré-rempli avec le planning
+actuel (environnements actifs, PROD en dernier) ; on le complète dans Excel puis on le dépose
+tel quel en `.xlsx`, ou enregistré en CSV `;`. `POST /api/env-releases/import` :
+
+- l'en-tête est la première ligne qui nomme un environnement (un titre au-dessus est
+  ignoré) ; seule la première feuille d'un `.xlsx` est lue ;
+- dates `JJ/MM/AAAA` ou dates Excel ; cellule vide = rien à faire ; une colonne d'un
+  environnement inconnu n'est une erreur que si elle contient des dates ;
+- **tout ou rien** : une seule cellule illisible et rien n'est écrit, le rapport donne la ligne
+  Excel et la cause ;
+- une version déjà connue sur l'environnement voit sa date mise à jour, une nouvelle est
+  ajoutée ; rien n'est jamais supprimé. Chaque changement est audité (`source: planning`).
+  CHECK ENV affiche 4.46 sur PROJ1 et PROJ3 : la version lue en direct (itération 3) gagnera
+  toujours sur la date prévue.
 
 ## Vue Liste (calendrier, `?view=list`)
 
-Quatrième vue à côté de Grille, Mois et Semaine : les campagnes de la même fenêtre que la
+Seconde vue à côté de la Grille : les campagnes de la même fenêtre que la
 grille (mêmes filtres, même navigation), triables par campagne, environnement, type ou
 période. La « situation » (en cours, à venir, terminée) est calculée d’après les dates ; elle
 n’a rien à voir avec la colonne « Statut » de l’Excel, toujours vide.

@@ -8,7 +8,7 @@ Monorepo pnpm :
 | Package           | Rôle                                         |
 | ----------------- | -------------------------------------------- |
 | `apps/backend`    | API Express + TypeScript, MySQL via `mysql2` |
-| `apps/frontend`   | React + Vite, calendrier FullCalendar        |
+| `apps/frontend`   | React + Vite, grille de planning CSS Grid    |
 | `packages/shared` | DTOs d'API et règles de validation partagées |
 
 > **Prototype** : installation locale pour le développement et les démos, pas pour la
@@ -16,8 +16,8 @@ Monorepo pnpm :
 
 ## Fonctionnalités (V1)
 
-- **Planning** des environnements : grille de la semaine à l'année, vues Liste, Mois et
-  Semaine, filtres (environnement, type, recherche), détail d'une occupation au clic,
+- **Planning** des environnements : grille de la semaine à l'année, vue Liste,
+  filtres (environnement, type, recherche), détail d'une occupation au clic,
   vacations, versions P@ et MEP de PROD, export PDF ([docs/grid-view.md](docs/grid-view.md)).
 - **Création et édition des occupations** par les valideurs : bouton `+`, clic sur une
   cellule vide de la grille, « Modifier » dans le détail, ou brouillon de Jasper validé ; les
@@ -209,19 +209,20 @@ pages. Étapes : [docs/auth.md](docs/auth.md#passer-à-entra-id).
 
 La capacité d'un environnement est le nombre d'utilisations simultanées : 5 par défaut, en
 attendant les valeurs de l'équipe environnement. PROD n'est pas réservable. Les versions P@
-viennent de l'onglet `Param` (deux dates corrigées, confirmées). Détails, règles et limites :
+viennent de l'onglet `Param` (deux dates corrigées, confirmées) ; « Importer le planning »
+(page Environnements) les met à jour depuis un tableau de même forme, modèle Excel fourni. Détails, règles et limites :
 [docs/pilotage.md](docs/pilotage.md). Version unifiée Jasper + ResENV et ses itérations :
 [docs/unification.md](docs/unification.md).
 
-## Vues : Grille, Liste, Mois, Semaine
+## Vues : Grille et Liste
 
 La **Grille** (par défaut) montre les environnements en lignes et les périodes en colonnes :
 semaine (graduée en jours), mois, trimestre, semestre ou année. Les occupations y sont des
 blocs colorés au jour près, 3 couches au plus, puis un chip « +N supplément » ; aux grandes
 échelles, les plus courtes deviennent des points. Les utilisations sont bleues, les
 interventions en dégradés de rouge. PROD n'a pas de ligne : ses MEP sont tracées sur toutes
-les autres. Le bouton « PDF » imprime la vue en A4 paysage. Le sélecteur **Grille | Liste | Mois | Semaine** bascule vers
-la liste triable (même fenêtre que la grille) ou le FullCalendar existant. Une ligne corail
+les autres. Le bouton « PDF » imprime la vue en A4 paysage. Le sélecteur **Grille | Liste** bascule vers la
+liste triable (même fenêtre que la grille ; ↕ sur chaque colonne triable). Une ligne corail
 marque aujourd'hui. Le choix est gardé dans l'URL (`?view=grid&weekStart=2026-W50`) et
 dans le navigateur. Architecture et calculs : [docs/grid-view.md](docs/grid-view.md).
 
@@ -232,7 +233,7 @@ dans le navigateur. Architecture et calculs : [docs/grid-view.md](docs/grid-view
 ## Filtres
 
 Une bannière sous la top bar regroupe les environnements, les types d'occupation et une
-recherche texte libre. Les filtres s'appliquent aux trois vues et sont reflétés dans l'URL
+recherche texte libre. Les filtres s'appliquent aux deux vues et sont reflétés dans l'URL
 (`?view=grid&envs=FTPM,FORM&types=preparation&q=migration`), qu'on peut partager. Sous 900 px,
 ils passent dans un bottom sheet, derrière un bouton « Filtres (n) ».
 

@@ -1,19 +1,15 @@
-import type { DatesSetArg } from '@fullcalendar/core';
-import type FullCalendar from '@fullcalendar/react';
 import type { Occupation, ReservationDraftBody } from '@eenv/shared';
 import { PROD_ENV_CODE, type OccupationPatch } from '@eenv/shared/reservations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
 import { Plus, Printer, WarningDiamond } from 'pixelarticons/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
 import { FilterBanner } from '@/features/filters/FilterBanner';
 import { gridScaleOf, matchesQuery } from '@/features/filters/filterState';
-import { applyCalendarView, fullCalendarView } from '@/features/filters/calendarView';
-import { usesGridWindow } from '@/features/filters/filterState';
 import { useFilterState } from '@/features/filters/useFilterState';
 import { GridView } from '@/features/grid/GridView';
 import { ListView } from '@/features/grid/ListView';
@@ -24,7 +20,6 @@ import { PeriodNavigator } from '@/features/grid/PeriodNavigator';
 import { ScaleSwitcher } from '@/features/grid/ScaleSwitcher';
 import { useWeeksCount } from '@/features/grid/useWeeksCount';
 import { JasperDraftCard } from '@/features/jasper/JasperDraftCard';
-import { JasperHighlight } from '@/features/jasper/JasperHighlight';
 import { JasperLauncher } from '@/features/jasper/JasperLauncher';
 import { JasperPanel } from '@/features/jasper/JasperPanel';
 import { useJasper } from '@/features/jasper/jasperStore';
@@ -39,9 +34,7 @@ import {
   type VisibleRange,
 } from '@/hooks/useCalendarData';
 import { api } from '@/lib/api';
-import { capitalize, formatDay } from '@/lib/format';
-import { CalendarToolbar } from './CalendarToolbar';
-import { CalendarView } from './CalendarView';
+import { formatDay } from '@/lib/format';
 import { OccupationCreateModal, type CreateRequest } from './OccupationCreateModal';
 import { OccupationDetailsModal } from './OccupationDetailsModal';
 import { formOfDraft, patchOfDraft } from './occupationEdit';
@@ -54,10 +47,7 @@ function dayStartIso(day: string): string {
 const DEFAULT_TYPE = 'intervention';
 
 export function CalendarPage() {
-  const calendarRef = useRef<FullCalendar>(null);
   const { filters, update, reset } = useFilterState();
-  const [periodTitle, setPeriodTitle] = useState('');
-  const [range, setRange] = useState<VisibleRange | null>(null);
   const [selected, setSelected] = useState<Occupation | null>(null);
   // A Jasper creation draft is dismissed once its occupation exists.
   const [creating, setCreating] = useState<(CreateRequest & { actionId?: string }) | null>(null);
@@ -119,7 +109,6 @@ export function CalendarPage() {
       },
     });
   };
-  const isGrid = usesGridWindow(filters.view);
   // The list always works by weeks; the grid by its chosen scale.
   const scale = gridScaleOf(filters);
   const gridStart = startOfPeriod(filters.start, scale);
@@ -136,7 +125,7 @@ export function CalendarPage() {
     const all = (environments.data ?? []).filter((e) => e.isActive && e.code !== PROD_ENV_CODE);
     return filters.envs.length === 0 ? all : all.filter((e) => filters.envs.includes(e.code));
   }, [environments.data, filters.envs]);
-  const occupations = useOccupations(isGrid ? gridRange : range, filters.envs, filters.types);
+  const occupations = useOccupations(gridRange, filters.envs, filters.types);
   const vacations = useVacations({ from: gridStart, to: addDays(gridEnd, -1) });
   const releases = useReleases();
   const visible = useMemo(() => {
@@ -146,31 +135,8 @@ export function CalendarPage() {
     );
   }, [environments.data, occupations.data, filters.q]);
 
-  // Month <-> week while FullCalendar stays mounted (an external widget, hence an effect).
-  // Deferred to a microtask: changeView flushes React synchronously, not allowed in a commit.
   const { view } = filters;
-  useEffect(() => {
-    if (usesGridWindow(view)) return;
-    let cancelled = false;
-    queueMicrotask(() => {
-      const api = calendarRef.current?.getApi();
-      if (!cancelled && api) applyCalendarView(api, view);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [view]);
-
-  const calendar = () => calendarRef.current?.getApi();
-
-  const printTitle = isGrid
-    ? windowTitle(gridStart, toDayNumber(gridEnd) - toDayNumber(gridStart))
-    : periodTitle;
-
-  const handleDatesSet = (arg: DatesSetArg) => {
-    setPeriodTitle(capitalize(arg.view.title));
-    setRange({ from: arg.start.toISOString(), to: arg.end.toISOString() });
-  };
+  const title = windowTitle(gridStart, toDayNumber(gridEnd) - toDayNumber(gridStart));
 
   return (
     <AppLayout
@@ -219,7 +185,7 @@ export function CalendarPage() {
           </div>
         )}
         <header className="hidden px-1 print:block">
-          <h1 className="text-[16px] font-semibold">État des environnements · {printTitle}</h1>
+          <h1 className="text-[16px] font-semibold">État des environnements · {title}</h1>
           <p className="text-[11px] text-label-2">
             {filters.envs.length > 0 ? `Environnements : ${filters.envs.join(', ')} · ` : ''}
             {filters.types.length > 0 ? `Types : ${filters.types.join(', ')} · ` : ''}
@@ -241,38 +207,28 @@ export function CalendarPage() {
               }}
             />
           )}
-          {!isGrid && (
-            <CalendarToolbar
-              title={periodTitle}
-              onPrev={() => calendar()?.prev()}
-              onNext={() => calendar()?.next()}
-              onToday={() => calendar()?.today()}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <h2 aria-live="polite" className="text-[15px] font-semibold text-label">
+              {title}
+            </h2>
+            <PeriodNavigator
+              scale={scale}
+              start={gridStart}
+              onChange={(start) => {
+                update({ start });
+              }}
             />
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            title="Ouvre l’impression : choisir « Enregistrer au format PDF »"
-            onClick={() => {
-              window.print();
-            }}
-          >
-            <Printer aria-hidden /> PDF
-          </Button>
-          {usesGridWindow(view) && (
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 aria-live="polite" className="text-[15px] font-semibold text-label">
-                {windowTitle(gridStart, toDayNumber(gridEnd) - toDayNumber(gridStart))}
-              </h2>
-              <PeriodNavigator
-                scale={scale}
-                start={gridStart}
-                onChange={(start) => {
-                  update({ start });
-                }}
-              />
-            </div>
-          )}
+            <Button
+              variant="ghost"
+              size="sm"
+              title="Ouvre l’impression : choisir « Enregistrer au format PDF »"
+              onClick={() => {
+                window.print();
+              }}
+            >
+              <Printer aria-hidden /> PDF
+            </Button>
+          </div>
         </div>
         <div className="px-2 pb-2">
           {view === 'grid' ? (
@@ -294,16 +250,8 @@ export function CalendarPage() {
               }}
               highlight={jasper.highlight}
             />
-          ) : view === 'list' ? (
-            <ListView occupations={visible} onOccupationClick={setSelected} />
           ) : (
-            <CalendarView
-              ref={calendarRef}
-              occupations={visible}
-              initialView={fullCalendarView(view)}
-              onDatesSet={handleDatesSet}
-              onOccupationClick={setSelected}
-            />
+            <ListView occupations={visible} onOccupationClick={setSelected} />
           )}
         </div>
       </Card>
@@ -324,7 +272,6 @@ export function CalendarPage() {
           setCreating(null);
         }}
       />
-      <JasperHighlight calendarRef={calendarRef} />
       <div className="contents print:hidden">
         <JasperLauncher />
         <JasperPanel

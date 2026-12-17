@@ -5,7 +5,7 @@
  * Roles: brand = red (primary actions, selected chips, today) · salmon = soft surfaces
  *        danger = darker red + an icon, never the brand red (errors, rejected, destructive)
  *        data = MH secondary palette (occupation types, set in the seed).
- * Dark mode: system preference (unless `.light` is forced) or the `.dark` class.
+ * Dark mode: neutral blacks with the red accents; system preference (unless `.light` is forced) or the `.dark` class.
  */
 
 :root {
@@ -67,39 +67,40 @@
   :root:not(.light) {
     color-scheme: dark;
     --mh-salmon: #4a1511;
-    --mh-salmon-soft: #2d0d0a;
+    --mh-salmon-soft: #141414;
     --mh-red: #ff5544;
     --mh-red-hover: #ff7768;
     --mh-red-soft: #3a1511;
-    --app-bg: #1a0806;
-    --sidebar-bg: #1a0806;
-    --surface: #2a110d;
-    --sep: rgba(255, 220, 210, 0.08);
-    --label: #fbd5cf;
-    --label-2: rgba(251, 213, 207, 0.65);
-    --label-3: rgba(251, 213, 207, 0.35);
-    --fill: rgba(255, 220, 210, 0.07);
-    --fill-strong: rgba(255, 220, 210, 0.12);
-    --segment-thumb: #4a1511;
-    --brand-fg: #1a0806; /* white on the light red is 3.2:1, the dark ink 6:1 */
+    --mh-ink: #1c1c1c; /* dark banners: black, not bordeaux */
+    --app-bg: #0a0a0a;
+    --sidebar-bg: #0a0a0a;
+    --surface: #161616;
+    --sep: rgba(255, 255, 255, 0.08);
+    --label: #f5f5f5;
+    --label-2: rgba(245, 245, 245, 0.65);
+    --label-3: rgba(245, 245, 245, 0.35);
+    --fill: rgba(255, 255, 255, 0.07);
+    --fill-strong: rgba(255, 255, 255, 0.12);
+    --segment-thumb: #2e2e2e;
+    --brand-fg: #0a0a0a; /* white on the light red is 3.2:1, near black 6:1 */
     --brand-soft: rgba(255, 85, 68, 0.16);
     --brand-text: #ff8a7a;
-    --selected-fg: #1a0806;
+    --selected-fg: #0a0a0a;
     --danger: #ff6b5b;
     --status-pending: #f5c451;
     --status-approved: #4fd1b5;
-    --vibrancy: rgba(26, 8, 6, 0.82);
-    --surface-elevated: #2a110d;
+    --vibrancy: rgba(10, 10, 10, 0.82);
+    --surface-elevated: #1c1c1c;
     --overlay: rgba(0, 0, 0, 0.5);
     --focus-ring: rgba(255, 85, 68, 0.4);
-    --weekend: rgba(255, 220, 210, 0.03);
+    --weekend: rgba(255, 255, 255, 0.03);
     --pill-tint: 24%;
     --pill-text: 55%;
     --diff-changed: rgba(250, 204, 21, 0.18);
     --grid-current-bg: rgba(251, 213, 207, 0.1);
     --grid-current-fg: #fbd5cf;
-    --grid-halo: rgba(251, 213, 207, 0.07);
-    --grid-day-line: rgba(255, 220, 210, 0.045);
+    --grid-halo: rgba(255, 255, 255, 0.07);
+    --grid-day-line: rgba(255, 255, 255, 0.045);
     --block-shade: var(--surface);
     --grid-text-2: var(--label-2);
   }
@@ -109,39 +110,40 @@
 :root.dark {
   color-scheme: dark;
   --mh-salmon: #4a1511;
-  --mh-salmon-soft: #2d0d0a;
+  --mh-salmon-soft: #141414;
   --mh-red: #ff5544;
   --mh-red-hover: #ff7768;
   --mh-red-soft: #3a1511;
-  --app-bg: #1a0806;
-  --sidebar-bg: #1a0806;
-  --surface: #2a110d;
-  --sep: rgba(255, 220, 210, 0.08);
-  --label: #fbd5cf;
-  --label-2: rgba(251, 213, 207, 0.65);
-  --label-3: rgba(251, 213, 207, 0.35);
-  --fill: rgba(255, 220, 210, 0.07);
-  --fill-strong: rgba(255, 220, 210, 0.12);
-  --segment-thumb: #4a1511;
-  --brand-fg: #1a0806;
+  --mh-ink: #1c1c1c;
+  --app-bg: #0a0a0a;
+  --sidebar-bg: #0a0a0a;
+  --surface: #161616;
+  --sep: rgba(255, 255, 255, 0.08);
+  --label: #f5f5f5;
+  --label-2: rgba(245, 245, 245, 0.65);
+  --label-3: rgba(245, 245, 245, 0.35);
+  --fill: rgba(255, 255, 255, 0.07);
+  --fill-strong: rgba(255, 255, 255, 0.12);
+  --segment-thumb: #2e2e2e;
+  --brand-fg: #0a0a0a;
   --brand-soft: rgba(255, 85, 68, 0.16);
   --brand-text: #ff8a7a;
-  --selected-fg: #1a0806;
+  --selected-fg: #0a0a0a;
   --danger: #ff6b5b;
   --status-pending: #f5c451;
   --status-approved: #4fd1b5;
-  --vibrancy: rgba(26, 8, 6, 0.82);
-  --surface-elevated: #2a110d;
+  --vibrancy: rgba(10, 10, 10, 0.82);
+  --surface-elevated: #1c1c1c;
   --overlay: rgba(0, 0, 0, 0.5);
   --focus-ring: rgba(255, 85, 68, 0.4);
-  --weekend: rgba(255, 220, 210, 0.03);
+  --weekend: rgba(255, 255, 255, 0.03);
   --pill-tint: 24%;
   --pill-text: 55%;
   --diff-changed: rgba(250, 204, 21, 0.18);
   --grid-current-bg: rgba(251, 213, 207, 0.1);
   --grid-current-fg: #fbd5cf;
-  --grid-halo: rgba(251, 213, 207, 0.07);
-  --grid-day-line: rgba(255, 220, 210, 0.045);
+  --grid-halo: rgba(255, 255, 255, 0.07);
+  --grid-day-line: rgba(255, 255, 255, 0.045);
   --block-shade: var(--surface);
   --grid-text-2: var(--label-2);
 }

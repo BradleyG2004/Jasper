@@ -53,7 +53,7 @@ Les codes de l'application sont la référence. Les autres sources sont traduite
 
 - **Refusée** tant que l'environnement a des demandes en attente.
 - Les campagnes à venir sont **gardées** ; la confirmation en donne le nombre.
-- Un environnement désactivé disparaît de la grille, de la liste, des vues Mois / Semaine,
+- Un environnement désactivé disparaît de la grille, de la liste,
   du tableau de bord, des formulaires, de la suggestion et de Jasper. Il reste dans
   l'historique et les exports CSV.
 - Ses campagnes restent **modifiables et annulables** par un valideur.

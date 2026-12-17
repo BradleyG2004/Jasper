@@ -12,6 +12,7 @@ import type {
   EnvRelease,
   EnvVacation,
   ImportResult,
+  PlanningImportResult,
   Occupation,
   OccupationQuery,
   OccupationType,
@@ -114,14 +115,18 @@ async function send<T>(
 }
 
 /** Posts a CSV file as the raw body (no multipart). */
-async function uploadCsv(path: string, file: Blob): Promise<ImportResult> {
+async function uploadCsv<T = ImportResult>(
+  path: string,
+  file: Blob,
+  contentType = 'text/csv',
+): Promise<T> {
   const res = await fetch(path, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'text/csv', ...csrfHeader() },
+    headers: { Accept: 'application/json', 'Content-Type': contentType, ...csrfHeader() },
     body: file,
   });
   if (!res.ok) throw await toApiError(res);
-  return (await res.json()) as ImportResult;
+  return (await res.json()) as T;
 }
 
 /** Saves a CSV export under the name the API gives in Content-Disposition. */
@@ -150,6 +155,9 @@ export const api = {
   setEnvironmentActive: (code: string, active: boolean) =>
     post<Environment>(`${envPath(code)}/${active ? 'reactivate' : 'deactivate'}`),
   releases: () => getJson<EnvRelease[]>('/api/env-releases'),
+  /** .xlsx or CSV: the API reads the content, not the type. */
+  importPlanning: (file: Blob) =>
+    uploadCsv<PlanningImportResult>('/api/env-releases/import', file, 'application/octet-stream'),
   addRelease: (code: string, input: ReleaseInput) =>
     post<EnvRelease>(`${envPath(code)}/releases`, input),
   deleteRelease: (id: string) => send<undefined>('DELETE', `/api/env-releases/${id}`),

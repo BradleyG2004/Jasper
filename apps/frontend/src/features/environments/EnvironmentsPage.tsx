@@ -1,5 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Pencil, Plus, Search, Trash, Undo } from 'pixelarticons/react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Search,
+  Trash,
+  Undo,
+  Upload,
+} from 'pixelarticons/react';
 import { useMemo, useState } from 'react';
 import type * as React from 'react';
 import { Link } from 'react-router';
@@ -26,6 +35,7 @@ import { todayDay } from '@/features/grid/lib/weeks';
 import { formatDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { capacityLabel, ENVIRONMENTS_KEY, RELEASES_KEY } from './envDisplay';
+import { PlanningImportModal } from './PlanningImportModal';
 import { ReleaseChip } from './ReleaseChip';
 
 const DAY_MS = 86_400_000;
@@ -488,6 +498,7 @@ export function EnvironmentsPage() {
   const [editing, setEditing] = useState<Environment | 'new' | null>(null);
   const [releaseFor, setReleaseFor] = useState<string | null>(null);
   const [showInactive, setShowInactive] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState('');
 
   const today = todayDay();
@@ -520,21 +531,31 @@ export function EnvironmentsPage() {
       title={`Environnements (${String(all.filter((e) => e.isActive).length)})`}
       actions={
         isValideur && (
-          <Button
-            onClick={() => {
-              setEditing('new');
-            }}
-          >
-            <Plus aria-hidden /> Nouvel environnement
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setImporting(true);
+              }}
+            >
+              <Upload aria-hidden /> Importer le planning
+            </Button>
+            <Button
+              onClick={() => {
+                setEditing('new');
+              }}
+            >
+              <Plus aria-hidden /> Nouvel environnement
+            </Button>
+          </div>
         )
       }
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-5">
         <p className="text-[13px] text-label-2">
           Capacité, version P@ déployée et prochaines installations de chaque environnement. Les
-          versions viennent du tableau TAB_versions de l’Excel ; la capacité est à renseigner par
-          les valideurs.
+          versions suivent le planning (tableau de l’onglet Param de l’Excel), que les valideurs
+          importent ici ; la capacité est à renseigner par les valideurs.
         </p>
 
         {prod && (prod.currentRelease ?? prod.nextRelease) !== null && (
@@ -620,6 +641,12 @@ export function EnvironmentsPage() {
         open={editing !== null}
         onClose={() => {
           setEditing(null);
+        }}
+      />
+      <PlanningImportModal
+        open={importing}
+        onClose={() => {
+          setImporting(false);
         }}
       />
       <ReleaseModal

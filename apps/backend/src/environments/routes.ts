@@ -3,7 +3,7 @@
  * valideurs write. GET /api/environments
  * itself stays in the read-only API. Mounted behind requireAuth.
  */
-import { Router } from 'express';
+import express, { Router } from 'express';
 import type { Pool } from 'mysql2/promise';
 import { z } from 'zod';
 import {
@@ -22,7 +22,9 @@ import {
   deleteVacation,
   listVacations,
 } from '../modules/vacations/vacations.service.js';
+import { HttpError } from '../http/errors.js';
 import { addDeployment, deleteDeployment, listDeployments } from './deployments.service.js';
+import { importPlanning, planningTemplate } from './planning.js';
 import {
   addRelease,
   createEnvironment,
@@ -85,6 +87,23 @@ export function environmentsRouter({ pool }: { pool: Pool }): Router {
       releaseInputSchema.parse(req.body),
     );
     res.status(201).json(release);
+  });
+
+  router.get('/env-releases/template', valideurOnly, async (_req, res) => {
+    res
+      .attachment('planning-versions.xlsx')
+      .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .send(await planningTemplate(pool));
+  });
+
+  // The file is the raw body, .xlsx or CSV whatever its declared type (Windows calls a CSV
+  // application/vnd.ms-excel): the content decides.
+  const fileBody = express.raw({ type: () => true, limit: '2mb' });
+  router.post('/env-releases/import', valideurOnly, fileBody, async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      throw new HttpError(400, 'EMPTY_FILE', 'Fichier vide.');
+    }
+    res.json(await importPlanning(pool, currentUser(req.user), req.body));
   });
 
   router.delete('/env-releases/:id', valideurOnly, async (req, res) => {

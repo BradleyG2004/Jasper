@@ -5,18 +5,13 @@
  * The view (and, for the grid, its scale and first period) is always written so a link
  * reopens the same window: weeks as `weekStart`, larger periods as their first day in
  * `start`. Empty filters are left out; invalid values are ignored, never fatal.
- * Links from iteration 2 (?period=...) still open the matching view.
+ * Older links (?period=..., ?view=month or week) open the grid.
  */
 import type { Occupation } from '@eenv/shared';
-import { isGridScale, startOfPeriod, type GridScale } from '../grid/lib/scales';
-import { fromWeekParam, isDay, todayDay, toWeekParam } from '../grid/lib/weeks';
+import { isGridScale, startOfPeriod, type GridScale } from '../grid/lib/scales.ts';
+import { fromWeekParam, isDay, todayDay, toWeekParam } from '../grid/lib/weeks.ts';
 
-export type ViewMode = 'grid' | 'list' | 'month' | 'week';
-
-/** Views that read the grid window (`start` + columns) rather than FullCalendar's. */
-export function usesGridWindow(view: ViewMode): view is 'grid' | 'list' {
-  return view === 'grid' || view === 'list';
-}
+export type ViewMode = 'grid' | 'list';
 
 export interface CalendarFilters {
   view: ViewMode;
@@ -33,14 +28,7 @@ export const DEFAULT_VIEW: ViewMode = 'grid';
 
 const EMPTY_FILTERS = { envs: [], types: [], q: '' } satisfies Partial<CalendarFilters>;
 
-const VIEWS: readonly ViewMode[] = ['grid', 'list', 'month', 'week'];
-/** Iteration 2 period filter → view (the day view is gone; a custom range opens the grid). */
-const LEGACY_PERIODS: Record<string, ViewMode> = {
-  month: 'month',
-  week: 'week',
-  today: 'week',
-  custom: 'grid',
-};
+const VIEWS: readonly ViewMode[] = ['grid', 'list'];
 const ENV_CODE = /^[A-Z0-9_-]{1,32}$/;
 const TYPE_CODE = /^[a-z0-9_]{1,64}$/;
 const MAX_QUERY_LENGTH = 100;
@@ -58,11 +46,11 @@ export function isViewMode(value: unknown): value is ViewMode {
   return VIEWS.some((view) => view === value);
 }
 
-/** View asked by the URL (`view`, or a legacy `period`), or null when none. */
+/** View asked by the URL, or null when none; a legacy `period` or month/week view is the grid. */
 function parseView(params: URLSearchParams): ViewMode | null {
   const view = params.get('view');
   if (isViewMode(view)) return view;
-  return LEGACY_PERIODS[params.get('period') ?? ''] ?? null;
+  return view !== null || params.has('period') ? 'grid' : null;
 }
 
 /** First grid period: `start`, `weekStart`, a legacy custom `from`, else today's. */
@@ -100,13 +88,11 @@ export function parseFilters(
 /** Query string, always starting with the view. */
 export function serializeFilters(filters: CalendarFilters): string {
   const entries: [string, string][] = [['view', filters.view]];
-  if (usesGridWindow(filters.view)) {
-    const scale = gridScaleOf(filters);
-    if (filters.view === 'grid') entries.push(['scale', scale]);
-    entries.push(
-      scale === 'week' ? ['weekStart', toWeekParam(filters.start)] : ['start', filters.start],
-    );
-  }
+  const scale = gridScaleOf(filters);
+  if (filters.view === 'grid') entries.push(['scale', scale]);
+  entries.push(
+    scale === 'week' ? ['weekStart', toWeekParam(filters.start)] : ['start', filters.start],
+  );
   if (filters.envs.length > 0) entries.push(['envs', filters.envs.join(',')]);
   if (filters.types.length > 0) entries.push(['types', filters.types.join(',')]);
   if (filters.q.trim() !== '') entries.push(['q', filters.q.trim()]);

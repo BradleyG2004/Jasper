@@ -21,6 +21,8 @@ data/
 *.xlsx
 *.xlsm
 *.csv
+# ...except test fixtures, made for the tests (author and company blanked)
+!apps/*/src/**/fixtures/*.xlsx
 
 # OS / editor
 .DS_Store

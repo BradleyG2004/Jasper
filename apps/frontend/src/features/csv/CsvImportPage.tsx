@@ -28,11 +28,12 @@ const COLUMNS: Record<Kind, string> = {
     'demandeur_email ; team_name ; test_type ; environment_code ; start_at ; end_at (+ project_name, needs_performance, mep_date, apps_versions_free_text, note, status = pending)',
 };
 
-function ResultTable({ result }: { result: ImportResult }) {
+export function ResultTable({ result, summary }: { result: ImportResult; summary?: string }) {
   return (
     <div className="mt-4 flex flex-col gap-2 text-[13px]">
       <p role="status" className="font-medium text-label">
-        {result.successCount} ligne(s) importée(s), {result.failedRows.length} en erreur.
+        {summary ??
+          `${String(result.successCount)} ligne(s) importée(s), ${String(result.failedRows.length)} en erreur.`}
       </p>
       {result.failedRows.length > 0 && (
         <table className="w-full text-left">

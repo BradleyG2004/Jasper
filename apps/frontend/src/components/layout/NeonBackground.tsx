@@ -18,13 +18,22 @@ const BLOBS = [
 ].map((blob, i) => {
   const shapes = blob.seeds.map((seed) => generateBlobPath(seed, 7, 0.3));
   // Back to the first shape, so the loop does not jump.
-  return { ...blob, shapes: [...shapes, shapes[0] ?? ''], duration: 22 + i * 5 };
+  return {
+    ...blob,
+    shapes: [...shapes, shapes[0] ?? ''],
+    duration: 22 + i * 5,
+    beatDelay: i * 1.8,
+  };
 });
 
+/** One slow « heartbeat »: the glow swells then fades, in seconds. */
+const BEAT_S = 7;
+
 /**
- * Background of every page: large blurred brand blobs, red and salmon, slowly morphing.
- * Fixed behind everything, ignores the mouse; the blobs hold still when the user asks for
- * reduced motion, and the whole thing goes when « Fond animé » is off.
+ * Background of every page: large blurred brand blobs, red and salmon, that slowly beat (their
+ * glow swells and fades, out of step) and morph. Fixed behind everything, ignores the mouse.
+ * Reduced motion stops the morphing only: the beat is a fade, nothing moves. « Fond animé »
+ * off removes the whole thing.
  */
 export function NeonBackground() {
   const [enabled] = useStoredFlag(NEON_KEY, true);
@@ -43,7 +52,7 @@ export function NeonBackground() {
           <feGaussianBlur stdDeviation="14" />
         </filter>
       </defs>
-      {BLOBS.map(({ x, y, size, color, opacity, shapes, duration }) => (
+      {BLOBS.map(({ x, y, size, color, opacity, shapes, duration, beatDelay }) => (
         <svg
           key={shapes[0]}
           x={x}
@@ -58,8 +67,14 @@ export function NeonBackground() {
             fill={color}
             opacity={opacity}
             filter={`url(#${blur})`}
-            animate={still ? undefined : { d: shapes }}
-            transition={{ duration, ease: 'easeInOut', repeat: Infinity }}
+            animate={{
+              opacity: [opacity * 0.4, opacity * 1.8, opacity * 0.4],
+              ...(still ? {} : { d: shapes }),
+            }}
+            transition={{
+              d: { duration, ease: 'easeInOut', repeat: Infinity },
+              opacity: { duration: BEAT_S, ease: 'easeInOut', repeat: Infinity, delay: beatDelay },
+            }}
           />
         </svg>
       ))}

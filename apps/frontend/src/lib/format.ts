@@ -29,10 +29,6 @@ export function formatPeriod(occupation: Pick<Occupation, 'startAt' | 'endAt' | 
   return `du ${dayFormat.format(start)} au ${dayFormat.format(lastDay)}`;
 }
 
-export function capitalize(text: string): string {
-  return text.charAt(0).toLocaleUpperCase('fr-FR') + text.slice(1);
-}
-
 const shortDayFormat = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'short',

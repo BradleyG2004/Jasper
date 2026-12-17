@@ -44,7 +44,6 @@ JasperPanel ─ send() ── POST /api/jasper/chat ─▶ route.ts
 | `features/jasper/sseClient.ts`   | Lecture du flux SSE depuis `fetch` (EventSource ne sait pas faire de POST).                                    |
 | `JasperLauncher` / `JasperPanel` | Pill flottante, panel latéral (spring), transcript, suggestions, saisie.                                       |
 | `JasperDraftCard`                | Diff avant / après, boutons Appliquer / Rejeter.                                                               |
-| `JasperHighlight`                | Fait pulser 2 s les occupations lues, via l'API d'événements de FullCalendar.                                  |
 
 En vue Grille, `GridView` reçoit la même mise en évidence et fait pulser ses blocs (voir
 [grid-view.md](grid-view.md)).

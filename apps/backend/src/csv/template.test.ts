@@ -34,6 +34,7 @@ void describe('import templates', () => {
     const xml = entrySheet(reservationTemplate(LISTS));
     assert.match(xml, /type="list"[^>]*sqref="C2:C501"><formula1>Listes!\$A\$2:\$A\$3</);
     assert.match(xml, /type="date"[^>]*sqref="G2:G501"/);
+    assert.match(xml, /<col min="1" max="1"[^>]*style="3"\/>/, 'text columns stay text in Excel');
     const file = reservationTemplate(LISTS).toString('utf8');
     assert.ok(file.includes('Équipe &amp; co'), 'labels are escaped');
     assert.ok(!file.includes('>PROD<'), 'PROD is never offered for a request');

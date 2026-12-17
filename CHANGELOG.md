@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.12.0] — 2026-12-17 — Import du planning, barre du calendrier, thème sombre noir
+
+### Ajouté
+
+- **Import du planning des versions** (page Environnements, valideurs) : un tableau au format
+  de `TAB_versions` (`Version P@` puis une colonne par environnement), en `.xlsx` ou CSV `;`.
+  Le modèle téléchargeable est pré-rempli avec le planning actuel. Tout ou rien, rapport par
+  ligne, dates mises à jour ou ajoutées, jamais supprimées, audit
+  ([docs/pilotage.md](docs/pilotage.md)).
+- Vue Liste : ↕ sur les colonnes triables, ▲ / ▼ sur la colonne triée.
+
+### Modifié
+
+- Barre du calendrier : vue et échelle à gauche ; titre, navigation, « Aller à » et PDF à
+  droite, le PDF tout au bout. Les flèches précédent / suivant n'ont plus de texte
+  (infobulle), pour que la barre tienne sur une ligne dès 1440 px.
+- Modèles Excel : les colonnes hors dates sont au format Texte, Excel ne change plus une
+  version `4.40` tapée en nombre `4.4` (vu en test d'écran).
+- Le fond animé « bat » : chaque tache s'intensifie puis s'estompe lentement (7 s), en
+  décalé. Le battement reste quand le système demande moins d'animations (fondu, aucun
+  mouvement).
+- Thème sombre : fonds et textes neutres (noir) au lieu du brun ; les accents rouges restent.
+
+### Retiré
+
+- Vues Mois et Semaine et la dépendance FullCalendar : la grille les couvre. Les anciens liens
+  `?view=month` / `?view=week` ouvrent la grille.
+
 ## [0.11.1] — 2026-12-16 — Versions P@ depuis l'onglet Param
 
 ### Modifié
