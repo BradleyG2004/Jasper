@@ -134,6 +134,13 @@ lue (sinon la première). Modèle vide : `GET /api/csv/templates/campaigns`.
 - Interlocuteur : un e-mail, ou des noms (gardés en texte, retours à la ligne → virgules) ;
   obligatoire pour une utilisation. Utilisation et Commentaire forment la description.
 
+**Export Excel du calendrier** : bouton « Excel » du Calendrier (tout utilisateur connecté),
+`GET /api/csv/export/calendar?from&to&env&type`. Même classeur que le modèle, rempli avec la
+période et les filtres affichés : campagnes des environnements actifs, Fin incluse, vacations
+en type `Vacation` (absentes si un filtre de types est posé). La recherche texte n'est pas
+appliquée. Réimporté tel quel, tout revient « déjà présent » ; une date modifiée dans Excel
+revient en conflit « Remplacer ses dates ».
+
 ## Récapitulatif personnel
 
 `GET /api/me/recap?format=csv&period_start=2026-11-01&period_end=2026-12-08` (carte « Mon

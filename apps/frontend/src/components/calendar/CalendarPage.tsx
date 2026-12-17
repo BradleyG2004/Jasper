@@ -8,6 +8,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
+import { CsvExportButton } from '@/features/csv/CsvExportButton';
 import { ImportModal } from '@/features/csv/ImportModal';
 import { FilterBanner } from '@/features/filters/FilterBanner';
 import { gridScaleOf, matchesQuery } from '@/features/filters/filterState';
@@ -241,6 +242,19 @@ export function CalendarPage() {
             >
               <Printer aria-hidden /> PDF
             </Button>
+            <CsvExportButton
+              path="/api/csv/export/calendar"
+              params={{
+                from: gridStart,
+                to: addDays(gridEnd, -1),
+                env: filters.envs.join(',') || undefined,
+                type: filters.types.join(',') || undefined,
+              }}
+              label="Excel"
+              variant="ghost"
+              size="sm"
+              title="La période et les filtres affichés, au format du tableau des campagnes (réimportable)"
+            />
           </div>
         </div>
         <div className="px-2 pb-2">

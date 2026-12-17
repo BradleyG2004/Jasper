@@ -17,9 +17,10 @@ import { listEnvironments } from '../modules/environments/environments.repositor
 import { listOccupations } from '../modules/occupations/occupations.repository.js';
 import { listOccupationTypes } from '../modules/occupationTypes/occupationTypes.repository.js';
 import { listRequestOptions } from '../modules/requestOptions/requestOptions.js';
+import { listVacations } from '../modules/vacations/vacations.service.js';
 import { listReservations } from '../reservations/service.js';
 import { occupationsCsv, recapCsv, reservationsCsv } from './export.js';
-import { campaignTemplate, planCampaigns } from './campaigns.js';
+import { campaignRows, campaignTemplate, planCampaigns } from './campaigns.js';
 import { planCsvOccupations, planCsvReservations } from './import.service.js';
 import { decodeUtf8, parseCsv } from './parse.js';
 import { reviewImport } from './review.js';
@@ -114,6 +115,35 @@ export function csvRouter({ pool }: { pool: Pool }): Router {
       .attachment(`modele-import-${kind}.xlsx`)
       .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
       .send(file);
+  });
+
+  /** The calendar as shown (period, environments, types), in the campaigns table format. */
+  router.get('/csv/export/calendar', async (req, res) => {
+    const filter = parseOccupationQuery(req.query);
+    const day = (date: Date | undefined, shift = 0) =>
+      date && new Date(date.getTime() + shift).toISOString().slice(0, 10);
+    // `to` is exclusive in the filter, inclusive for vacations.
+    const [from, to] = [day(filter.from), day(filter.to, -1)];
+    const [occupations, vacations, environments] = await Promise.all([
+      listOccupations(pool, filter),
+      // Vacations are not a type: left out when the calendar is filtered on types.
+      filter.typeCodes ? [] : listVacations(pool, { from, to }),
+      listEnvironments(pool),
+    ]);
+    // Like the calendar: deactivated environments are left out, `env` narrows the rest.
+    const shown = new Set(
+      environments
+        .filter((e) => e.isActive && (!filter.envCodes || filter.envCodes.includes(e.code)))
+        .map((e) => e.code),
+    );
+    const rows = campaignRows(
+      occupations.filter((o) => shown.has(o.environment.code)),
+      vacations.filter((v) => shown.has(v.envCode)),
+    );
+    res
+      .attachment(`calendrier-${parisDate(new Date())}.xlsx`)
+      .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .send(await campaignTemplate(pool, rows));
   });
 
   router.get('/csv/export/occupations', valideurOnly, async (req, res) => {

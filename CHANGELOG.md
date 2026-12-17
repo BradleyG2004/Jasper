@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.14.0] — 2026-12-17 — Export Excel du calendrier
+
+### Ajouté
+
+- **Export Excel du calendrier** : bouton « Excel » à côté de « PDF ». La période et les
+  filtres affichés, au format du tableau des campagnes (vraies dates, listes, aide) :
+  modifiable dans Excel puis réimportable depuis le bouton « Importer ».
+
+### Corrigé
+
+- Les exports se téléchargent sous leur vrai nom (`calendrier-….xlsx`, `occupations-….csv`)
+  et non plus « export.csv ».
+
 ## [0.13.0] — 2026-12-17 — Imports arbitrés, tableau des campagnes, avertissement MEP
 
 ### Ajouté

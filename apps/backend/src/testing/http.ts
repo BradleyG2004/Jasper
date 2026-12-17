@@ -66,6 +66,8 @@ export interface TestResponse {
   body: unknown;
   headers: Headers;
   setCookie: string[];
+  /** The raw body, for binary files (.xlsx). */
+  bytes: Uint8Array;
 }
 
 /** One browser: keeps cookies and echoes the CSRF cookie in X-CSRF-Token, like the UI. */
@@ -128,13 +130,15 @@ export class TestClient {
     const setCookie = res.headers.getSetCookie();
     for (const header of setCookie) this.store(header);
     // ignoreBOM keeps a leading BOM in the text, so CSV tests can check it.
-    const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await res.arrayBuffer());
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
     const json = res.headers.get('content-type')?.includes('application/json') ?? false;
     return {
       status: res.status,
       body: text === '' ? undefined : json ? JSON.parse(text) : text,
       headers: res.headers,
       setCookie,
+      bytes,
     };
   }
 

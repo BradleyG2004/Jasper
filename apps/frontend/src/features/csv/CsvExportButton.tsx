@@ -1,5 +1,5 @@
 import { Download } from 'pixelarticons/react';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { downloadCsv } from '@/lib/api';
@@ -10,6 +10,10 @@ interface CsvExportButtonProps {
   params?: Record<string, string | undefined>;
   label?: string;
   disabled?: boolean;
+  /** Toolbar look (the calendar's, beside « PDF »). */
+  variant?: ComponentProps<typeof Button>['variant'];
+  size?: ComponentProps<typeof Button>['size'];
+  title?: string;
 }
 
 export function CsvExportButton({
@@ -17,6 +21,9 @@ export function CsvExportButton({
   params,
   label = 'Exporter en CSV',
   disabled = false,
+  variant = 'secondary',
+  size,
+  title,
 }: CsvExportButtonProps) {
   const [busy, setBusy] = useState(false);
   async function download() {
@@ -30,7 +37,13 @@ export function CsvExportButton({
     }
   }
   return (
-    <Button variant="secondary" disabled={disabled || busy} onClick={() => void download()}>
+    <Button
+      variant={variant}
+      size={size}
+      title={title}
+      disabled={disabled || busy}
+      onClick={() => void download()}
+    >
       <Download aria-hidden /> {busy ? 'Export…' : label}
     </Button>
   );

@@ -146,7 +146,8 @@ export async function downloadCsv(path: string, params: Params = {}): Promise<vo
   const res = await fetch(withParams(path, params));
   if (!res.ok) throw await toApiError(res);
   const disposition = res.headers.get('content-disposition') ?? '';
-  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'export.csv';
+  // Express quotes the name only when it must: `filename=x.csv` or `filename="x y.csv"`.
+  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'export.csv';
   const href = URL.createObjectURL(await res.blob());
   const link = Object.assign(document.createElement('a'), { href, download: name });
   link.click();

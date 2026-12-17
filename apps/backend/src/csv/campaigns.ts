@@ -7,7 +7,7 @@
  */
 import type { Pool } from 'mysql2/promise';
 import { z } from 'zod';
-import type { ImportFailedRow, User } from '@eenv/shared';
+import type { EnvVacation, ImportFailedRow, Occupation, User } from '@eenv/shared';
 import { PROD_ENV_CODE } from '@eenv/shared/reservations';
 import { HttpError } from '../http/errors.js';
 import { dayPeriod } from '../reservations/suggest.js';
@@ -197,7 +197,33 @@ export async function planCampaigns(pool: Pool, actor: User, bytes: Buffer): Pro
 }
 
 /** Empty table with the Excel's columns, the active environments and the types as lists. */
-export async function campaignTemplate(pool: Pool): Promise<Buffer> {
+/**
+ * The calendar as lines of the table (Fin inclusive, vacations as « Vacation »), sorted by
+ * start: edited and imported again, unchanged lines come back « déjà présente ».
+ */
+export function campaignRows(
+  occupations: readonly Occupation[],
+  vacations: readonly EnvVacation[],
+): string[][] {
+  // shortcut: UTC days, so a timed campaign ending after 22:00 Paris time shifts a day; all-day ones are exact.
+  const lastDay = (endAt: string) => new Date(Date.parse(endAt) - 1).toISOString().slice(0, 10);
+  return [
+    ...occupations.map((o) => [
+      o.environment.code,
+      o.title,
+      o.startAt.slice(0, 10),
+      lastDay(o.endAt),
+      o.requesterLabel ?? o.requesterUpn ?? '',
+      o.type.label,
+      o.description ?? '',
+      '',
+    ]),
+    ...vacations.map((v) => [v.envCode, v.reason, v.startDate, v.endDate, '', 'Vacation', '', '']),
+  ].sort((a, b) => `${a[2] ?? ''}${a[0] ?? ''}`.localeCompare(`${b[2] ?? ''}${b[0] ?? ''}`));
+}
+
+/** The template, or with `rows` the calendar export (same columns, lists and help). */
+export async function campaignTemplate(pool: Pool, rows: string[][] = []): Promise<Buffer> {
   const { envs, types } = await loadRefs(pool);
   const envCodes = [...envs.values()].filter((e) => e.isActive).map((e) => e.code);
   const typeLabels = [
@@ -230,7 +256,7 @@ export async function campaignTemplate(pool: Pool): Promise<Buffer> {
       { name: 'Commentaire', required: false, help: 'Remarque libre.' },
     ],
     {
-      rows: [],
+      rows,
       importHelp:
         'Remplir une ligne par campagne, puis importer ce fichier tel quel (.xlsx) depuis le Calendrier, ou l’enregistrer en « CSV UTF-8 ». L’onglet « Occupation des env » de l’Excel de contexte s’importe aussi directement. Avant d’écrire quoi que ce soit, l’import liste les doublons, les campagnes déjà présentes à d’autres dates et les dépassements de capacité : c’est toi qui choisis.',
     },

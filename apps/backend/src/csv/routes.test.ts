@@ -202,6 +202,29 @@ void describe('csv import', { skip: skipWithoutDb }, () => {
     assert.deepEqual(back.body, { added: 2, updated: 0, skipped: 0 });
   });
 
+  void it('exports the calendar to Excel, in a file the campaigns import reads back', async () => {
+    const res = await demandeur.get('/api/csv/export/calendar?from=2026-01-01&to=2027-12-31');
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type') ?? '', /spreadsheetml\.sheet/);
+    assert.match(
+      res.headers.get('content-disposition') ?? '',
+      /calendrier-\d{4}-\d{2}-\d{2}\.xlsx/,
+    );
+
+    const back = await valideur.upload(
+      '/api/csv/import/campaigns',
+      res.bytes,
+      'application/octet-stream',
+    );
+    const analysis = back.body as ImportAnalysis;
+    assert.deepEqual(analysis.failedRows, []);
+    assert.ok(analysis.items.length > 0);
+    assert.deepEqual(
+      analysis.items.filter((item) => item.status !== 'same'),
+      [],
+    );
+  });
+
   void it('limits a demandeur to their own requests, and recaps their period', async () => {
     const csv = [
       'demandeur_email;project_name;team_name;test_type;environment_code;start_at;end_at',

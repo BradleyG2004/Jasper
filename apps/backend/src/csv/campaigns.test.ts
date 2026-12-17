@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { PoolConnection } from 'mysql2/promise';
-import type { Occupation, User } from '@eenv/shared';
-import { parseCampaigns, resolveType } from './campaigns.js';
+import type { EnvVacation, Occupation, User } from '@eenv/shared';
+import { campaignRows, parseCampaigns, resolveType } from './campaigns.js';
 import {
   type EnvRef,
   type OccupationCandidate,
@@ -266,6 +266,50 @@ void describe('reviewOccupations', () => {
           choices: ['add', 'skip'],
         },
       ],
+    );
+  });
+});
+
+void describe('campaignRows', () => {
+  void it('exports the calendar so that the import reads it back unchanged', () => {
+    const occupations = [
+      {
+        ...occupation('o1', 'Recette B', '2026-03-09', '2026-03-14'),
+        requesterLabel: 'Emma, Willy',
+      },
+      occupation('o2', 'Refresh 4.45', '2026-03-02', '2026-03-03', 'intervention'),
+    ];
+    const vacation = {
+      envCode: 'FTPM',
+      startDate: '2026-03-05',
+      endDate: '2026-03-06',
+      reason: 'Vacations 4.45',
+    };
+    const rows = campaignRows(occupations, [vacation as EnvVacation]);
+    assert.deepEqual(
+      rows.map((r) => r.slice(0, 6)),
+      [
+        ['CTPM', 'Refresh 4.45', '2026-03-02', '2026-03-02', '', 'intervention'],
+        ['FTPM', 'Vacations 4.45', '2026-03-05', '2026-03-06', '', 'Vacation'],
+        ['CTPM', 'Recette B', '2026-03-09', '2026-03-13', 'Emma, Willy', 'utilisation'],
+      ],
+    );
+
+    const header = [...HEADER, 'Commentaire'];
+    const back = parseCampaigns([header, ...rows], REFS, 'v@x.test');
+    assert.deepEqual(back.failedRows, []);
+    assert.deepEqual(
+      back.occupations.map((c) => [
+        c.env.code,
+        c.title,
+        c.start.toISOString(),
+        c.end.toISOString(),
+      ]),
+      [...occupations].reverse().map((o) => [o.environment.code, o.title, o.startAt, o.endAt]),
+    );
+    assert.deepEqual(
+      back.vacations.map((v) => [v.env.code, v.startOn, v.endOn, v.reason]),
+      [['FTPM', '2026-03-05', '2026-03-06', 'Vacations 4.45']],
     );
   });
 });
